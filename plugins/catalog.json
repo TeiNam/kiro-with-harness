@@ -100,7 +100,7 @@
         "ref": "main"
       },
       "claudeInstall": "claude plugin install obsidian@obsidian-skills --scope project",
-      "skillsPath": "skills",
+      "skillsPath": "plugins/obsidian/skills",
       "defaultWorkloads": [
         "obsidian"
       ],
@@ -119,13 +119,19 @@
           "bin": "knap",
           "optional": true,
           "for": "knap 스킬 — `npm install -g knap`(Node.js 20+) 또는 `npx knap`"
+        },
+        {
+          "bin": "ob",
+          "optional": true,
+          "for": "obsidian-headless 스킬 — `npm install -g obsidian-headless`(Node.js 22+)"
         }
       ],
       "exclude": [],
       "notes": [
         "하네스 `obsidian-plugin-develop`(플러그인 저작·리뷰·빌드)과 영역이 다르다 — 이쪽은 볼트 콘텐츠 편집(.md/.base/.canvas)이다. 중복 아님, 공존.",
-        "6종 중 3종(obsidian-markdown / obsidian-bases / json-canvas)은 파일 포맷 지식만 담은 순수 지시문이라 의존 없이 동작한다. 나머지 3종(obsidian-cli / defuddle / knap)은 외부 CLI 가 없으면 그 스킬만 무동작이다.",
-        "상위는 project scope 설치를 권하지만 Kiro 는 글로벌 `~/.kiro/skills/` 에서 progressive 로드하므로 컨텍스트 비용 없이 전역 배치가 안전하다."
+        "7종 중 3종(obsidian-markdown / obsidian-bases / json-canvas)은 파일 포맷 지식만 담은 순수 지시문이라 의존 없이 동작한다. 나머지 4종(obsidian-cli / obsidian-headless / defuddle / knap)은 외부 CLI 가 없으면 그 스킬만 무동작이다.",
+        "상위는 project scope 설치를 권하지만 Kiro 는 글로벌 `~/.kiro/skills/` 에서 progressive 로드하므로 컨텍스트 비용 없이 전역 배치가 안전하다.",
+        "상위가 2026-12 에 스킬을 `skills/` 에서 `plugins/obsidian/skills/` 로 옮겼다(Claude·Cursor·Gemini 플러그인 매니페스트와 함께). `--apply` 는 캐시를 pull 한 뒤 이 경로를 읽는다 — 캐시가 그 전 판이면 dry-run 은 경로를 찾지 못한다고 경고한다."
       ]
     },
     {
@@ -174,8 +180,8 @@
       "mode": "native",
       "label": "Ponytail — lazy senior dev 모드",
       "claudeInstall": "claude plugin install ponytail@ponytail",
-      "kiroEquivalent": "`rules/common/ponytail.md` → CLI 글로벌 설치 시 `~/.kiro/steering/ponytail.md` (항상로딩)",
-      "reason": "하네스가 이미 이 규칙을 steering 으로 담고 있으며 CLI 글로벌 설치에 포함된다. 플러그인으로 또 넣으면 같은 규칙이 두 곳에서 로드된다."
+      "kiroEquivalent": "`rules/common/ponytail.md` → 모든 에이전트 프롬프트에 요약본으로 주입(`scripts/apply-ponytail.js`). IDE 설치는 `.kiro/steering/ponytail.md`(항상로딩)도 넣는다",
+      "reason": "하네스가 이미 이 규칙을 모든 에이전트 프롬프트(요약본)와 IDE steering 으로 담고 있다. 플러그인으로 또 넣으면 같은 규칙이 두 번 로드된다. CLI 는 프롬프트 주입과 겹쳐 v5.0.0 부터 steering 으로 넣지 않는다."
     },
     {
       "id": "codex",
