@@ -34,7 +34,6 @@ node install.js <cli|ide> [--scope global|workspace] [--category <list>] [--<cat
 | | apple | — | swift |
 | | mobile | — | mobile |
 | | architecture | — | architecture |
-| | domain | — | domain |
 | | obsidian | — | obsidian, frontend |
 | | chrome | — | frontend |
 | | claude | — | ai-agent |
@@ -94,10 +93,11 @@ node install.js cli --scope global --workload rust,mongodb,cloud
 
 ## 오케스트레이터 모델
 
-`kiro-cli` 오케스트레이터(CLI global 전용)는 **deep-reasoning 능력 티어**로 배정되며, 기본으로 **`claude-opus-5.5`**를 씁니다. 더 깊은 추론이 필요하면 티어를 바꾸지 말고 추론 effort를 올리세요:
+`kiro-cli` 오케스트레이터(CLI global 전용)는 **deep-reasoning 능력 티어**로 배정되며, 기본으로 **`claude-opus-5.5`**를 씁니다. CLI 글로벌 설치는 `chat.defaultModel` 도 이 모델로 맞춥니다 — 핀이 없는 에이전트(`kiro_default`, Crew)가 서비스 기본값인 이전 세대로 떨어지지 않게 하기 위해서입니다(`--target` 설치는 명령을 보여만 줍니다). 기본 effort 는 `high` 입니다. 더 깊은 추론이 필요하면 순서대로 올리세요:
 
-- `kiro-cli chat --effort max` — 현 세션의 최대 추론 effort 활성화(V3 는 기본값으로 저장하지 않음)
+- `/effort xhigh` → `max`(또는 `kiro-cli chat --effort max`) — 현 세션만(V3 는 기본값으로 저장하지 않음). 2026-12 실측에서 `max` 는 같은 결과에 크레딧·시간을 몇 배 더 썼으므로 기본값으로 두지 않습니다
 - `kiro-cli settings chat.modelDefaults '<json>'` — 모델별 기본값. 이 설정은 객체 전체를 교체하므로, 설치기는 프로바이더가 쓰는 모든 모델을 담은 명령 하나를 출력한다
+- 승인된 Enterprise 프로필이면 Fable 5.2 세션(`kiro-cli chat --model claude-fable-5.2`, `fable-mode` 스킬), 그다음은 다른 모델 패밀리
 
 상세한 모델 라우팅 정책, 에이전트 전체 티어 배정, 프로바이더별 매핑은 [모델 라우팅](model-routing.md)을 참조하세요.
 

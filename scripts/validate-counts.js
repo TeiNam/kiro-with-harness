@@ -78,11 +78,11 @@ const ASSERTIONS = [
     actual: countSkills,
     claims: [
       { file: 'README.md', re: /(\d+)\s+skill packages under/g },
-      { file: 'README.md', re: /skills loaded on demand \((\d+) total/g },
+      { file: 'README.md', re: /the active workloads' share of (\d+)\)/g },
       { file: 'README.md', re: /# (\d+) skill packages \(workload-tagged\)/g },
       { file: 'README.md', re: /The (\d+) skills by domain/g },
       { file: 'README-KR.md', re: /아래 (\d+)개 스킬 패키지는/g },
-      { file: 'README-KR.md', re: /필요 시 로드되는 스킬 \((\d+)개 총/g },
+      { file: 'README-KR.md', re: /\((\d+)개 중 활성 워크로드와 맞는 것\)/g },
       { file: 'README-KR.md', re: /# (\d+)개 스킬 패키지 \(워크로드 태그됨\)/g },
       { file: 'README-KR.md', re: /(\d+)개 스킬 도메인별 정리/g },
       { file: 'docs/en/skill-catalog.md', re: /^(\d+) skills organized by domain/gm },

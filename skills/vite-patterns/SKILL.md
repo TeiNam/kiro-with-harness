@@ -80,7 +80,6 @@ Build tool and dev-server patterns for Vite 6/7+. Configuration, plugins, HMR, e
 ## Related Skills
 
 - `frontend-patterns` — React component patterns
-- `nextjs-turbopack` — alternative bundler for Next.js
 - `docker-patterns` — containerized dev with Vite
 
 ## See Also

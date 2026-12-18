@@ -23,7 +23,8 @@ Idiomatic Rust for safe, performant, maintainable code. Edition 2021+ assumed (2
 - Writing new Rust code (libraries, CLIs, services)
 - Reviewing or refactoring existing Rust
 - Designing crate / module structure
-- Choosing between generics and trait objects
+- Choosing between generics, trait objects, and enums
+- Reviewing AI-generated Rust for design choices the compiler accepts
 - Picking concurrency primitives (threads vs channels vs tokio vs rayon)
 
 ## Rust Defaults
@@ -33,7 +34,7 @@ Idiomatic Rust for safe, performant, maintainable code. Edition 2021+ assumed (2
 - **Lints**: `cargo clippy --all-targets --all-features -- -D warnings` in CI.
 - **Format**: `cargo fmt` enforced; `rustfmt.toml` for project deviations.
 - **Errors**: libraries use `thiserror`, applications use `anyhow`. Never `Box<dyn Error>` in public APIs.
-- **`unwrap` / `expect`**: only in tests, examples, and `main` for unrecoverable startup errors. `expect("…")` over `unwrap()` so the message survives.
+- **`unwrap` / `expect`**: only in tests, examples, and `main` for unrecoverable startup errors. `expect("…")` over `unwrap()` so the message survives. Enforce with `#![deny(clippy::unwrap_used, clippy::expect_used)]` — both are off by default.
 - **`unsafe`**: every block carries a `// SAFETY:` comment explaining the invariant being upheld.
 - **Async runtime**: tokio for I/O-heavy services; rayon for data-parallel CPU work.
 
@@ -54,15 +55,15 @@ Idiomatic Rust for safe, performant, maintainable code. Edition 2021+ assumed (2
 |---|---|---|
 | Ownership, borrowing, `Cow` | [ownership.md](ownership.md) | Borrow-checker fights, `&str` vs `String`, lifetimes |
 | Error handling (`Result`, `?`, thiserror, anyhow) | [error-handling.md](error-handling.md) | Designing error types, library vs app error strategy |
-| Enums & pattern matching | [enums-and-matching.md](enums-and-matching.md) | Modeling state, exhaustive matches, `if let`/`let else` |
-| Traits & generics | [traits-and-generics.md](traits-and-generics.md) | `impl Trait`, `dyn Trait`, blanket impls, marker traits |
+| Enums & pattern matching | [enums-and-matching.md](enums-and-matching.md) | Modeling state, exhaustive matches, `if let`/`let else`, typestate vs enum |
+| Traits & generics | [traits-and-generics.md](traits-and-generics.md) | `impl Trait`, generic vs `dyn Trait` vs `enum`, blanket impls, extension traits |
 | Structs & newtype | [structs-and-newtype.md](structs-and-newtype.md) | Builders, `#[derive]`, type-safe IDs |
 | Iterators & closures | [iterators.md](iterators.md) | Iterator chains, lazy combinators, `collect::<Result<_>>` |
-| Concurrency (threads / channels / async) | [concurrency.md](concurrency.md) | Shared state, message passing, tokio, rayon |
+| Concurrency (threads / channels / async) | [concurrency.md](concurrency.md) | Shared state, message passing, tokio, rayon, `broadcast` lag handling |
 | Unsafe code | [unsafe.md](unsafe.md) | FFI boundaries, raw pointers, when unsafe is justified |
 | Module system & crate layout | [modules-and-crates.md](modules-and-crates.md) | New crate, workspace, public API surface |
 | Tooling (cargo, clippy, fmt, audit) | [tooling.md](tooling.md) | Setting up checks, CI, benchmarks |
-| Anti-patterns | [anti-patterns.md](anti-patterns.md) | Spotting `unwrap`, `clone()` abuse, blocking in async |
+| Anti-patterns | [anti-patterns.md](anti-patterns.md) | Spotting `unwrap`, `clone()` abuse, blocking in async, over-abstraction that compiles |
 
 ## Quick Reference: Idioms
 
@@ -79,7 +80,9 @@ Idiomatic Rust for safe, performant, maintainable code. Edition 2021+ assumed (2
 | Exhaustive `match` | No `_ =>` for business enums — adding a variant should fail compilation |
 | Minimal `pub` | Default to private; use `pub(crate)` for in-crate sharing |
 | `impl Trait` in argument position | Generic without naming the type parameter |
-| `Box<dyn Trait>` for heterogeneous collections | Trait objects when monomorphization isn't viable |
+| `Box<dyn Trait>` for heterogeneous collections | Trait objects when monomorphization isn't viable and the set is open |
+| `enum` for a closed set of implementations | Fixed list of backends/strategies → one `enum` + `match`, not trait + `Box<dyn>` + factory |
+| `impl IntoIterator<Item = T>` for collection args | Accepts `Vec`, arrays, and iterators alike |
 
 ## Related Skills
 

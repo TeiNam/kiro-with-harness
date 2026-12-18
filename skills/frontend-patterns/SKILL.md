@@ -79,7 +79,7 @@ Patterns for building maintainable, performant, accessible React applications. T
 ## Related Skills
 
 - `vite-patterns` — build, dev server, plugin recipes
-- `nextjs-turbopack` — Next.js app router specifics
-- `liquid-glass-design` — visual direction for Apple-platform UI
+- emil skills (`animate`, `choreograph`, `gestures`, `review-animations`; external install — see `plugins/README.md`) — interaction motion
+- `liquid-glass-design` / emil `emil-design-eng` — visual direction
 
 **Remember**: ship behavior, not abstraction. Compose first, abstract only when the same pattern appears three times. Server state and client state belong in different tools.

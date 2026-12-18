@@ -28,6 +28,7 @@ const { GROUPS, validateGroups } = require(path.join(HARNESS_ROOT, 'scripts/lib/
 const { CATEGORIES, parseCliFlags: parseCategoryFlags, resolveSelection, categoryFlagNames } = require(path.join(HARNESS_ROOT, 'scripts/lib/categories'));
 const { selectAssets, selectMcpServers } = require(path.join(HARNESS_ROOT, 'scripts/lib/select-assets'));
 const tiers = require(path.join(HARNESS_ROOT, 'scripts/lib/tiers'));
+const { splitFrontmatter, hasWorkloads } = require(path.join(HARNESS_ROOT, 'scripts/lib/tag-assets'));
 const { runInteractiveInstall } = require(path.join(HARNESS_ROOT, 'scripts/lib/interactive'));
 const { ensureMcpProxy } = require(path.join(HARNESS_ROOT, 'scripts/lib/mcp-proxy'));
 const { buildProxyConfig } = require(path.join(HARNESS_ROOT, 'scripts/lib/proxy-config'));
@@ -106,10 +107,11 @@ function writeManifest(kiroRoot, tracked, meta) {
   fs.writeFileSync(p, JSON.stringify({ managedFiles: [...tracked].sort(), installedAt: new Date().toISOString(), sourceVersion: HARNESS_VERSION, ...meta }, null, 2) + '\n', 'utf8');
 }
 
-function cleanManaged(kiroRoot) {
+function cleanManaged(kiroRoot, keepPrefixes = []) {
   const { managedFiles } = readManifest(kiroRoot);
   let removed = 0;
   for (const rel of managedFiles) {
+    if (keepPrefixes.some((p) => rel.startsWith(p))) continue;
     const full = path.join(kiroRoot, rel);
     if (fs.existsSync(full) && fs.statSync(full).isFile()) {
       if (DRY_RUN) { console.log(`  DRY-RUN: would remove ${rel}`); removed++; continue; }
@@ -117,6 +119,61 @@ function cleanManaged(kiroRoot) {
     }
   }
   return removed;
+}
+
+/**
+ * 하네스가 더는 배포하지 않는 스킬. 매니페스트가 생기기 전 설치본이나 다른 워크로드로 설치했던
+ * 스킬은 cleanManaged 가 모르는 고아로 남아, 저장소에서 지운 스킬이 스킬 카탈로그에 계속 뜬다
+ * (2026-12-18 실측: ~/.kiro/skills 102개 중 73개가 매니페스트 밖). v5.0.0 에서 제거한 목록.
+ */
+const RETIRED_SKILLS = [
+  'agent-eval', 'agent-harness-construction', 'agentic-engineering', 'ai-first-engineering', 'android-clean-architecture',
+  'api-design', 'archify', 'backend-patterns', 'blueprint', 'bun-runtime', 'carrier-relationship-management', 'coding-standards',
+  'compose-multiplatform-patterns', 'content-hash-cache-pattern', 'context-budget', 'cost-tracking', 'cpp-coding-standards',
+  'cpp-testing', 'customs-trade-compliance', 'django-patterns', 'django-security', 'django-tdd', 'django-verification',
+  'energy-procurement', 'eval-harness', 'flutter-dart-code-review', 'git-workflow', 'golang-patterns', 'golang-testing',
+  'hexagonal-architecture', 'inventory-demand-planning', 'investor-materials', 'investor-outreach', 'iterative-retrieval',
+  'java-coding-standards', 'jpa-patterns', 'kotlin-coroutines-flows', 'kotlin-exposed-patterns', 'kotlin-ktor-patterns',
+  'kotlin-patterns', 'kotlin-testing', 'laravel-patterns', 'laravel-security', 'laravel-tdd', 'laravel-verification',
+  'logistics-exception-management', 'market-research', 'markdown-writing', 'nextjs-turbopack', 'nuxt4-patterns', 'perl-patterns',
+  'perl-security', 'perl-testing', 'production-scheduling', 'prompt-optimizer', 'quality-nonconformance', 'regex-vs-llm-structured-text',
+  'returns-reverse-logistics', 'search-first', 'security-review', 'springboot-patterns', 'springboot-security', 'springboot-tdd',
+  'springboot-verification', 'strategic-compact', 'swift-actor-persistence', 'swift-concurrency-6-2', 'swift-protocol-di-testing',
+  'swiftui-patterns', 'tdd-workflow', 'terminal-ops', 'verification-loop',
+];
+
+/** 하네스가 넣은 스킬의 origin 값. 은퇴 72종은 HEAD 기준 harness 69, community 3 이다. */
+const HARNESS_ORIGIN = /^origin:\s*["']?(?:harness|community)\b/;
+
+/**
+ * RETIRED_SKILLS 중 하네스가 넣은 것만 설치 루트에서 걷어 낸다 — 파일 맨 앞 frontmatter 에 `workloads:` 가
+ * 있고 origin 이 harness·community 이며 심볼릭 링크가 아닌 것. 사용자 스킬(`origin: custom`)·브리지
+ * (`origin: plugin:`)·외부 설치본은 둔다. 지우지 않고 `.harness-retired-<시각>/skills/` 로 옮긴다(되돌릴 수 있게).
+ * @returns {string[]} 옮긴(또는 dry-run 에서 옮길) 스킬 이름
+ */
+function retireSkills(kiroRoot, names = RETIRED_SKILLS) {
+  const moved = [];
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  for (const name of names) {
+    const dir = path.join(kiroRoot, 'skills', name);
+    let fm;
+    try {
+      if (fs.lstatSync(dir).isSymbolicLink()) continue;
+      fm = splitFrontmatter(fs.readFileSync(path.join(dir, 'SKILL.md'), 'utf8'));
+    } catch { continue; }
+    if (!fm || !hasWorkloads(fm.fmLines) || !fm.fmLines.some((l) => HARNESS_ORIGIN.test(l))) continue;
+    if (DRY_RUN) { console.log(`  DRY-RUN: would retire skills/${name}`); moved.push(name); continue; }
+    const dest = path.join(kiroRoot, `.harness-retired-${stamp}`, 'skills', name);
+    try {
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.renameSync(dir, dest);
+      moved.push(name);
+    } catch (e) {
+      // 다른 볼륨(EXDEV) 등으로 못 옮기면 그대로 둔다 — 설치는 계속한다.
+      console.warn(`  WARN: could not retire skills/${name} (${e.code || e.message}) — left in place`);
+    }
+  }
+  return moved;
 }
 
 /**
@@ -171,7 +228,8 @@ function opContent(op) {
 /**
  * 워크스페이스 설치 시, 글로벌(~/.kiro)에 이미 관리 중이며 내용이 바이트 단위로
  * 동일한 파일은 설치 대상에서 제외한다(글로벌에서 상속). 내용이 다르면(예: docker
- * 서버가 추가된 IDE mcp.json) 유지한다 → 안전.
+ * 서버가 추가된 IDE mcp.json) 유지한다 → 안전. 스킬은 **패키지 단위**로만 상속한다 —
+ * 파일 하나라도 다르면 그 스킬 디렉터리 전체를 워크스페이스에 둔다(SKILL.md 의 상대 링크 보존).
  */
 function dedupAgainstGlobal(ops, scope) {
   if (scope !== 'workspace') return { ops, inherited: 0 };
@@ -179,16 +237,20 @@ function dedupAgainstGlobal(ops, scope) {
   const gm = readManifest(globalKiro);
   if (!gm.managedFiles || gm.managedFiles.length === 0) return { ops, inherited: 0 };
   const gset = new Set(gm.managedFiles);
+  const same = ops.map((op) => {
+    if (!gset.has(op.destRel)) return false;
+    const gp = path.join(globalKiro, op.destRel);
+    const c = opContent(op);
+    return c != null && fs.existsSync(gp) && fs.readFileSync(gp, 'utf8') === c;
+  });
+  const pkgOf = (rel) => (/^skills\/[^/]+\//.exec(rel) || [null])[0];
+  const splitPkgs = new Set(ops.filter((op, i) => !same[i] && pkgOf(op.destRel)).map((op) => pkgOf(op.destRel)));
   const kept = [];
   let inherited = 0;
-  for (const op of ops) {
-    if (gset.has(op.destRel)) {
-      const gp = path.join(globalKiro, op.destRel);
-      const c = opContent(op);
-      if (c != null && fs.existsSync(gp) && fs.readFileSync(gp, 'utf8') === c) { inherited++; continue; }
-    }
+  ops.forEach((op, i) => {
+    if (same[i] && !splitPkgs.has(pkgOf(op.destRel))) { inherited++; return; }
     kept.push(op);
-  }
+  });
   return { ops: kept, inherited };
 }
 
@@ -274,11 +336,11 @@ function printEffortHint(model, provider) {
   // 이 프로바이더가 쓰는 모든 모델의 effort 를 한 객체로 안내한다(경로는 모델 패밀리별).
   const settings = JSON.stringify(modelEffortDefaults(provider));
   const profile = providerProfile(provider);
-  console.log(`  effort: 천장 티어 위로는 티어가 아니라 effort 를 올립니다 (오케스트레이터 ${model}: ${effort}).`);
+  console.log(`  effort: 기본 ${effort} (오케스트레이터 ${model}). max 는 같은 결과에 크레딧·시간만 더 들어(2026-12-18 실측) 세션에서 필요할 때 올립니다.`);
   console.log(`    kiro-cli settings chat.modelDefaults '${settings}'`);
   console.log('    (Kiro 는 effort 를 모델 단위로 적용 — 기존 chat.modelDefaults 객체를 통째로 교체합니다)');
-  console.log(`    세션 단위: kiro-cli chat --effort ${effort}  (V3 는 --effort 를 기본값으로 저장하지 않음)`);
-  console.log(`    그 위는 없습니다 — cross-family 우선: ${profile.crossFamilyBackend} (${profile.sameFamilyBackend}는 same-family 보강).`);
+  console.log('    더 깊게: /effort xhigh → max (세션 단위) → 승인된 Enterprise 프로필이면 Fable 5.2 세션(fable-mode 스킬, 핀 금지)');
+  console.log(`    그다음은 위가 아니라 옆 — cross-family 우선: ${profile.crossFamilyBackend} (${profile.sameFamilyBackend}는 same-family 보강).`);
 }
 
 // ── 워크로드 정규화 ─────────────────────────────────────────
@@ -339,14 +401,26 @@ function runInstall(opts) {
   if (inherited > 0) console.log(`Inherited from global (skipped): ${inherited} file(s)`);
 
   ensureDir(kiroRoot);
-  const removed = cleanManaged(kiroRoot);
+  // 은퇴 스킬을 먼저 백업 디렉터리로 옮긴다 — cleanManaged 가 매니페스트에 있던 파일을 지우기 전에.
+  const retired = retireSkills(kiroRoot);
+  if (retired.length) console.log(`Retired ${retired.length} skill(s) the harness no longer ships (moved under .harness-retired-*/): ${retired.join(', ')}`);
+  // 은퇴 이름으로 남은 스킬은 하네스 것이 아니다(외부 설치본·심볼릭 링크) — 매니페스트에 옛 경로가 있어도 지우지 않는다.
+  const removed = cleanManaged(kiroRoot, RETIRED_SKILLS.map((n) => `skills/${n}/`));
   if (removed > 0) console.log(`Cleaned ${removed} previously managed file(s).`);
 
   const tracked = new Set();
   console.log('');
   executePlan(plan, kiroRoot, tracked);
   writeManifest(kiroRoot, tracked, { tier, scope, provider, ...(tier === 'cli' ? { cliVersion } : {}), workloads, reviewBackend, mcpProxy: useProxy, ...(hasOrchestrator ? { orchestratorModel: orchModel } : {}) });
-  runPostInstall(plan.postInstall);
+  // 기본 모델: 핀이 없는 에이전트(kiro_default·Crew·내장 서브에이전트)는 chat.defaultModel 을 쓴다.
+  // 설정이 없으면 서비스 기본값(이전 세대)이 잡히므로 오케스트레이터 모델로 맞춘다.
+  if (tier === 'cli' && scope === 'global' && hasOrchestrator) plan.postInstall.push(`kiro-cli settings chat.defaultModel ${orchModel}`);
+  // --target 설치는 미리보기·테스트용이다 — 사용자 전역 설정(~/.kiro/settings)을 바꾸는 명령은 실행하지 않고 보여만 준다.
+  if (opts.target) {
+    for (const cmd of plan.postInstall) console.log(`  SKIP (--target): ${cmd}`);
+  } else {
+    runPostInstall(plan.postInstall);
+  }
 
   // IDE + --mcp-proxy: 워크로드로 필터한 프록시 config 생성 후 mcp-proxy 컨테이너 보장
   if (useProxy && tier === 'ide') {
@@ -575,7 +649,7 @@ if (require.main === module) {
 
 module.exports = {
   parseArgs, resolveWorkloads, resolveKiroRoot, executePlan,
-  readManifest, cleanManaged, runInstall, main,
+  readManifest, cleanManaged, retireSkills, RETIRED_SKILLS, runInstall, main,
   opContent, dedupAgainstGlobal, compareSemver, HARNESS_VERSION,
   applyProviderToOps, providerNote, orchestratorModel,
   setDryRun: (v) => { DRY_RUN = v; },

@@ -26,7 +26,7 @@ Run `git diff --staged` and `git diff` to see changes. If no diff, check `git lo
 Check for:
 - `pubspec.yaml` — dependencies and project type
 - `analysis_options.yaml` — lint rules
-- `CLAUDE.md` — project-specific conventions
+- `AGENTS.md` and `.kiro/steering/` — project-specific conventions
 - Whether this is a monorepo (melos) or single-package project
 - **Identify the state management approach** (BLoC, Riverpod, Provider, GetX, MobX, Signals, or built-in). Adapt review to the chosen solution's conventions.
 - **Identify the routing and DI approach** to avoid flagging idiomatic usage as violations
@@ -239,8 +239,6 @@ Verdict: BLOCK — HIGH issues must be fixed before merge.
 
 - **Approve**: No CRITICAL or HIGH issues
 - **Block**: Any CRITICAL or HIGH issues — must fix before merge
-
-Refer to the `flutter-dart-code-review` skill for the comprehensive review checklist.
 
 ## Ponytail (lazy senior dev)
 

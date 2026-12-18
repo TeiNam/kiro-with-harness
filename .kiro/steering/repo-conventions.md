@@ -36,7 +36,7 @@ node scripts/bump-version.js --dry-run    # 판정만 확인
 ## 검증은 커밋 전에
 
 ```bash
-npm test     # validate-agents → validate-models → validate-baseline → validate-counts → node --test
+npm test     # validate-agents → validate-models → validate-counts → node --test test/*.test.js
 ```
 
 ## ponytail 주입 재적용

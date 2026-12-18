@@ -77,6 +77,6 @@ Pytest-first testing for Python ≥ 3.9. TDD workflow, fixtures, parametrize, mo
 
 - `python-patterns` — language idioms tests should reflect
 - `fastapi-backend-best-practices/testing/` — API integration tests, factory pattern
-- `tdd-workflow` — universal red/green/refactor cadence
+- `test-driven-development` (superpowers bridge) — universal red/green/refactor cadence
 
 **Remember**: tests are production code. They prove behavior, document intent, and catch regressions. Brittle tests that break on every refactor are worse than no tests.

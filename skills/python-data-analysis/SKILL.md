@@ -270,6 +270,5 @@ A p-value without an effect size and a CI is a half-finished claim.
 
 ## Related
 
-- duckdb-patterns — engine-side detail when SQL is the right tool
-- postgres-patterns — when the source data lives in Postgres
-- tech-writer — for reports that ship the analysis as prose
+- `duckdb-patterns` — engine-side detail when SQL is the right tool
+- `tech-writer` — for reports that ship the analysis as prose

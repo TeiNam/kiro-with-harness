@@ -7,6 +7,32 @@ paths:
 
 > This file extends [common/coding-style.md](../common/coding-style.md) with Python-specific content.
 
+## Environment: uv First (MANDATORY)
+
+All Python environment and dependency management goes through **uv** — never bare `pip`, `pipx`, `poetry`, `pipenv`, `conda`, `virtualenv`, or `python -m venv`.
+
+Before any Python work, check uv exists and bootstrap if missing:
+
+```bash
+command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+Then:
+
+```bash
+uv init            # new project (creates pyproject.toml)
+uv add <pkg>       # add dependency (writes pyproject.toml + uv.lock)
+uv add --dev <pkg> # dev dependency
+uv sync            # install from lockfile
+uv run <cmd>       # run inside the env — no manual activation needed
+```
+
+- One-off tool without installing: `uvx <tool>` (e.g. `uvx ruff check .`).
+- One-off script that needs a package: `uv run --no-project --with <pkg> python script.py` — `--no-project` keeps uv from creating a `uv.lock`/`.venv` in whatever project you are standing in.
+- Never mix `pip install` into a uv-managed env — it bypasses the lockfile.
+- No exceptions for other tools. If a project uses `poetry`, `pdm`, `pipenv`, `conda`, or bare `pip` + `requirements.txt`, propose moving it to uv first — `uvx migrate-to-uv` for Poetry, Pipenv, pip-tools, and pip; for PDM or Conda, `uv init` and re-add the dependencies with `uv add`. Until the user agrees, change nothing about its dependencies.
+- Python itself also comes from uv (`uv python install <version>`), not pyenv or the system installer. Pick a minor that is still in bugfix/security support — check the current one, do not recall it.
+
 ## Type Hints
 
 Add type hints to public APIs; let internal code remain concise:

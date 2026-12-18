@@ -17,9 +17,10 @@
 - `String + &str` in a Loop
 - Misusing `Default`
 - Returning References to Locals
+- Design Smells the Compiler Accepts
 - Related
 
-Things clippy yells about, things that compile but read as a code smell.
+Things clippy yells about, things that compile but read as a code smell. The last section covers design choices that compile, pass tests, and are common in AI-generated Rust — only review catches them.
 
 ## `.unwrap()` / `.expect()` in Production
 
@@ -312,6 +313,21 @@ fn name() -> &str {
 ```
 
 Either return the owned `String`, return a `&'static str`, or take a buffer to write into.
+
+## Design Smells the Compiler Accepts
+
+| Smell | Symptom | Instead |
+|---|---|---|
+| `Box<dyn Trait>` for a closed set | Trait + boxed field + factory function, but the implementations are a fixed list | One `enum` and one `match` — see [traits-and-generics.md](traits-and-generics.md) |
+| Stringly-typed state or IDs | `status == "processing"` in one place, `"in_progress"` in another; bare `u64` IDs | `enum` for state, newtype for IDs |
+| `Rc<RefCell<T>>` as the default | Runtime borrow panics, reference cycles | Redesign ownership (one owner, pass `&mut`), or send messages over a channel |
+| `Deref` to fake inheritance | `impl Deref for Wrapper` so the wrapper "is a" inner type; unclear which type owns a method | Write the few delegating methods explicitly |
+| Speculative trait or generic | A trait with one implementation, type parameters with one instantiation | Start with the concrete type; generalize when the second case exists |
+| One giant trait | Hard to fake in tests, every implementor carries every method | Several small traits |
+| Reaching for a crate first | Dependency tree and build time grow for something `std` covers | Check `std`, then `cargo tree --duplicates` |
+| Relying on overflow checks | Arithmetic that panics in debug wraps silently in `--release` | `checked_*` / `saturating_*` / `wrapping_*`, chosen on purpose |
+
+When reviewing a trait, ask what is expected to change that the trait protects against. No answer means the abstraction is speculative.
 
 ## Related
 

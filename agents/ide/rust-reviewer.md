@@ -58,6 +58,19 @@ When invoked:
 - **Non-exhaustive matching**: Catch-all where explicit handling is needed
 - **Dead code**: Unused functions, imports, or variables
 
+### HIGH — Design the Compiler Accepts
+
+These compile and pass tests, and are common in AI-generated Rust. Only review catches them.
+
+- **`Box<dyn Trait>` for a closed set**: Trait + boxed field + factory where the implementations are a fixed list — one `enum` and `match` suffices
+- **Speculative abstraction**: Trait with a single implementation, generics with a single instantiation, one oversized trait — ask what change it protects against
+- **Stringly-typed state or IDs**: String comparisons for status, bare integers for distinct IDs — use `enum` / newtype
+- **`Rc<RefCell<T>>` by default**: Shared mutable graph where single ownership or a channel would do
+- **`Deref` as inheritance**: `impl Deref` on a domain type to expose the inner type's methods
+- **`broadcast` receive loop dropping `Lagged`**: `while let Ok(..) = rx.recv().await` ends the subscription on the first lag — match `Lagged` and `Closed` separately
+- **Dependency added without need**: New crate for something `std` covers; duplicate versions in `cargo tree --duplicates`
+- **Tests that pin implementation details**: Assertions on internals rather than the required behavior
+
 ### MEDIUM — Performance
 
 - **Unnecessary allocation**: `to_string()` / `to_owned()` in hot paths
@@ -82,6 +95,7 @@ cargo fmt --check
 cargo test
 if command -v cargo-audit >/dev/null; then cargo audit; else echo "cargo-audit not installed"; fi
 if command -v cargo-deny >/dev/null; then cargo deny check; else echo "cargo-deny not installed"; fi
+cargo tree --duplicates
 cargo build --release 2>&1 | head -50
 ```
 

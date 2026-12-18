@@ -103,4 +103,4 @@ node install.js cli --scope global --workload core
 | 도구 제어 | 권한 허용/거부 목록 | 에이전트 프롬프트를 활용한 이벤트 기반 훅 |
 | 컨텍스트 로딩 | 한 번에 전부 로드 | 선택적 (always, fileMatch, manual) |
 | 자동화 | Bash 훅만 가능 | 에이전트 훅 + 셸 커맨드 |
-| 스킬(Skills) | 네이티브 미지원 | 온디맨드 지식을 위한 수동 포함 스티어링 |
+| 스킬(Skills) | Agent Skills (`.claude/skills/`) | Agent Skills (`~/.kiro/skills/`·`.kiro/skills/`, progressive + `/스킬명`) |

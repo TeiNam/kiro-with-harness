@@ -52,6 +52,12 @@
         ],
         "diagnosing-superpowers": [
           "ai-agent"
+        ],
+        "test-driven-development": [
+          "core"
+        ],
+        "verification-before-completion": [
+          "core"
         ]
       },
       "requires": [
@@ -73,23 +79,14 @@
         {
           "skill": "using-superpowers",
           "reason": "Claude 플러그인 전용 스킬 발견 부트스트랩이다. `superpowers:<skill>` 네임스페이스 호출과 '모든 응답 전 스킬 호출' 강제를 담는데, Kiro 는 오케스트레이터 에이전트의 `skill://~/.kiro/skills/**/SKILL.md` 리소스로 스킬을 이미 자동 발견하며 네임스페이스가 없다. 강제 조항은 ponytail(최소 코드)·AGENTS.md(위임 규약)와 충돌한다."
-        },
-        {
-          "skill": "test-driven-development",
-          "reason": "하네스 `tdd-workflow`(157줄)와 같은 주제다. 상위 쪽이 320줄로 더 두껍지만 이중 노출을 만들지 않는 것이 우선이다 — 하네스를 SSOT 로 둔다. 상위 것을 쓰려면 catalog 의 이 항목을 지우고 하네스 `skills/tdd-workflow` 를 제거하라(둘 중 하나만).",
-          "overlaps": "tdd-workflow"
-        },
-        {
-          "skill": "verification-before-completion",
-          "reason": "하네스 `verification-loop`(127줄)와 같은 주제(완료 주장 전 검증 강제). 이중 노출 방지 — 하네스를 SSOT 로 둔다.",
-          "overlaps": "verification-loop"
         }
       ],
       "notes": [
         "상위의 SessionStart 훅(using-superpowers 주입)은 이식하지 않는다 — 위 exclude 근거와 같다.",
-        "`using-git-worktrees` 는 하네스 `git-workflow` 와 겹치지 않는다(전자는 격리 워크스페이스 확보 기법, 후자는 브랜치·커밋·PR 파이프라인). 함께 설치한다.",
+        "v5.0.0(2026-12-18)부터 `test-driven-development`·`verification-before-completion` 은 상위 판을 SSOT 로 쓴다 — 하네스의 `tdd-workflow`·`verification-loop`(같은 주제, 더 얇음)를 걷어 냈다. Claude 하네스와 같은 결정이다.",
+        "`using-git-worktrees` 는 하네스 `rules/common/git-workflow.md`(브랜치·커밋·PR 파이프라인)와 겹치지 않는다 — 격리 워크스페이스 확보 기법이다. 함께 설치한다.",
         "스킬 본문의 `superpowers:<name>` 네임스페이스 참조는 브리지가 평범한 스킬명으로 다시 쓴다.",
-        "v7.0.1(2026-10-21) 기준 15종: 신규 `diagnosing-superpowers`(세션 기록을 근거로 문제 보고서를 만드는 하네스 무관 스킬)는 ai-agent 워크로드로 설치한다."
+        "v7.0.1(2026-10-21) 기준 15종 중 14종을 설치한다. `diagnosing-superpowers` 는 ai-agent 워크로드다."
       ]
     },
     {
@@ -196,7 +193,8 @@
         }
       ],
       "notes": [
-        "상위 플러그인의 순수 마크다운 자산 2종(codex-result-handling: 리뷰 결과 원형 보존·자동수정 금지 / gpt-5-4-prompting: XML 블록 프롬프트 작성법)은 도구 없이도 규범으로 쓸 수 있다. 필요해지면 별도 스킬로 이식을 검토한다 — 지금은 `cross-review.sh` 의 철칙 출력과 model-routing 문서가 같은 역할을 한다."
+        "상위 플러그인의 순수 마크다운 자산 2종(codex-result-handling: 리뷰 결과 원형 보존·자동수정 금지 / gpt-5-4-prompting: XML 블록 프롬프트 작성법)은 도구 없이도 규범으로 쓸 수 있다. 필요해지면 별도 스킬로 이식을 검토한다 — 지금은 `cross-review.sh` 의 철칙 출력과 model-routing 문서가 같은 역할을 한다.",
+        "Kiro 안에서도 다른 패밀리를 쓸 수 있다 — GPT 세션(`gpt-5.6-sol`, Enterprise 의 `gpt-6.2-astra`)은 steering·skills·MCP 를 그대로 가진 cross-family 시각이다. Codex 는 하네스 밖의 완전히 독립된 cold 의견이다."
       ]
     },
     {
@@ -206,7 +204,144 @@
       "author": "uppinote",
       "claudeInstall": "claude plugin install claude-dashboard@claude-dashboard",
       "reason": "Claude Code 전용 런타임에 전면 의존한다: statusLine stdin 프로토콜(Claude Code 가 렌더마다 JSON 을 파이프), `~/.claude/history.jsonl`, `transcript.jsonl`(= ~/.claude/projects/<proj>/<session>.jsonl), `~/.claude/.credentials.json`. Kiro 에는 이 프로토콜도 이 포맷의 데이터도 없어 옮겨도 읽을 것이 없다.",
-      "kiroEquivalent": "컨텍스트 사용량은 Kiro 의 `/context`, 모델 확인은 `/model` 로 대체한다. 요금·한도 대시보드는 Kiro 에 동등물이 없다."
+      "kiroEquivalent": "컨텍스트 사용량은 `/context show`, 세션 크레딧은 `/usage`(CLI 3.1+), 모델 확인은 `/model` 로 대체한다. 한도 대시보드와 status line 은 동등물이 없다."
+    },
+    {
+      "id": "easy-rdbms",
+      "mode": "external-cli",
+      "label": "easy-rdbms — RDBMS 설계·네이밍·리뷰 (MySQL / PostgreSQL / SQLite)",
+      "author": "TeiNam",
+      "license": "MIT",
+      "upstream": {
+        "repo": "TeiNam/easy-rdbms"
+      },
+      "claudeInstall": "claude plugin install easy-rdbms@easy-rdbms",
+      "command": "d=$(mktemp -d) && git clone --depth 1 https://github.com/TeiNam/easy-rdbms \"$d/easy-rdbms\" && kiro-cli powers install \"$d/easy-rdbms\"",
+      "installsTo": "~/.kiro/powers/",
+      "requires": [
+        {
+          "bin": "git",
+          "for": "CLI 의 `powers install` 은 로컬 경로만 받는다(git URL 은 IDE 전용) — 먼저 clone 한다"
+        }
+      ],
+      "notes": [
+        "루트 `plugin.json` 이 Agent Plugins 1.0.0 스키마($schema)라 Kiro Power 로 그대로 설치된다. 하네스에서 걷어 낸 RDBMS 자산(v2)의 도착지다.",
+        "Power 는 `keywords`(database·schema·migration·스키마·쿼리 …)가 대화에 나올 때 스킬을 불러온다 — 일반 스킬처럼 description 으로 상시 발견되지 않는다. 목록·제거는 채팅의 `/powers`."
+      ]
+    },
+    {
+      "id": "security-audit",
+      "mode": "external-cli",
+      "label": "Cloudflare security-audit — 코드베이스 감사 · diff 보안 리뷰 · 위협 모델",
+      "author": "Cloudflare",
+      "license": "MIT",
+      "upstream": {
+        "repo": "cloudflare/security-audit-skill"
+      },
+      "command": "npx -y skills add cloudflare/security-audit-skill --skill security-audit -a kiro-cli -g -y",
+      "installsTo": "~/.kiro/skills/security-audit",
+      "requires": [
+        {
+          "bin": "npx",
+          "for": "skills CLI (vercel-labs/skills)"
+        },
+        {
+          "bin": "node",
+          "for": "감사 보조 스크립트(advise.cjs 등)"
+        }
+      ],
+      "notes": [
+        "하네스 `security-review` 를 대체한다(Claude 하네스와 같은 결정). 1.6만 줄짜리 상위 스킬을 벤더링하지 않고 skills CLI 로 받는다 — 서드파티 소스를 벤더링하지 않는 원칙.",
+        "전체 감사는 서브에이전트를 수십 개 띄운다(상위 실측: 5~8만 줄에 50~65개). 변경 1건 리뷰(diff review)는 1개다. `security-reviewer` 에이전트가 설치돼 있으면 이 스킬을 참조한다.",
+        "`skills` CLI 1.11 은 `-a kiro-cli -g` 를 `~/.kiro/skills/` 로 복사한다(2026-12-18 실측)."
+      ]
+    },
+    {
+      "id": "archify",
+      "mode": "external-cli",
+      "label": "archify — 아키텍처·시퀀스·데이터 흐름 다이어그램을 standalone HTML 로",
+      "author": "tt-a1i",
+      "license": "Apache-2.0",
+      "upstream": {
+        "repo": "tt-a1i/archify"
+      },
+      "command": "npx -y skills add tt-a1i/archify --skill archify -a kiro-cli -g -y",
+      "installsTo": "~/.kiro/skills/archify",
+      "requires": [
+        {
+          "bin": "npx",
+          "for": "skills CLI"
+        }
+      ],
+      "notes": [
+        "v5.0.0 에서 하네스 사본(skills/archify)을 걷어 냈다 — 상위가 skills CLI 로 배포하고 갱신도 같은 명령이다(Claude 하네스와 같은 결정)."
+      ]
+    },
+    {
+      "id": "aws-architecture-diagram",
+      "mode": "external-cli",
+      "label": "AWS 아키텍처 다이어그램(draw.io, 검증된 AWS 아이콘)",
+      "author": "vidanov",
+      "license": "MIT",
+      "upstream": {
+        "repo": "vidanov/aws-architecture-diagram-skill"
+      },
+      "command": "npx -y skills add vidanov/aws-architecture-diagram-skill -a kiro-cli -g -y",
+      "installsTo": "~/.kiro/skills/aws-architecture-diagram",
+      "requires": [
+        {
+          "bin": "npx",
+          "for": "skills CLI"
+        }
+      ],
+      "notes": [
+        "상위가 Kiro 전용 SKILL.md(`kiro/`)를 함께 배포한다. AWS 아이콘이 필요하면 이쪽, 일반 .drawio 다이어그램과 정렬 검사 루프는 하네스 `drawio-diagram` 이다."
+      ]
+    },
+    {
+      "id": "emil",
+      "mode": "external-cli",
+      "label": "emil — UI 폴리시·애니메이션·제스처 스킬 23종",
+      "author": "Emil Kowalski",
+      "upstream": {
+        "repo": "emilkowalski/skills"
+      },
+      "claudeInstall": "claude plugin install emil@emilkowalski",
+      "command": "npx -y skills add emilkowalski/skills -a kiro-cli -g -y",
+      "installsTo": "~/.kiro/skills/<skill>",
+      "requires": [
+        {
+          "bin": "npx",
+          "for": "skills CLI"
+        }
+      ],
+      "notes": [
+        "모션·UI 폴리시의 SSOT(Claude 하네스와 같은 결정). Kiro 에는 플러그인 네임스페이스가 없어 `animate`·`choreograph` 같은 맨 이름으로 들어온다 — 같은 이름의 스킬이 이미 있으면 skills CLI 가 덮어쓰니 먼저 확인한다."
+      ]
+    },
+    {
+      "id": "swift-lsp",
+      "mode": "native",
+      "label": "Swift LSP 코드 인텔리전스 (SourceKit-LSP)",
+      "claudeInstall": "claude plugin install swift-lsp@claude-plugins-official",
+      "kiroEquivalent": "`code` 툴의 LSP 연산 (find_references / goto_definition / get_hover / get_diagnostics / rename_symbol)",
+      "reason": "rust-analyzer-lsp 와 같다 — LSP 서버를 선언하는 설정뿐이고 Kiro 의 `code` 툴이 LSP 를 내장한다.",
+      "requires": [
+        {
+          "bin": "sourcekit-lsp",
+          "for": "Swift LSP 백엔드 — Xcode 또는 Swift 툴체인에 포함된다"
+        }
+      ]
+    },
+    {
+      "id": "humanize-korean",
+      "mode": "native",
+      "label": "humanize-korean (im-not-ai) — 한글 AI 티 제거",
+      "author": "epoko77-ai",
+      "license": "MIT",
+      "claudeInstall": "claude plugin install humanize-korean@im-not-ai",
+      "kiroEquivalent": "하네스 `skills/humanize-korean` (Kiro CLI 이식판, writing 워크로드)",
+      "reason": "상위 루트 `plugin.json` 은 GitHub Copilot 용이다(`skills: [./copilot/skills/]` 는 Agent Plugins 규격 밖이라 무시되고, 루트 `skills/` 는 Claude Code 에이전트 파이프라인을 전제로 한다). 그래서 Power 로 설치하지 않고 단일 호출로 다시 짠 하네스 이식판을 쓴다. 상위는 v2.5.4, 이식판은 v2.3.2 정합 — 상위 변경은 이식판에 반영한다."
     }
   ]
 }

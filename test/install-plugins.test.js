@@ -172,7 +172,7 @@ test('하네스 스킬 전부가 plugin:* 아닌 origin 을 갖는다 (브리지
   // 브리지는 `skillOwner()` 가 null 이 아니고 `plugin:<자기 id>` 도 아니면 건너뛴다.
   // 따라서 보호가 성립하는 조건은 "모든 하네스 스킬이 어떤 origin 이든 갖고 있고,
   // 그 값이 plugin: 로 시작하지 않는다"이다. 값이 반드시 'harness' 일 필요는 없다 —
-  // 서드파티에서 온 스킬은 출처를 그대로 남긴다(archify=community, humanize-korean=im-not-ai 등).
+  // 서드파티에서 온 스킬은 출처를 그대로 남긴다(humanize-korean=im-not-ai 등).
   const skillsDir = path.join(ROOT, 'skills');
   const noOrigin = [];
   const looksLikePlugin = [];

@@ -14,6 +14,11 @@ The always-on digest. Full guidance lives in on-demand skills — load them when
 - Non-trivial logic leaves one runnable check behind (smallest test that fails if the logic breaks).
 - Batch independent reads, searches, and commands into one turn as parallel tool calls. For small changes, edit only the affected lines.
 
+## Dependencies
+
+- A dependency you add, install, or touch goes to its latest stable release. Look the version up (registry, or a resolving command such as `npm i`, `uv add`, `cargo add`) instead of recalling it; skip pre-releases; stay inside the project's declared constraints.
+- Python always goes through uv (`uv add` / `uv sync` / `uv run --no-project --with <pkg>` / `uvx`), never `pip`, `pipx`, `poetry`, `pipenv`, `conda`, or `python -m venv`. For a project on another tool, propose the migration and change nothing until the user agrees.
+
 ## Security (trust boundaries)
 
 - No hardcoded secrets — env vars or secret managers. Validate input at system boundaries (user input, external APIs).

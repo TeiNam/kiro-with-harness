@@ -103,4 +103,4 @@ node install.js cli --scope global --workload core
 | Tool control | Permission allow/deny lists | Event-driven hooks with agent prompts |
 | Context loading | All at once | Selective (always, fileMatch, manual) |
 | Automation | Bash hooks only | Agent hooks + shell commands |
-| Skills | Not native | Manual-inclusion steering for on-demand knowledge |
+| Skills | Agent Skills (`.claude/skills/`) | Agent Skills (`~/.kiro/skills/`·`.kiro/skills/`, progressive + `/skill-name`) |

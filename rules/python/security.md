@@ -62,8 +62,8 @@ DATABASE_URL = os.environ["DATABASE_URL"]  # Fail loud if missing
 
 ## Dependency Security
 
-- Pin dependencies in `requirements.txt` or `pyproject.toml`
-- Run `pip audit` or `safety check` in CI to detect known vulnerabilities
+- Pin dependencies through `uv.lock` (commit it)
+- Audit the locked set in CI: `uv export --format requirements-txt --no-hashes --no-emit-project | uvx pip-audit -r /dev/stdin` (non-zero exit on known vulnerabilities). A bare `uvx pip-audit` audits the throwaway tool environment, not the project
 - Keep dependencies updated; use Dependabot or Renovate
 
 ## Deserialization
@@ -102,8 +102,8 @@ subprocess.run(["ls", user_input], check=True)
 ## Security Scanning
 
 ```bash
-bandit -r src/
-pip audit
+uvx bandit -r src/
+uv export --format requirements-txt --no-hashes --no-emit-project | uvx pip-audit -r /dev/stdin
 ```
 
 ## Logging

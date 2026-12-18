@@ -6,6 +6,7 @@
 - Shared State — `Arc<Mutex<T>>`
 - `RwLock` for Read-Heavy Workloads
 - Channels — Message Passing
+- `broadcast` — Handle `Lagged`
 - Rayon — Data-Parallel CPU
 - Async with Tokio
 - Cancellation
@@ -104,6 +105,34 @@ for msg in rx {
 | `tokio::sync::watch` | tokio | Latest-value pub/sub |
 
 Prefer message passing over shared state when the data has a clear ownership transfer. Tasks own data while they hold it; ship by sending.
+
+Channels are also the usual replacement for the Observer pattern. A callback list (`Vec<Box<dyn Fn(&Event)>>`) fights lifetimes, invites reference cycles between publisher and subscriber, and deadlocks when a callback re-takes the lock the publisher holds. With a channel the publisher sends a value and never calls subscriber code.
+
+## `broadcast` — Handle `Lagged`
+
+`tokio::sync::broadcast` delivers every value to every subscriber and overwrites the oldest value once the capacity is full. A slow subscriber then gets `RecvError::Lagged(n)` on its next `recv` — `n` messages were skipped, but the subscription is still alive. `RecvError::Closed` means every sender is gone.
+
+```rust
+use tokio::sync::broadcast::{self, error::RecvError};
+
+let (tx, _rx) = broadcast::channel::<Event>(1024);
+let mut rx = tx.subscribe();
+
+loop {
+    match rx.recv().await {
+        Ok(event) => handle(event),
+        Err(RecvError::Lagged(skipped)) => tracing::warn!(skipped, "subscriber lagged"),
+        Err(RecvError::Closed) => break,
+    }
+}
+```
+
+```rust
+// Bad — exits on the first Lagged, silently ending the subscription
+while let Ok(event) = rx.recv().await { handle(event); }
+```
+
+This compiles and passes any test that doesn't overflow the buffer. Match `Lagged` and `Closed` separately.
 
 ## Rayon — Data-Parallel CPU
 

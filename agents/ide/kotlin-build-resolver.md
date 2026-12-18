@@ -115,8 +115,6 @@ Remaining errors: 2
 
 Final: `Build Status: SUCCESS/FAILED | Errors Fixed: N | Files Modified: list`
 
-For detailed Kotlin patterns and code examples, see `skill: kotlin-patterns`.
-
 ## Ponytail (lazy senior dev)
 
 Lazy means efficient, not careless. The best code is the code never written.

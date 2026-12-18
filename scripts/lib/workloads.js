@@ -21,27 +21,27 @@ const GROUPS = [
   'core',
 
   // ── 언어별 (per-language; 언어는 거의 함께 안 씀) ──
-  'python',      // python 일반/백엔드: django, fastapi, python-patterns/testing, python-reviewer
+  'python',      // python 일반/백엔드: fastapi, python-patterns/testing, python-reviewer
   'rust',        // rust-patterns/testing, rust-reviewer, rust-build-resolver
-  'go',          // golang-patterns/testing, go-reviewer, go-build-resolver
-  'java',        // springboot, jpa, java-coding-standards, java-reviewer/build-resolver
+  'go',          // rules/golang, go-reviewer, go-build-resolver
+  'java',        // rules/java, java-reviewer/build-resolver
   'javascript',  // 바닐라 JS
   'typescript',  // TS 타입/규칙, typescript-reviewer
-  'node',        // Node.js 런타임/백엔드: bun, prisma
-  'kotlin',      // kotlin-patterns/testing/coroutines/ktor/exposed, kotlin-reviewer/build-resolver
-  'cpp',         // cpp-coding-standards/testing, cpp-reviewer/build-resolver
+  'node',        // Node.js 런타임/백엔드: prisma
+  'kotlin',      // rules/kotlin, kotlin-reviewer/build-resolver
+  'cpp',         // rules/cpp, cpp-reviewer/build-resolver
   'csharp',      // rules/csharp (C# 규칙)
-  'php',         // laravel
-  'perl',        // perl-patterns/testing/security
-  'swift',       // swift-concurrency/actor/protocol, swiftui
+  'php',         // rules/php
+  'perl',        // rules/perl
+  'swift',       // rules/swift
 
   // ── 특화 워크로드 ──
-  'ai-agent',    // AI 에이전트/하네스 구축: agent-harness, eval-harness, mcp-server-patterns, agentic-engineering, prompt-optimizer
-  'ai',          // LLM/ML 사용: claude-api, bedrock, cost-aware-llm, on-device, pytorch, regex-vs-llm
+  'ai-agent',    // AI 에이전트/하네스 구축: agentic-loops, mcp-server-patterns, mcp-builder, ai-regression-testing
+  'ai',          // LLM/ML 사용: claude-api, bedrock, cost-aware-llm, on-device, pytorch
   'cloud',       // DevOps/IaC/Terraform/AWS/Docker/K8s: devops, docker, deployment, terraform-deployment
-  'finops',      // 비용: cost-tracking 스킬 + FinOps MCP(aws-pricing, aws-billing-cost-management)
-  'frontend',    // UI 프레임워크: react/next/nuxt/vite, liquid-glass, slides, flutter
-  'mobile',      // android, compose, swiftui, swift concurrency
+  'finops',      // 비용: aws-finops 스킬 + FinOps MCP(aws-pricing, aws-billing-cost-management)
+  'frontend',    // UI 프레임워크: react/vite, liquid-glass, slides, flutter-reviewer
+  'mobile',      // flutter-reviewer, kotlin-reviewer (모바일 겸용 에이전트)
   'python-data', // 데이터 분석/ML 파이프라인: duckdb, pandas, mle, clickhouse, pytorch
 
   // ── 데이터 설계: NoSQL 엔진 ──
@@ -52,11 +52,10 @@ const GROUPS = [
   'dynamodb',
 
   // ── 기타 ──
-  'architecture',// api-design, adr, blueprint, codebase-onboarding
+  'architecture',// adr, codebase-onboarding, drawio-diagram
   'writing',     // article/content/crosspost/slides/humanize — 일반 글쓰기·콘텐츠
-  'research',    // 웹 검색·자료조사: deep-research, market-research (+exa/brave MCP)
+  'research',    // 웹 검색·자료조사: deep-research (+exa/brave MCP)
   'report',      // 기술 리포트 작성·검증: tech-writer 스킬 + tech-doc/doc-quality 에이전트 번들
-  'domain',      // 물류/제조/에너지/통관 등 비즈니스 도메인
   'obsidian',    // obsidian 플러그인 개발
 
   // 격리 그룹(lab)은 두지 않는다 — 어떤 자산도 이 태그를 달고 있지 않으면
@@ -195,9 +194,6 @@ const RULES = [
   { pattern: /^xlsx[-_]generation$/i, groups: ['writing', 'python-data'] },
   { pattern: /^brand[-_]guidelines$/i, groups: ['writing', 'frontend'] },
   { pattern: /^frontend[-_]slides$/i, groups: ['writing', 'frontend'] },
-
-  // ── Domain (비즈니스 도메인) ──
-  { pattern: /^(carrier|customs|energy|inventory|logistics|production|quality|returns)[-_]/i, groups: ['domain'] },
 
   // ── Obsidian ──
   { pattern: /^obsidian([-_]|$)/i, groups: ['obsidian', 'frontend'] },

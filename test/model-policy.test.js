@@ -145,14 +145,29 @@ test('mixed: *-reviewer/*-auditor 에이전트가 REVIEW_ROLES 에서 빠지면 
   assert.deepStrictEqual(judges.sort(), [...REVIEW_ROLES].sort());
 });
 
-test('정책 식별자는 V3 가 서빙하지 않는 모델(Fable·GPT-6.x)을 핀하지 않는다 — V3 는 폴백 없이 요청을 실패시킨다', () => {
+test('세션 전용 모델(Fable·GPT-6.x·Ergo)은 정책에도 에이전트 소스에도 핀하지 않는다 — V3 는 쓸 수 없는 핀을 폴백 없이 실패시킨다', () => {
   const policy = require('../scripts/lib/model-policy');
   assert.ok(!('MIXED_ORCHESTRATOR_FALLBACK' in policy), 'V2 폴백 전제의 Fable 대체 장치는 제거됐다');
+  const sessionOnly = Object.keys(policy.SESSION_ONLY_MODELS);
+  for (const id of ['claude-fable-5.2', 'gpt-6.2-astra', 'gpt-6-luna', 'amazon-ergo']) assert.ok(sessionOnly.includes(id), id);
   const ids = [
     ...TIER_IDS.flatMap((t) => Object.values(providersFor(t))),
     ...Object.values(policy.ROLE_MODEL_OVERRIDES).flatMap((o) => Object.values(o)),
   ];
-  for (const id of ids) assert.ok(!/fable|gpt-6/.test(id), id);
+  for (const id of ids) assert.ok(!sessionOnly.includes(id) && !/fable|gpt-6|ergo/.test(id), id);
+  // 에이전트 소스(CLI JSON·IDE MD)에도 세션 전용 모델이 박히지 않는다.
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const root = path.join(__dirname, '..', 'agents');
+  const files = [
+    ...['global', 'workspace'].flatMap((d) => fs.readdirSync(path.join(root, 'cli', d)).map((x) => path.join(root, 'cli', d, x))),
+    ...fs.readdirSync(path.join(root, 'ide')).map((x) => path.join(root, 'ide', x)),
+  ].filter((p) => /\.(json|md)$/.test(p));
+  for (const p of files) {
+    const text = fs.readFileSync(p, 'utf8');
+    const pinned = p.endsWith('.json') ? JSON.parse(text).model : (text.match(/^model:\s*(\S+)/m) || [])[1];
+    assert.ok(pinned && !sessionOnly.includes(pinned), `${path.basename(p)}: ${pinned}`);
+  }
 });
 
 test('MODEL_NOTES: Haiku 5.5 에이전트는 100K 토큰 요율 경계 노트를 받는다', () => {
@@ -220,9 +235,10 @@ test('EFFORT_LADDER: 낮은 것부터 정렬되어 있고 max 가 최상단', ()
 
 test('effortForRole: 티어가 effort 를 결정한다 — Kiro 는 effort 를 모델 단위로만 적용한다', () => {
   const { effortForRole, TIER_EFFORT } = require('../scripts/lib/model-policy');
-  assert.deepStrictEqual(TIER_EFFORT, { 'deep-reasoning': 'max', balanced: 'max', 'cost-optimized': 'medium' });
+  // 2026-12-18 실측: max 는 high 와 같은 결과에 크레딧 5~17배·시간 7~22배 — 기본은 high, 더 깊게는 세션에서 올린다.
+  assert.deepStrictEqual(TIER_EFFORT, { 'deep-reasoning': 'high', balanced: 'high', 'cost-optimized': 'medium' });
   for (const r of ['kiro-cli', 'architect', 'security-reviewer', 'peer-reviewer', 'code-reviewer', 'refactor-cleaner', 'nonexistent-agent']) {
-    assert.strictEqual(effortForRole(r), 'max', r);
+    assert.strictEqual(effortForRole(r), 'high', r);
   }
   // 5.5 공식 지침: low 는 긴 에이전트 프롬프트에서 검색·검사를 건너뛴다 → 어떤 역할도 low 가 아니다.
   assert.strictEqual(effortForRole('translator-docs'), 'medium');
@@ -232,18 +248,18 @@ test('effortForRole: 티어가 effort 를 결정한다 — Kiro 는 effort 를 �
 test('modelEffortDefaults: 프로바이더의 모든 모델을 한 객체로 — chat.modelDefaults 는 통째로 교체된다', () => {
   const { modelEffortDefaults } = require('../scripts/lib/model-policy');
   assert.deepStrictEqual(modelEffortDefaults('anthropic'), {
-    'claude-opus-5.5': { output_config: { effort: 'max' } },
-    'claude-sonnet-5.5': { output_config: { effort: 'max' } },
+    'claude-opus-5.5': { output_config: { effort: 'high' } },
+    'claude-sonnet-5.5': { output_config: { effort: 'high' } },
     'claude-haiku-5.5': { output_config: { effort: 'medium' } },
   });
   assert.deepStrictEqual(modelEffortDefaults('openai')['gpt-5.6-luna'], { reasoning: { effort: 'medium' } });
   // mixed: Claude 티어 3종 + 리뷰 역할의 GPT 2종이 한 객체에 — effort 경로는 모델 패밀리별.
   assert.deepStrictEqual(modelEffortDefaults('mixed'), {
-    'claude-opus-5.5': { output_config: { effort: 'max' } },
-    'claude-sonnet-5.5': { output_config: { effort: 'max' } },
+    'claude-opus-5.5': { output_config: { effort: 'high' } },
+    'claude-sonnet-5.5': { output_config: { effort: 'high' } },
     'claude-haiku-5.5': { output_config: { effort: 'medium' } },
-    'gpt-5.6-sol': { reasoning: { effort: 'max' } },
-    'gpt-5.6-terra': { reasoning: { effort: 'max' } },
+    'gpt-5.6-sol': { reasoning: { effort: 'high' } },
+    'gpt-5.6-terra': { reasoning: { effort: 'high' } },
   });
 });
 

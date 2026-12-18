@@ -16,7 +16,7 @@
  *   - CLI: V3 네이티브 JSON 에이전트(verbatim copy) + 스킬 디렉터리(skill:// progressive) +
  *          게이트 훅 스크립트 + 독립 훅 파일(hooks/*.json, v1 스키마, PascalCase trigger).
  *          글로벌 MCP 불필요(mcp.json 미생성; IDE 전용).
- *   - IDE: MD 에이전트 + 스킬→steering(manual) + 언어 rules(fileMatch) +
+ *   - IDE: MD 에이전트 + 스킬 디렉터리(.kiro/skills — IDE 도 Agent Skills 네이티브) + 언어 rules(fileMatch) +
  *          core steering(always) + hooks(v1 JSON, IDE 1.0 포맷) + mcp.json(general+docker).
  */
 
@@ -252,12 +252,16 @@ function planIde(selection, { root = ROOT } = {}) {
     }
   }
 
-  // 4) 스킬 → steering(manual). 선택된 스킬의 SKILL.md 본문만.
+  // 4) 스킬 → 워크스페이스 .kiro/skills/ (IDE 도 Agent Skills 를 네이티브로 읽는다 — progressive 로드,
+  //    `/스킬명` 슬래시 호출). SKILL.md 만 steering 으로 옮기던 예전 방식은 분할 스킬의 참고 파일
+  //    (예: python-testing/fixtures.md)을 빠뜨려 링크가 깨졌다. CLI 와 같은 디렉터리 복사로 통일한다.
   for (const s of selection.skills) {
-    const c = readSource(root, path.posix.join(s.sourceRel, 'SKILL.md'));
-    if (!c) continue;
-    const fm = `---\ninclusion: manual\n---\n`;
-    ops.push({ type: 'content', destRel: `steering/${s.name}.md`, content: fm + stripFrontmatter(c) + '\n', label: `skill ${s.name}` });
+    const srcDir = path.join(root, s.sourceRel);
+    if (!fs.existsSync(srcDir)) continue;
+    for (const f of walkFiles(srcDir)) {
+      const rel = path.relative(srcDir, f);
+      ops.push({ type: 'copy', src: f, destRel: `skills/${s.name}/${rel.split(path.sep).join('/')}`, label: `skill ${s.name}` });
+    }
   }
 
   // 5) 최적화 훅 세트 (IDE 1.0 v1 JSON: .kiro/hooks/*.json)

@@ -87,8 +87,6 @@ Remaining errors: 3
 
 Final: `Build Status: SUCCESS/FAILED | Errors Fixed: N | Files Modified: list`
 
-For detailed C++ patterns and code examples, see `skill: cpp-coding-standards`.
-
 ## Ponytail (lazy senior dev)
 
 Lazy means efficient, not careless. The best code is the code never written.
