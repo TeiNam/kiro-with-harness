@@ -46,7 +46,7 @@ node scripts/install-plugins.js --apply --uninstall
 
 v5.0.0 부터 `test-driven-development`·`verification-before-completion` 도 설치한다 — 같은 주제의 하네스 `tdd-workflow`·`verification-loop`(더 얇은 사본)를 걷어 내고 상위 판을 SSOT 로 삼았다(Claude 하네스와 같은 결정). 이미 브리지를 돌린 설치본은 `--apply` 를 한 번 더 실행해야 두 스킬이 들어온다. `using-git-worktrees` 는 하네스 `rules/common/git-workflow.md`(브랜치·커밋·PR 파이프라인)와 겹치지 않는다 — 격리 워크스페이스 확보 기법이다.
 
-**obsidian** (kepano/obsidian-skills, MIT) — 볼트 콘텐츠 스킬 6종. 3종(`obsidian-markdown` / `obsidian-bases` / `json-canvas`)은 파일 포맷 지식만 담은 순수 지시문이라 의존 없이 동작하고, 3종(`obsidian-cli` / `defuddle` / `knap`)은 외부 CLI 가 없으면 그 스킬만 무동작이다. 하네스 `obsidian-plugin-develop`(플러그인 저작·리뷰·릴리스)과 영역이 달라 중복이 아니다 — 이쪽은 볼트 콘텐츠 편집이다.
+**obsidian** (kepano/obsidian-skills, MIT) — 볼트 콘텐츠 스킬 7종. 3종(`obsidian-markdown` / `obsidian-bases` / `json-canvas`)은 파일 포맷 지식만 담은 순수 지시문이라 의존 없이 동작하고, 4종(`obsidian-cli` / `obsidian-headless` / `defuddle` / `knap`)은 외부 CLI 가 없으면 그 스킬만 무동작이다. 상위가 2026-12 에 스킬을 `plugins/obsidian/skills/` 로 옮겨 카탈로그 `skillsPath` 도 그 경로다. 하네스 `obsidian-plugin-develop`(플러그인 저작·리뷰·릴리스)과 영역이 달라 중복이 아니다 — 이쪽은 볼트 콘텐츠 편집이다.
 
 ### external-cli — 상위 설치 경로를 쓴다
 
@@ -80,7 +80,7 @@ npx -y ui-ux-pro-max-cli init --ai kiro
 | 플러그인 | 대응 |
 |---|---|
 | **rust-analyzer-lsp**, **swift-lsp** | `code` 툴의 LSP 연산(`find_references` / `goto_definition` / `get_hover` / `get_diagnostics` / `rename_symbol`). 두 플러그인은 LSP 서버를 선언하는 설정일 뿐이다. 바이너리(`rust-analyzer`, `sourcekit-lsp`)는 Kiro 쪽에서도 필요하다. |
-| **ponytail** | `rules/common/ponytail.md` → CLI 글로벌 설치 시 `~/.kiro/steering/ponytail.md`(항상 로딩). |
+| **ponytail** | `rules/common/ponytail.md` → 모든 에이전트 프롬프트에 요약본으로 주입(`scripts/apply-ponytail.js`). IDE 설치는 `.kiro/steering/ponytail.md`(항상 로딩)도 넣는다. CLI 는 프롬프트 주입과 겹쳐 steering 으로 넣지 않는다. |
 | **codex** | `peer-reviewer` 에이전트 + `--review-backend cross` 설치 시 `bash .kiro/hooks/cross-review.sh`. Kiro 안의 GPT 세션(`gpt-5.6-sol`, Enterprise 의 `gpt-6.2-astra`)도 다른 패밀리의 시각이고, 하네스 맥락을 그대로 가진다. |
 | **humanize-korean** (im-not-ai) | 하네스 `skills/humanize-korean`(Kiro CLI 이식판). 상위 루트 `plugin.json` 은 Copilot 용이라 Power 로 설치하지 않는다. |
 

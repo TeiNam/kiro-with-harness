@@ -193,7 +193,7 @@ function bridgePlugin(plugin, ctx) {
   const skillsDir = path.join(sync.dir, plugin.skillsPath || 'skills');
   if (!fs.existsSync(skillsDir)) {
     if (!apply) {
-      result.warnings.push(`dry-run: 상위 리포가 아직 없어 스킬 목록을 셀 수 없다 (--apply 시 clone 후 처리)`);
+      result.warnings.push(`dry-run: 캐시에 스킬 경로(${plugin.skillsPath || 'skills'})가 없다 — 캐시가 없거나 그 경로가 생기기 전 판이다 (--apply 시 clone/pull 후 처리)`);
       return result;
     }
     result.errors.push(`스킬 경로 없음: ${plugin.skillsPath || 'skills'}`);

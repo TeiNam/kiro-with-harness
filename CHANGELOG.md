@@ -3,6 +3,13 @@
 이 프로젝트의 주요 변경 사항을 **날짜별(YYYY-MM-DD)** 로 기록합니다.
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르되, 버전 대신 날짜 섹션으로 정리합니다.
 
+## 2026-12-18 — v5.0.2
+
+### Fixed
+
+- **플러그인 브리지의 obsidian 설치가 최신 상위에서 실패하던 것.** kepano/obsidian-skills 가 2026-12 에 스킬을 `skills/` 에서 `plugins/obsidian/skills/` 로 옮겨, `--apply` 가 캐시를 pull 한 뒤 "스킬 경로 없음"으로 끝났다. 카탈로그 `skillsPath` 를 새 경로로 바꿨고, 새로 생긴 `obsidian-headless`(Sync·Publish CLI `ob`) 의존 안내를 더했다(새 경로로 7종 설치 확인). 캐시가 이전 판이면 dry-run 은 오류 대신 "pull 후 처리" 경고를 낸다.
+- **카탈로그·`plugins/README.md` 의 ponytail 설명.** "CLI 글로벌 설치가 `~/.kiro/steering/ponytail.md` 를 넣는다"고 적혀 있었지만 v5.0.0 부터 CLI 는 steering 으로 넣지 않는다(모든 에이전트 프롬프트 주입과 중복). 실제 경로(프롬프트 주입 + IDE steering)로 고치고, 같은 주장이 다시 들어오면 실패하는 테스트를 더했다.
+
 ## 2026-12-18 — v5.0.1
 
 ### Fixed
