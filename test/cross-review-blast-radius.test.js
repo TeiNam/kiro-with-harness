@@ -229,3 +229,53 @@ test('기본 Anthropic 프로필은 Codex를 cross-family primary로 표시한�
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+/**
+ * 가짜 claude·codex 를 PATH 앞에 두고 스크립트가 넘기는 인자·입력을 기록한다(외부 모델 호출 없음).
+ * codex 는 실제 CLI 처럼 최종 리뷰를 stdout, 진행 로그를 stderr 로 낸다.
+ */
+function runWithFakeReviewers(cwd, { codexExit = 0 } = {}) {
+  const fake = fs.mkdtempSync(path.join(os.tmpdir(), 'kh-fake-cli-')); // 레포 밖 — untracked 로 잡히지 않게
+  fs.writeFileSync(path.join(fake, 'claude'),
+    `#!/bin/sh\nprintf '%s\\n' "$*" > "${fake}/claude.args"\ncat > "${fake}/claude.stdin"\necho CLAUDE_REVIEW_OK\n`, { mode: 0o755 });
+  fs.writeFileSync(path.join(fake, 'codex'),
+    `#!/bin/sh\nprintf '%s\\n' "$*" > "${fake}/codex.args"\necho CODEX_PROGRESS_NOISE >&2\necho CODEX_STDERR_LAST_LINE >&2\n` +
+    `[ ${codexExit} -eq 0 ] && echo CODEX_REVIEW_OK\nexit ${codexExit}\n`, { mode: 0o755 });
+  const r = spawnSync('bash', [SCRIPT], {
+    cwd, encoding: 'utf8', timeout: 60000, env: { PATH: `${fake}:${SAFE_PATH}`, HOME: cwd },
+  });
+  const read = (f) => (fs.existsSync(path.join(fake, f)) ? fs.readFileSync(path.join(fake, f), 'utf8') : '');
+  const result = { out: r.stdout || '', claudeArgs: read('claude.args'), claudeStdin: read('claude.stdin'), codexArgs: read('codex.args') };
+  fs.rmSync(fake, { recursive: true, force: true });
+  return result;
+}
+
+test('외부 리뷰어 호출: claude 는 plan 모드로 신규 파일까지 받고, codex 진행 로그는 숨긴다', () => {
+  const dir = makeRepo();
+  try {
+    fs.writeFileSync(path.join(dir, 'brand-new.js'), 'const NEW_FILE_MARKER = 1;\n'); // untracked
+    const r = runWithFakeReviewers(dir);
+    assert.match(r.claudeArgs, /^-p --permission-mode plan$/m, '읽기 전용 plan 모드로 부른다');
+    assert.match(r.claudeStdin, /NEW_FILE_MARKER/, 'untracked 신규 파일 내용이 claude 입력에 들어간다');
+    assert.match(r.claudeStdin, /\/\/ change/, '추적 파일 diff 도 들어간다');
+    assert.strictEqual(r.codexArgs.trim(), 'review --uncommitted');
+    assert.match(r.out, /CODEX_REVIEW_OK/);
+    assert.ok(!r.out.includes('CODEX_PROGRESS_NOISE'), '성공하면 codex 진행 로그(stderr)를 보이지 않는다');
+    assert.match(r.out, /외부 의견 2개 수집됨/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('외부 리뷰어 호출: codex 가 실패하면 로그 끝부분을 보이고 claude 의견만 센다', () => {
+  const dir = makeRepo();
+  try {
+    const r = runWithFakeReviewers(dir, { codexExit: 3 });
+    assert.match(r.out, /codex review 실패 — 건너뜀/);
+    assert.match(r.out, /CODEX_STDERR_LAST_LINE/, '실패 원인을 숨기지 않는다');
+    assert.match(r.out, /CLAUDE_REVIEW_OK/);
+    assert.match(r.out, /외부 의견 1개 수집됨/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

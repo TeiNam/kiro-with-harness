@@ -3,6 +3,16 @@
 이 프로젝트의 주요 변경 사항을 **날짜별(YYYY-MM-DD)** 로 기록합니다.
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르되, 버전 대신 날짜 섹션으로 정리합니다.
 
+## 2026-12-18 — v5.0.1
+
+### Fixed
+
+- **`obsidian-plugin-develop` 를 Claude 하네스 v0.30.0(#105)과 맞췄다.** 빈 프로젝트에 예제를 넣어 tsc·`eslint-plugin-obsidianmd` 로 재현한 예제 버그 3건 — 이미지 붙여넣기에서 `editor-paste` 가 빈 문자열로 선택을 지우고 `preventDefault` 하던 것(텍스트가 없으면 통과), `Widen` 이 함수형 메시지(복수형·보간)를 `{}` 로 바꿔 호출이 안 되던 것(TS2349), vault `create` 핸들러의 첨부 손상(v5.0.0 에서 먼저 고친 것을 상위 문구로 통일). 기준도 린터 0.6.0(`no-await-chainable` 등)·타입 1.16.0(`instanceOf()` deprecated, `trashFile` boolean, `createNewNote`)·TS6(`baseUrl`·`moduleResolution: node` 오류)로 올렸다. 스킬 이름(`obsidian-plugin-develop`)만 Kiro 판 그대로다.
+- **교차 리뷰(`cross-review.sh`·`peer-reviewer`)가 Claude Code 를 읽기 전용으로 부른다.** `claude -p` 가 사용자 기본 모드(실측 환경은 `auto`)를 물려받아, 리뷰 대상 diff 안의 프롬프트 인젝션이 파일 수정·명령 실행으로 이어질 수 있었다(실측: `auto` 는 요청받은 파일을 만들었고 `--permission-mode plan` 은 거부하면서 파일 읽기는 그대로 했다). 둘 다 `--permission-mode plan` 으로 부르고, `peer-reviewer` 의 `codex exec` 는 사용자 Codex 설정과 무관하게 `--sandbox read-only` 를 붙인다.
+- **`cross-review.sh` 가 Claude 에게 신규 파일을 넘기지 않던 것.** Claude 입력이 `git diff HEAD` 뿐이라 untracked 파일은 내용을 전혀 받지 못했다(Codex 는 워크트리를 직접 읽어 잡았다). 이제 `git diff --no-index` 로 신규 파일도 넣고, `--base` 모드는 staged 변경까지 넣는다(`git diff` → `git diff HEAD`).
+- **`cross-review.sh` 출력에 Codex 리뷰가 두 번 찍히던 것.** `codex review` 는 최종 리뷰를 stdout 에, 실행 명령·출력과 리뷰 사본을 담은 진행 로그를 stderr 에 낸다(실측 347줄). 이제 진행 로그는 실패할 때만 끝 5줄을 보여 준다(실측 출력 217줄 → 55줄, 리뷰 내용은 같다).
+- **`peer-reviewer` 가 Codex 리뷰를 임시 프롬프트 파일보다 먼저 돌린다.** 프롬프트 파일(`.kiro/tmp/peer-prompt.md`)을 먼저 쓰면 `.kiro/` 를 무시하지 않는 프로젝트에서 `codex review --uncommitted` 가 그 파일을 리뷰 대상 변경으로 읽었다. 지울 도구가 없는데(`rm` 거부) "임시 파일을 지운다"고 하던 단계도 "다음 실행이 덮어쓴다"로 바로잡았다.
+
 ## 2026-12-18 — v5.0.0
 
 Kiro CLI 3.12.0 과 2026-12 모델 라인업(Fable 5.2·GPT-6.2 Astra·GPT-6 Luna·Amazon Ergo)에 맞춘 정리. 정책 변경은 V3 headless 실측(`scripts/eval-models.js`, 약 200회)에 근거한다.

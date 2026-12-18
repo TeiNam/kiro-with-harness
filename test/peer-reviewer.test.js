@@ -145,3 +145,16 @@ test('Codex 모델 핀 정책이 cross-review.sh 와 문서·에이전트 지시
     );
   }
 });
+
+test('peer-reviewer 는 외부 CLI 를 읽기 전용으로 부르고, Codex 리뷰를 임시 프롬프트 파일보다 먼저 돌린다', () => {
+  // 리뷰 대상은 신뢰할 수 없는 입력이다. claude 는 사용자 기본 모드(예: auto)를 물려받으면 파일을 고칠 수 있고,
+  // codex exec 는 사용자 config 의 sandbox 를 따른다. 임시 파일을 먼저 만들면 codex review 가 그걸 미추적 변경으로 본다.
+  for (const rel of ['agents/cli/global/peer-reviewer.json', 'agents/ide/peer-reviewer.md']) {
+    const raw = fs.readFileSync(path.join(ROOT, ...rel.split('/')), 'utf8');
+    const text = rel.endsWith('.json') ? JSON.parse(raw).prompt : raw;
+    const usage = text.split('\n').filter((l) => !l.startsWith('- FORBIDDEN:')).join('\n'); // 금지 예시 줄은 제외
+    assert.ok(!/claude -p (?!--permission-mode plan)/.test(usage), `${rel}: claude -p 는 항상 --permission-mode plan`);
+    assert.ok(!/codex exec (?!--sandbox read-only)/.test(usage), `${rel}: codex exec 는 항상 --sandbox read-only`);
+    assert.ok(text.indexOf('codex review --uncommitted') < text.indexOf('**Write the prompt to a temp file**'), `${rel}: Codex 리뷰가 임시 파일 작성보다 앞`);
+  }
+});

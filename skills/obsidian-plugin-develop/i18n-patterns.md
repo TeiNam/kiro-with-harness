@@ -20,6 +20,8 @@ plurals: {
 },
 ```
 
+Message functions need the function branch of `Widen` in SKILL.md → i18n; without it `Translations` maps them to `{}` and every call is a compile error.
+
 ## Variable Interpolation (Using Functions)
 
 ```typescript

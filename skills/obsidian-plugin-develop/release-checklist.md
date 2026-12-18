@@ -9,7 +9,7 @@
 - Manage the listing
 - Beta testing with BRAT
 
-Source: developer docs under `Community directory/` and `Plugins/Releasing/` (2026-10-21) and the current sample plugin, read 2026-11-13.
+Source: developer docs under `Community directory/` and `Plugins/Releasing/` (2026-10-21, unchanged as of 2026-12-18) and the current sample plugin, read 2026-12-18.
 <https://docs.obsidian.md/Community+directory/Developer+policies> · <https://docs.obsidian.md/Community+directory/Submission+requirements+for+plugins> · <https://docs.obsidian.md/Plugins/Releasing/Submit+your+plugin>
 
 A release or submission is public and cannot be withdrawn quietly. Work through the checklist, fix what fails, re-run it from the top, and publish only after the user approves.
@@ -111,7 +111,7 @@ jobs:
             main.js manifest.json ${{ steps.styles.outputs.exists == 'true' && 'styles.css' || '' }}
 ```
 
-- The attestation step signs the release assets; the scorecard shows "verified GitHub artifact attestations". The docs recommend it for directory submissions.
+- The attestation step signs the release assets; the scorecard shows "verified GitHub artifact attestations". The docs recommend it for directory submissions. Check one locally with `gh attestation verify main.js --repo <owner>/<repo>`.
 - Repository **Settings → Actions → General → Workflow permissions**: "Read and write permissions".
 - Release: bump `version` in `manifest.json` (and `versions.json` if `minAppVersion` changed), commit, then
 

@@ -8,7 +8,7 @@ workloads: [frontend, obsidian]
 
 # Obsidian Plugin Development
 
-Synced 2026-11-13 against the official sources: developer docs (`obsidianmd/obsidian-developer-docs`, 2026-10-21), the review linter `eslint-plugin-obsidianmd` 0.5.1, `obsidian` typings 1.14.4, and the current sample plugin. The example code in this skill was type-checked, linted with the official plugin (0 findings), and built before it was written down.
+Synced 2026-12-18 against the official sources: developer docs (`obsidianmd/obsidian-developer-docs` — no policy change since 2026-10-21), the review linter `eslint-plugin-obsidianmd` 0.6.0, `obsidian` typings 1.16.0, and the current sample plugin. The example code in this skill was type-checked, linted with the official plugin (0 findings), and built before it was written down.
 
 ## Safety
 
@@ -18,21 +18,22 @@ Synced 2026-11-13 against the official sources: developer docs (`obsidianmd/obsi
 
 ## Toolchain
 
-Use the newest versions that the review tooling accepts. Look them up (`npm view <pkg> dist-tags.latest`); the pins below are what was verified on 2026-11-13.
+Use the newest versions that the review tooling accepts. Look them up (`npm view <pkg> dist-tags.latest`); the pins below are what was verified on 2026-12-18.
 
 | Tool | Use | Constraint |
 |------|-----|-----------|
-| `obsidian` | latest (1.14.4) | Types only; the linter reads them for `no-unsupported-api` |
-| `eslint-plugin-obsidianmd` | latest (0.5.1) | The same rules the directory scanner runs |
+| `obsidian` | latest (1.16.0) | Types only; the linter reads them for `no-unsupported-api` |
+| `eslint-plugin-obsidianmd` | latest (0.6.0) | The same rules the directory scanner runs |
 | `typescript` | latest **6.0.x** (6.0.3) | Not 7: `typescript-eslint` 8 requires `<6.1.0`, npm refuses `typescript@7` |
 | `eslint` | 10.x or 9.x | On 10, npm prints `ERESOLVE` peer warnings (harmless); with `strict-peer-deps` use 9 |
 | `esbuild` | latest (0.28.2) | |
 | Node.js | 20.19+, 22.13+, or 24+ | Node 18 is no longer supported by the linter |
 
-TypeScript 6 changes two things the older sample code relied on:
+TypeScript 6 changes three things the older sample code relied on:
 
 - `moment()` imported from `obsidian` is not callable (namespace import under forced `esModuleInterop`). Call `window.moment()` instead. Never `import moment from 'moment'`.
 - `@types/*` are no longer picked up automatically. A desktop-only plugin that uses Node APIs adds `"types": ["node"]` to `tsconfig.json`.
+- `baseUrl` (TS5101) and `"moduleResolution": "node"` (TS5107) are errors. The sample plugin's `tsconfig.json` still has both, so `npm run build` fails as soon as TypeScript is 6: remove `baseUrl` and use `"moduleResolution": "bundler"`.
 
 ## Project Structure
 
@@ -104,7 +105,8 @@ The source-code section is `eslint-plugin-obsidianmd`. Run it locally before eve
 | Passing the plugin or `new Component()` to `MarkdownRenderer.render()` | Pass the view or modal that shows the content |
 | `detachLeavesOfType()` in `onunload()` | Nothing: Obsidian restores the leaves |
 | Storing a view instance on the plugin | Return `new MyView(leaf)` from `registerView`; look it up with `getLeavesOfType()` |
-| Calling an API newer than `minAppVersion` | Raise `minAppVersion` or guard with `requireApiVersion()` |
+| Calling an API newer than `minAppVersion` | Raise `minAppVersion` or guard with `requireApiVersion()` (optional chaining such as `app.secretStorage?.getSecret()` also counts as a guard) |
+| `await` on a `Setting` or a UI component (`ButtonComponent`, `TextComponent`, …), or returning one from an async function | Drop the `await`: their `then()` is for chaining, the promise never settles and the app hangs (`no-await-chainable`, 0.6.0) |
 
 ### Warnings (fix them: they show on the scorecard)
 
@@ -117,7 +119,7 @@ The source-code section is `eslint-plugin-obsidianmd`. Run it locally before eve
 - `vault.delete()` / `vault.trash()` → `fileManager.trashFile()`.
 - Hardcoded `.obsidian` → `vault.configDir`.
 - `getFiles().find(…)` to locate a path → `getFileByPath()` / `getFolderByPath()`.
-- Bare `setTimeout`/`setInterval`/`requestAnimationFrame` → `window.setTimeout(…)`; `document` → `activeDocument` or `el.doc`; `x instanceof HTMLElement` → `x.instanceOf(HTMLElement)` (pop-out windows).
+- Bare `setTimeout`/`setInterval`/`requestAnimationFrame` → `window.setTimeout(…)`; `document` → `activeDocument` or `el.doc`; `x instanceof HTMLElement` → `x.instanceOf(HTMLElement)` (pop-out windows). Typings 1.16.0 deprecate `instanceOf()` in favor of `instanceof`, but linter 0.6.0 still warns about `instanceof`: keep `instanceOf()` until the linter follows (the deprecation is only a Recommendation, `prefer-instanceof` is a Warning).
 - Node built-ins imported without a `Platform.isDesktopApp` guard (unless `isDesktopOnly`).
 - `Object.assign(DEFAULT_SETTINGS, data)` (mutates the defaults) → `{ ...DEFAULT_SETTINGS, ...data }`.
 - A settings tab with only `display()`; `this.display()` to refresh → `getSettingDefinitions()` and `this.update()`.
@@ -150,7 +152,12 @@ export const en = {
 } as const;
 
 // Same keys, any strings: a missing key in another locale is a compile error.
-type Widen<T> = T extends string ? string : { [K in keyof T]: Widen<T[K]> };
+// Functions (plurals, interpolation) keep their signature; mapping them would turn them into `{}`.
+type Widen<T> = T extends string
+  ? string
+  : T extends (...args: infer A) => string
+    ? (...args: A) => string
+    : { [K in keyof T]: Widen<T[K]> };
 export type Translations = Widen<typeof en>;
 ```
 
@@ -259,7 +266,7 @@ export default class ClipNotesPlugin extends Plugin {
 
   private async onFileCreated(path: string): Promise<void> {
     const file = this.app.vault.getFileByPath(path);
-    // process() 는 텍스트로 읽고 다시 쓴다 — 이미지·PDF 같은 첨부에 부르면 파일이 깨진다.
+    // Notes only: process() reads text, so rewriting an image or PDF would corrupt it.
     if (!file || file.extension !== 'md') return;
     await this.app.vault.process(file, (content) => content.trimEnd() + '\n');
   }
@@ -338,6 +345,8 @@ export class ClipNotesSettingTab extends PluginSettingTab {
 - Structure with `type: 'group'`, `type: 'list'` (add/delete/reorder), and `type: 'page'` (sub-page).
 - Refresh with `this.update()`. `this.display()` does nothing once definitions exist.
 - `validate` is a UI gate only. Re-validate stored data in `loadSettings()`.
+- Controls read and write `this.plugin.settings[key]` through `getControlValue(key)` / `setControlValue(key, value)` (1.13.0+); override them to store a value somewhere else.
+- Give a definition, group, or page an `id` when sibling names repeat or are translated, so its identity survives a rename.
 - Supporting Obsidian below 1.13.0: keep the old `display()` next to `getSettingDefinitions()` (1.13+ skips `display()`), and keep both in sync. Prefer raising `minAppVersion` instead.
 - Style: one control per row, descriptions of one sentence, no textarea in the main tab, warnings and multi-field input go in a modal.
 
@@ -346,9 +355,11 @@ export class ClipNotesSettingTab extends PluginSettingTab {
 ```typescript
 // Files — direct lookup, atomic background edits, user's trash setting
 const file = app.vault.getFileByPath(normalizePath(userPath));
+if (!file) return;
 await app.vault.process(file, (content) => content.replace('old', 'new'));
 await app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => { fm['tags'] = ['new']; });
-await app.fileManager.trashFile(file);
+await app.fileManager.trashFile(file); // resolves to false when the user cancels (boolean since 1.16.0)
+const note = await app.fileManager.createNewNote({ name: 'Inbox' }); // 1.16.0+: default location and template
 const pluginDir = `${app.vault.configDir}/plugins/clip-notes`;
 
 // Active note — use the Editor API (keeps cursor, selection, folds), not vault.modify()
@@ -374,7 +385,9 @@ if (Platform.isDesktopApp) {
 // Paste/drop — let other handlers win, and claim the event when you insert
 plugin.registerEvent(app.workspace.on('editor-paste', (evt, editor) => {
   if (evt.defaultPrevented) return;
-  editor.replaceSelection(transform(evt.clipboardData?.getData('text/plain') ?? ''));
+  const text = evt.clipboardData?.getData('text/plain');
+  if (!text) return; // an image or file paste: leave it to Obsidian's attachment handling
+  editor.replaceSelection(transform(text));
   evt.preventDefault();
 }));
 ```
