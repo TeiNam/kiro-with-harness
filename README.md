@@ -71,7 +71,7 @@ Installs V3-native JSON agents (tag-based `tools` + capability `permissions`), t
 **Global** (`~/.kiro/agents`, `~/.kiro/skills/`):
 - Orchestration agents: kiro-cli, architect, deep-researcher, devops, peer-reviewer
 - Review agents: code-reviewer, security-reviewer, translator-docs
-- Steering: AGENTS.md (agent collaboration guide)
+- Steering: minimal-core (compact core rules). The collaboration guide lives in the orchestrator prompt, and ponytail is included in every agent prompt, so neither is installed separately
 - Skills: progressive `skill://` load by orchestrator
 
 **Workspace** (`.kiro/agents/`):
@@ -210,7 +210,7 @@ Per-event agent automations (review-on-stop, capture-lessons, changelog-on-commi
 
 ### Steering
 
-**CLI tier**: global steering = AGENTS.md (agent collaboration guide) + minimal-core (compact always-on digest incl. the AWS/Terraform gate) + ponytail; agents reference skills via `skill://`.
+**CLI tier**: global steering is minimal-core (a compact always-on digest that includes the AWS/Terraform gate). Custom agents inherit `~/.kiro/steering` as a default resource. If you also add the collaboration guide (the content of `agents/AGENTS.md`, which the prompt already contains) and ponytail as steering, they load twice in every session (two files, 6.4k characters). Agents reference skills via `skill://`.
 
 **IDE tier** (`.kiro/steering/`):
 - Always-on (v2 minimal): minimal-core (compact digest — working style, security, git pipeline, AWS/Terraform gate) + ponytail
@@ -260,7 +260,7 @@ This replaced an earlier resident proxy on `:9092`, which existed only to dodge 
 ├── agents/
 │   ├── cli/                    # CLI agents (global + workspace)
 │   ├── ide/                    # IDE agents (Markdown)
-│   └── AGENTS.md               # Shared agent collaboration guide
+│   └── AGENTS.md               # Agent collaboration guide (not installed; the orchestrator prompt carries the same rules)
 ├── skills/                     # 64 skill packages (workload-tagged)
 ├── plugins/
 │   ├── catalog.json            # Claude-plugin → Kiro asset bridge catalog (SSOT)

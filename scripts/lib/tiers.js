@@ -43,6 +43,7 @@ function readSource(root, relPath) {
 function walkFiles(dir) {
   const out = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === '__pycache__') continue; // 스킬 스크립트를 로컬에서 돌리면 생기는 캐시 — 설치하지 않는다
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) out.push(...walkFiles(full));
     else if (entry.isFile()) out.push(full);
@@ -192,14 +193,12 @@ function planCli(selection, { root = ROOT } = {}) {
   //    ~/.kiro/settings/mcp.json 은 IDE 전용이다. CLI 티어가 이를 쓰면 IDE 설정을
   //    덮어쓰므로 mcp.json 을 생성하지 않는다.
 
-  // 4) 항상로딩 글로벌 steering: AGENTS.md(협업 규약) + minimal-core(압축 코어 규칙,
-  //    IDE 와 동일한 digest — AWS/Terraform 게이트 포함) + ponytail(lazy senior dev)
-  const agentsMd = readSource(root, 'agents/AGENTS.md');
-  if (agentsMd) ops.push({ type: 'content', destRel: 'steering/AGENTS.md', content: agentsMd, label: 'AGENTS.md' });
+  // 4) 항상로딩 글로벌 steering: minimal-core(압축 코어 규칙, IDE 와 같은 digest — AWS/Terraform 게이트 포함).
+  //    AGENTS.md·ponytail.md 는 넣지 않는다 — 커스텀 에이전트는 기본 리소스 상속으로 ~/.kiro/steering 을 읽는데,
+  //    ponytail 요약은 모든 에이전트 프롬프트에(apply-ponytail.js), 협업 규약은 오케스트레이터 프롬프트에 이미 있어
+  //    세션마다 두 번 실렸다(두 파일 6.4k자). 하네스 프롬프트가 없는 kiro_default·Crew 는 minimal-core 만 받는다.
   const minimalCore = readSource(root, 'rules/common/minimal-core.md');
   if (minimalCore) ops.push({ type: 'content', destRel: 'steering/minimal-core.md', content: stripFrontmatter(minimalCore) + '\n', label: 'minimal-core' });
-  const ponytail = readSource(root, 'rules/common/ponytail.md');
-  if (ponytail) ops.push({ type: 'content', destRel: 'steering/ponytail.md', content: stripFrontmatter(ponytail) + '\n', label: 'ponytail' });
 
   // 5) 오케스트레이터(kiro-cli) 선택 시: 게이트 스크립트 + 독립 훅 파일 + 기본 에이전트 지정
   if (selection.agents.some((a) => a.name === 'kiro-cli')) {

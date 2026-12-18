@@ -18,6 +18,8 @@ Kiro CLI 3.12.0 과 2026-12 모델 라인업(Fable 5.2·GPT-6.2 Astra·GPT-6 Lun
 - **플러그인 카탈로그.** superpowers 의 `test-driven-development`·`verification-before-completion` 을 상위 판 SSOT 로 받는다(하네스 사본 제거). 새 `external-cli` 항목 — easy-rdbms(Agent Plugins `plugin.json` 이라 `kiro-cli powers install` 로 Power 설치), security-audit·archify·aws-architecture-diagram·emil(`npx skills add … -a kiro-cli -g`, 1.11 은 `~/.kiro/skills/` 로 복사 — 실측). `native` 항목 — swift-lsp, humanize-korean(상위 루트 `plugin.json` 은 Copilot 용).
 - `model-policy.js` 주석·`AGENTS.md`·문서의 낡은 서술 정정: Haiku 5.5 는 2026-11-04 GA, "Kiro 는 GPT-6.x 를 서빙하지 않는다" → Enterprise 제한 공개, Fable 5.1 → 5.2.
 - 테스트 범위를 `node --test test/*.test.js` 로 한정 — `evals/` 픽스처의 의도적 실패 테스트가 섞이지 않게. 디렉터리 인자(`test/`)는 Node 24 에서 모듈로 해석돼 실패하므로 파일 글롭을 쓴다(npm 이 셸로 펼친다 — Node 24·26 에서 확인).
+- **CLI 티어가 `AGENTS.md`·`ponytail.md` 를 steering 으로 설치하지 않는다.** 커스텀 에이전트는 `~/.kiro/steering` 을 기본 리소스로 상속하는데, ponytail 요약은 모든 에이전트 프롬프트에, 협업 규약은 오케스트레이터 프롬프트에 이미 있어 세션마다 두 번 실렸다(두 파일 6.4k자 — 서브에이전트도 매번). CLI 글로벌 steering 은 `minimal-core.md` 하나다. 재설치 시 기존 두 파일은 매니페스트 정리로 지워진다. 하네스 프롬프트가 없는 `kiro_default`·Crew 세션은 이제 minimal-core 만 받는다. `agents/AGENTS.md` 는 저장소 문서로 남는다.
+- **humanize-korean 을 상위 im-not-ai v2.5.4 정합으로.** 이식판이 v2.3.2 이후의 어휘 레이어(v2.4)·어휘 사전 1.5(197항목)·서법 우선 순서(v2.5.2)·짧은 글 변경률 예외(v2.5.3)를 따라가지 못했다. `references/` 를 v2.5.4 와 바이트 동일하게 다시 복사하고(86패턴, `lexicon.json`·`roles/`·`taxonomy-candidates.md` 추가), 런타임 스크립트 10종(`scripts/` — 정량 shim·서법·쉼표·어휘 복원·변경률 게이트·청크 재조립, 표준 라이브러리만)과 `LICENSE`(MIT) 를 함께 넣었다. SKILL.md 는 원저자의 Codex 판처럼 메인 세션이 역할 파일을 순서대로 수행하는 light·standard·heavy 경로로 다시 썼고, 스크립트는 `uv run --no-project` 로 부른다(uv 가 없으면 규칙만으로 진행하고 그렇다고 알린다). 상위 main 의 v2.5.4 이후 수정(#237 연결어미 쉼표)은 릴리스 전이라 넣지 않았다.
 
 ### Added
 

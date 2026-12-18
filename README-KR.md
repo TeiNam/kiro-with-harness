@@ -71,7 +71,7 @@ V3-native JSON 에이전트(tag 기반 `tools` + 능력 기반 `permissions`), 2
 **글로벌** (`~/.kiro/agents`, `~/.kiro/skills/`):
 - 오케스트레이션 에이전트: kiro-cli, architect, deep-researcher, devops, peer-reviewer
 - 리뷰 에이전트: code-reviewer, security-reviewer, translator-docs
-- 스티어링: AGENTS.md (에이전트 협업 가이드)
+- 스티어링: minimal-core (압축 코어 규칙). 협업 규약은 오케스트레이터 프롬프트에, ponytail 은 모든 에이전트 프롬프트에 들어 있어 따로 설치하지 않습니다
 - 스킬: 오케스트레이터의 점진적 `skill://` 로드
 
 **워크스페이스** (`.kiro/agents/`):
@@ -210,7 +210,7 @@ Markdown 에이전트와 별도 훅 파일, 그리고 스킬 디렉터리를 설
 
 ### 스티어링
 
-**CLI 계층**: 글로벌 스티어링 = AGENTS.md(에이전트 협업 가이드) + minimal-core(컴팩트 항시 digest incl. AWS/Terraform 게이트) + ponytail; 에이전트는 `skill://`을 통해 스킬을 참조합니다.
+**CLI 계층**: 글로벌 스티어링 = minimal-core(컴팩트 항시 digest incl. AWS/Terraform 게이트) 하나입니다. 커스텀 에이전트는 `~/.kiro/steering` 을 기본 리소스로 상속하므로, 프롬프트에 이미 있는 협업 규약(`agents/AGENTS.md` 내용)과 ponytail 을 steering 으로 또 넣으면 세션마다 두 번 실립니다(두 파일 6.4k자). 에이전트는 `skill://`을 통해 스킬을 참조합니다.
 
 **IDE 계층** (`.kiro/steering/`):
 - Always-on (v2 minimal): minimal-core (컴팩트 digest — working style·security·git pipeline·AWS/Terraform 게이트) + ponytail
@@ -260,7 +260,7 @@ Markdown 에이전트와 별도 훅 파일, 그리고 스킬 디렉터리를 설
 ├── agents/
 │   ├── cli/                    # CLI 에이전트 (글로벌 + 워크스페이스)
 │   ├── ide/                    # IDE 에이전트 (Markdown)
-│   └── AGENTS.md               # 공유 에이전트 협업 가이드
+│   └── AGENTS.md               # 에이전트 협업 규약 문서 (설치하지 않음 — 오케스트레이터 프롬프트가 같은 규약을 담는다)
 ├── skills/                     # 64개 스킬 패키지 (워크로드 태그됨)
 ├── plugins/
 │   ├── catalog.json            # Claude 플러그인 → Kiro 자산 브리지 카탈로그 (SSOT)

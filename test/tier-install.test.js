@@ -92,7 +92,10 @@ test('CLI 계획: .kiro.hook 없음 + pre-write-guard 스크립트 + mcp.json �
   assert.ok(!plan.ops.some((o) => o.destRel.endsWith('.kiro.hook')), 'CLI는 .kiro.hook 미생성(훅은 V3 독립 hooks/*.json)');
   assert.ok(plan.ops.some((o) => o.destRel === 'hooks/pre-write-guard.sh'), 'pre-write-guard 훅 스크립트 설치');
   assert.ok(!plan.ops.some((o) => o.destRel === 'settings/mcp.json'), 'CLI 글로벌은 mcp.json 미생성(IDE 전용)');
-  assert.ok(plan.ops.some((o) => o.destRel === 'steering/ponytail.md'), 'ponytail core 규칙 always-on 설치');
+  assert.ok(plan.ops.some((o) => o.destRel === 'steering/minimal-core.md'), 'minimal-core 는 서브에이전트의 유일한 보안·git·AWS 규칙 출처라 설치');
+  for (const dup of ['steering/AGENTS.md', 'steering/ponytail.md']) {
+    assert.ok(!plan.ops.some((o) => o.destRel === dup), `${dup} 는 프롬프트에 이미 있어 steering 으로 중복 설치하지 않는다`);
+  }
   assert.ok(plan.postInstall.includes('kiro-cli agent set-default kiro-cli'), 'orchestrator 기본 지정');
 });
 
@@ -483,4 +486,19 @@ test('IDE 계획은 스킬을 .kiro/skills/ 디렉터리째 설치한다 — 분
   assert.ok(dest.includes('skills/python-testing/SKILL.md'));
   assert.ok(dest.includes('skills/python-testing/fixtures.md'), 'SKILL.md 가 링크하는 참고 파일도 설치된다');
   assert.ok(!dest.some((d) => /^steering\/python-testing\.md$/.test(d)), '스킬을 steering 으로 바꾸지 않는다');
+});
+
+test('스킬에 딸린 스크립트는 설치하되 로컬 실행 캐시(__pycache__)는 넣지 않는다', () => {
+  const dir = mkTmp();
+  try {
+    fs.mkdirSync(path.join(dir, 'scripts', '__pycache__'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'scripts', 'gate.py'), 'print(1)\n');
+    fs.writeFileSync(path.join(dir, 'scripts', '__pycache__', 'gate.cpython-313.pyc'), 'x');
+    const files = tiers.walkFiles(dir).map((f) => path.relative(dir, f).split(path.sep).join('/'));
+    assert.deepStrictEqual(files, ['scripts/gate.py']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+  const sel = selectAssets({ root: ROOT, tier: 'cli', scope: 'global', workloads: ['writing'], reviewBackend: 'claude' });
+  assert.ok(tiers.plan('cli', sel, { root: ROOT }).ops.some((o) => o.destRel === 'skills/humanize-korean/scripts/verify_gates.py'));
 });

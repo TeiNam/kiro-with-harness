@@ -1,6 +1,6 @@
-# AGENTS.md — 글로벌 에이전트 협업 규약 (concise)
+# AGENTS.md — 에이전트 협업 규약 (concise)
 
-이 문서는 모든 워크스페이스가 공유하는 에이전트 협업 규약을 요약한다. 위임(delegation)과 모델 정책만 다루며, 응답 언어·코딩 스타일·보안 규칙 등 기존 글로벌 steering이 정의하는 정책은 재정의하지 않는다.
+이 문서는 하네스의 위임(delegation)과 모델 정책을 요약한 저장소 문서다. 설치기는 이 파일을 steering 으로 넣지 않는다 — 같은 규약이 오케스트레이터(`agents/cli/global/kiro-cli.json`) 프롬프트에 있고, 커스텀 에이전트는 `~/.kiro/steering` 을 기본 리소스로 상속해 두 번 실리기 때문이다. 응답 언어·코딩 스타일·보안 규칙 등 다른 steering 이 정의하는 정책은 재정의하지 않는다.
 
 ## 위임(Delegation) 규약
 

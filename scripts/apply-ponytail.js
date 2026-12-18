@@ -5,11 +5,10 @@
  * apply-ponytail.js — ponytail(lazy senior dev) 원칙을 서브에이전트 정의에 주입한다.
  *
  * 왜 에이전트 파일에 직접 넣는가:
- *   `rules/common/ponytail.md` 는 IDE 티어의 always-on steering 과 CLI 글로벌
- *   steering 으로만 설치된다. CLI 2.7+ 기본 리소스 상속을 끄면
- *   (`chat.disableInheritingDefaultResources true` — README 권장) 서브에이전트는
- *   그 steering 을 받지 못한다. 에이전트 정의가 SSOT 이므로 프롬프트에 요약본을
- *   심어 상속 설정과 무관하게 원칙이 유지되도록 한다.
+ *   `rules/common/ponytail.md` 는 IDE 티어의 always-on steering 으로만 설치된다(CLI 티어는 v5.0.0 부터
+ *   설치하지 않는다 — 이 주입과 겹쳐 세션마다 두 번 실렸다). 그래서 CLI 에서는 이 주입이 유일한 경로이고,
+ *   CLI 2.7+ 기본 리소스 상속을 끈 경우(`chat.disableInheritingDefaultResources true` — README 권장)에도
+ *   에이전트 정의가 SSOT 라 원칙이 유지된다.
  *
  * 대상:
  *   agents/cli/global/*.json     — prompt 필드 말미에 주입(라인 보존)

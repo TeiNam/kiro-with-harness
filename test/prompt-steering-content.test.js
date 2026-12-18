@@ -8,7 +8,7 @@
 //   2) kiro-cli prompt 는 커스텀 오케스트레이터가 부를 수 없는 내장 서브에이전트로 위임하라고 하지 않는다
 //      (V3 실측 2026-12-18: 커스텀 에이전트에는 general-task-execution·introspect·validation 이 노출되지 않는다)
 //   3) subagent allow 에 peer-reviewer 가 있다(무확인 시작)
-//   4) AGENTS.md(글로벌 steering)는 korean-language 규칙·always 최소화 원칙과 모순되는 문장을 담지 않는다
+//   4) AGENTS.md(저장소 협업 규약 문서)는 korean-language 규칙·always 최소화 원칙과 모순되는 문장을 담지 않는다
 
 const test = require('node:test');
 const assert = require('node:assert');

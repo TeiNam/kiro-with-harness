@@ -232,7 +232,7 @@ This repo's installer places assets by **tier (cli|ide) × workload**.
 | Asset | CLI tier | IDE tier |
 |------|----------|----------|
 | Agents | `~/.kiro/agents/*.json` (V3-native JSON: tag `tools` + `permissions`, verbatim) | `.kiro/agents/*.md` (Markdown) |
-| Steering | `~/.kiro/steering/AGENTS.md`, `minimal-core.md`, `ponytail.md` (always) | `.kiro/steering/*.md` (always/fileMatch) |
+| Steering | `~/.kiro/steering/minimal-core.md` (always). The collaboration guide and ponytail live in the agent prompts | `.kiro/steering/*.md` (always/fileMatch) |
 | Hooks | `~/.kiro/hooks/*.sh` gate scripts + `~/.kiro/hooks/*.json` (v1, V3) | `.kiro/hooks/*.json` (v1) |
 | MCP | Agents carry their own `mcpServers` (no global mcp.json generated) | `.kiro/settings/mcp.json` (general + docker; proxy URLs with `--mcp-proxy`) |
 | Skills | `~/.kiro/skills/<skill>/` (progressive) | `.kiro/skills/<skill>/` (progressive, reference files included) |

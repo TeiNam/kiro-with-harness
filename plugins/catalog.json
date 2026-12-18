@@ -341,7 +341,7 @@
       "license": "MIT",
       "claudeInstall": "claude plugin install humanize-korean@im-not-ai",
       "kiroEquivalent": "하네스 `skills/humanize-korean` (Kiro CLI 이식판, writing 워크로드)",
-      "reason": "상위 루트 `plugin.json` 은 GitHub Copilot 용이다(`skills: [./copilot/skills/]` 는 Agent Plugins 규격 밖이라 무시되고, 루트 `skills/` 는 Claude Code 에이전트 파이프라인을 전제로 한다). 그래서 Power 로 설치하지 않고 단일 호출로 다시 짠 하네스 이식판을 쓴다. 상위는 v2.5.4, 이식판은 v2.3.2 정합 — 상위 변경은 이식판에 반영한다."
+      "reason": "상위 루트 `plugin.json` 은 GitHub Copilot 용이다(`skills: [./copilot/skills/]` 는 Agent Plugins 규격 밖이라 무시되고, 루트 `skills/` 는 Claude Code 에이전트 파이프라인을 전제로 한다). 그래서 Power 로 설치하지 않고 단일 세션으로 다시 짠 하네스 이식판을 쓴다. 이식판은 상위 v2.5.4 정합이다 — `references/`·`scripts/` 는 바이트 동일 사본이고 SKILL.md 만 Kiro 용으로 다시 썼다. 상위가 갱신되면 다시 복사한다."
     }
   ]
 }
