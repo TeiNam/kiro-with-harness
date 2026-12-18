@@ -129,14 +129,20 @@ function syncUpstream(cacheRoot, plugin, { apply }) {
   const dir = path.join(cacheRoot, plugin.id);
   const url = `https://github.com/${plugin.upstream.repo}.git`;
   const ref = plugin.upstream.ref || 'main';
-  if (!apply) return { ok: true, dir, planned: fs.existsSync(path.join(dir, '.git')) ? `git -C ${dir} pull` : `git clone --depth 1 ${url}` };
+  if (!apply) return { ok: true, dir, planned: fs.existsSync(path.join(dir, '.git')) ? `git -C ${dir} fetch --depth 1 origin ${ref}` : `git clone --depth 1 ${url}` };
 
   if (fs.existsSync(path.join(dir, '.git'))) {
-    const r = run('git', ['-C', dir, 'pull', '--ff-only', '--depth', '1', 'origin', ref]);
-    if (r.status !== 0) {
-      // pull 실패는 치명적이지 않다 — 캐시에 있는 판으로 계속한다.
-      return { ok: true, dir, warn: `pull 실패, 캐시본 사용: ${(r.stderr || '').trim().split('\n')[0]}` };
+    // `pull --ff-only` 는 얕은 캐시에서 항상 실패한다 — 이전 커밋과 새 커밋의 공통 조상이 없어 fast-forward 가
+    // 불가능하다(실측: 두 캐시가 9~10월 판에 고정돼 있었다). 캐시는 하네스 소유의 읽기 전용 사본이라 받아 온
+    // 커밋으로 그대로 맞춘다(fetch + checkout --force + 추적 파일 밖 정리).
+    const f = run('git', ['-C', dir, 'fetch', '--depth', '1', 'origin', ref]);
+    if (f.status !== 0) {
+      // fetch 실패(오프라인 등)는 치명적이지 않다 — 캐시에 있는 판으로 계속한다.
+      return { ok: true, dir, warn: `fetch 실패, 캐시본 사용: ${(f.stderr || '').trim().split('\n').pop()}` };
     }
+    const c = run('git', ['-C', dir, 'checkout', '--force', '--detach', 'FETCH_HEAD']);
+    if (c.status !== 0) return { ok: true, dir, warn: `갱신 실패, 캐시본 사용: ${(c.stderr || '').trim().split('\n').pop()}` };
+    run('git', ['-C', dir, 'clean', '-fdq']);
     return { ok: true, dir };
   }
   fs.mkdirSync(path.dirname(dir), { recursive: true });
@@ -428,4 +434,4 @@ if (require.main === module) {
   process.exit(main());
 }
 
-module.exports = { main, loadCatalog, convertSkill, splitFrontmatter, skillOwner, CATALOG_PATH };
+module.exports = { main, loadCatalog, convertSkill, splitFrontmatter, skillOwner, syncUpstream, CATALOG_PATH };
