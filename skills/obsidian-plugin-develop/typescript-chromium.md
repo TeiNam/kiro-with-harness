@@ -13,7 +13,7 @@
 - Path and custom suggesters
 - CodeMirror 6 editor integration
 
-The snippets here pass `tsc` and `eslint-plugin-obsidianmd` 0.5.1 with zero findings (checked 2026-11-13).
+The snippets here pass `tsc` and `eslint-plugin-obsidianmd` 0.6.0 with zero findings (checked 2026-12-18).
 
 ## TypeScript patterns
 
@@ -37,7 +37,7 @@ async processAllFiles(files: TFile[]): Promise<string[]> {
 }
 ```
 
-A promise you do not await needs `void`: `void this.refresh();`. Do not `await` a `Setting` chain; its `then()` is for chaining, not a promise.
+A promise you do not await needs `void`: `void this.refresh();`. Do not `await` a `Setting` chain or a UI component; its `then()` is for chaining, the promise never settles. Since 0.6.0 this is an error (`no-await-chainable`).
 
 ### Dates
 
@@ -133,6 +133,8 @@ Each pop-out window has its own `window`, `document`, and constructors, so the g
 | `document.body.appendChild(el)` | `someEl.doc.body.appendChild(el)` (the window that element is in) |
 | `document`, `window` for "the focused window" | `activeDocument`, `activeWindow` |
 | `el instanceof HTMLElement`, `evt instanceof MouseEvent` | `el.instanceOf(HTMLElement)`, `evt.instanceOf(MouseEvent)`, `evt.targetNode?.instanceOf(HTMLElement)` |
+
+Typings 1.16.0 mark `instanceOf()` deprecated ("`instanceof` also works across windows"), but `prefer-instanceof` in linter 0.6.0 still warns about `instanceof`, whatever `minAppVersion` is. Keep `instanceOf()` for now: the deprecation is a Recommendation on the scorecard, the linter warning is a Warning, and below 1.16 plain `instanceof` really does fail in pop-out windows.
 | `setTimeout(…)`, `globalThis` | `window.setTimeout(…)`, `window` |
 | One-time change to `document.body` | Apply per window from `workspace.on('window-open')`, undo on `window-close` |
 

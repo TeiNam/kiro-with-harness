@@ -14,7 +14,7 @@
 #
 # 보안 — 리뷰 대상 코드는 셸 인자로 전달되지 않는다(명령 인젝션 표면 0):
 #   - codex review 는 git 워크트리를 직접 읽는다(코드를 인자로 전달하지 않음).
-#   - claude 는 git diff 출력을 stdin(파이프)으로만 받는다(인자가 아님).
+#   - claude 는 git diff 출력을 stdin(파이프)으로만 받는다(인자가 아님). plan 모드라 읽기만 한다.
 #
 # set -e 는 쓰지 않는다: 외부 CLI 실패 시 스크립트를 중단시키지 않고
 # graceful 하게 건너뛰기 위함이다.
@@ -49,11 +49,20 @@ if [ -z "$BASE" ]; then
   fi
 fi
 
-# claude 입력용 diff 텍스트(추적 파일 변경). 신규 파일 내용은 codex review 가 직접 읽는다.
+# claude 입력용 diff 텍스트. 신규(untracked) 파일도 넣는다 — codex review 는 워크트리를 직접 읽지만
+# claude 는 이 텍스트만 받으므로, 빼면 새 파일을 아예 보지 못한다(실측).
+# ponytail: 크기 제한은 없다 — 추적 파일 diff 와 같은 천장. 큰 생성물이 .gitignore 밖에 있으면 프롬프트가
+#   커진다. 그때는 파일별 크기 상한을 두고 목록만 넘긴다.
+untracked_diff() {
+  git_raw ls-files --others --exclude-standard | while IFS= read -r f; do
+    [ -n "$f" ] && git_raw diff --no-index -- /dev/null "$f" </dev/null
+  done
+}
 if [ -n "$BASE" ]; then
-  DIFF="$(git diff "$BASE"...HEAD; git diff)"
+  # 브랜치 커밋 + 아직 커밋하지 않은 변경(staged 포함 — `git diff` 만으로는 staged 가 빠진다).
+  DIFF="$(git diff "$BASE"...HEAD; git diff HEAD; untracked_diff)"
 else
-  DIFF="$(git diff HEAD)"
+  DIFF="$(git diff HEAD; untracked_diff)"
 fi
 
 echo "=== 3-way cross-review (Kiro + Claude + Codex) ==="
@@ -159,17 +168,22 @@ GATHERED=0
 
 # Codex 모델은 핀하지 않는다 — 로컬 CLI 기본 모델을 써 가용성 변화에 견딘다.
 run_codex() {
-  local label="$1"
+  local label="$1" log
+  local args=(--uncommitted)
+  [ -n "$BASE" ] && args=(--base "$BASE")
   if command -v codex >/dev/null 2>&1; then
     echo
     echo "── Codex (${label}; CLI 기본 모델) ──"
-    if [ -n "$BASE" ]; then
-      codex review --base "$BASE" \
-        && GATHERED=$((GATHERED + 1)) || echo "codex review 실패 — 건너뜀."
+    # 최종 리뷰는 stdout, 진행 로그(실행한 명령·출력과 최종 리뷰 사본)는 stderr 로 수백 줄 나온다(실측 347줄).
+    # 그대로 두면 리뷰가 두 번 찍히고 종합할 쪽의 컨텍스트를 채우므로, 로그는 실패할 때만 끝부분을 보인다.
+    log="$(mktemp)"
+    if codex review "${args[@]}" 2>"$log"; then
+      GATHERED=$((GATHERED + 1))
     else
-      codex review --uncommitted \
-        && GATHERED=$((GATHERED + 1)) || echo "codex review 실패 — 건너뜀."
+      echo "codex review 실패 — 건너뜀. 로그 끝부분:"
+      tail -n 5 "$log" | sed 's/^/  /'
     fi
+    rm -f "$log"
   else
     echo "── Codex (${label}): CLI 미설치 — 건너뜀 ──"
   fi
@@ -180,7 +194,9 @@ run_claude() {
   if command -v claude >/dev/null 2>&1; then
     echo
     echo "── Claude (${label}) ──"
-    if printf '%s%s\n%s\n' "다음 코드 변경을 리뷰하라. 보안·에러처리·테스트 관점으로 이슈만 간결히 보고하라:" "$BLAST_NOTE" "$DIFF" | claude -p; then
+    # plan 모드로 읽기만 하게 한다. 사용자 기본 모드(예: auto)를 물려받으면 리뷰 대상 diff 안의 프롬프트
+    # 인젝션이 파일 수정·명령 실행으로 이어질 수 있다(실측: auto 는 요청받은 파일을 만들었고 plan 은 거부했다).
+    if printf '%s%s\n%s\n' "다음 코드 변경을 리뷰하라. 보안·에러처리·테스트 관점으로 이슈만 간결히 보고하라:" "$BLAST_NOTE" "$DIFF" | claude -p --permission-mode plan; then
       GATHERED=$((GATHERED + 1))
     else
       echo "claude 실패 — 건너뜀."
