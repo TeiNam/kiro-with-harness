@@ -56,22 +56,22 @@ Rule: **belief, assumption, and narrative confidence are not evidence.** Only to
 4. **If any fail** — diagnose the *root cause*, don't patch blindly (see no-progress rule below), then iterate.
 5. **Complete only when every criterion is cited as passing.** Don't complete on a partial.
 
-This mirrors TDD (`verification-loop`, `tdd-workflow`): the failing check is the loop's "RED", and the loop runs until "GREEN".
+This mirrors TDD (`test-driven-development`, `verification-before-completion`): the failing check is the loop's "RED", and the loop runs until "GREEN".
 
 ## Failure modes (and the fix)
 
 - **Declaring done without proof** — the most common. Gate completion on cited tool output, not a summary sentence. (Kiro's `/goal` self-verification + the `goal complete` contract enforce this — lean on it.)
 - **No-progress thrashing** — if an approach fails ~twice, stop incrementally patching. Diagnose the root cause and try a *fundamentally different* approach. Same error three times = the loop is stuck; change the plan, not the patch.
 - **Goal drift** — the agent quietly redefines the objective to one it can meet. Re-anchor on the original criteria each iteration; if scope must change, surface it instead of silently widening.
-- **Cross-iteration context bloat** — long loops fill the window with stale attempts. Compact at phase boundaries (`strategic-compact`) so the loop keeps the criteria + latest state, not every dead end.
+- **Cross-iteration context bloat** — long loops fill the window with stale attempts. Compact at phase boundaries (`/compact`, or let auto-compaction run at 80%) so the loop keeps the criteria + latest state, not every dead end.
 - **Runaway loop** — always set `--max` as a safety cap. If it hits the cap unmet, report what's blocked + the evidence, don't loop silently.
 - **Verifying with the wrong signal** — "it compiles" ≠ "it's correct". Match the check to the criterion (behavioral test, not just a build).
 
 ## Pair with
 
 - **`peer-reviewer` / `code-reviewer`** as the verification stage of a review loop (cross-model second opinion reduces single-model blind spots).
-- **`capture-lessons`** (Stop hook) so repeated corrections inside loops become durable lessons (`lessons-learned`), not re-learned every run.
-- **`eval-harness` / `agent-eval`** when you need to *measure* loop output quality over time, not just pass/fail once.
+- **`lessons-learned`** so repeated corrections inside loops become durable one-line lessons, not re-learned every run.
+- **`scripts/eval-models.js`** (this repository) when you need to *measure* a model or agent on fixed tasks over time, not just pass/fail once.
 - **Plan first** for multi-step goals — a stepwise plan gives the loop discrete, checkable milestones.
 
 ## Anti-patterns
@@ -84,9 +84,7 @@ This mirrors TDD (`verification-loop`, `tdd-workflow`): the failing check is the
 
 ## Related
 
-- `verification-loop` — the verification discipline a loop's GREEN gate uses
-- `agentic-engineering` — broader agent-building principles
-- `strategic-compact` — compact at phase boundaries to keep long loops lean
-- `eval-harness` / `agent-eval` — measure loop output quality
-- `tdd-workflow` — RED→GREEN as the canonical verifiable loop
+- `verification-before-completion` — the verification discipline a loop's GREEN gate uses
+- `test-driven-development` — RED→GREEN as the canonical verifiable loop
+- `systematic-debugging` — root-cause first when the loop stops making progress
 - `AGENTS.md` (steering) — delegation / DAG / verify-then-converge rules

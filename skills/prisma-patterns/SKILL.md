@@ -372,5 +372,4 @@ await prisma.post.deleteMany({ where: { authorId: userId } });
 
 ## Related Skills
 
-- hexagonal-architecture — domain-centric design with ports and adapters
-- backend-patterns — general API and service layer design
+- `redis-patterns` — caching in front of Prisma queries

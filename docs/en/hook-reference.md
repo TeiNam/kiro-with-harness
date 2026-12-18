@@ -53,7 +53,7 @@ Each file is a `{ "version": "v1", "hooks": [ ... ] }` wrapper. The harness ship
 
 For `PreToolUse`/`PostToolUse`, built-in tool categories usable as a matcher include `read`, `write`, `shell`, `web`, `spec`, and `*`. Source prefixes `@mcp`, `@builtin` are matched by regex.
 
-> **Manual hooks removed**: the legacy `Manual` / `userTriggered` trigger no longer exists. Manual invocation is now a **manual steering file** (`.kiro/steering/<name>.md` with `inclusion: manual`), invoked as a `/<filename>` slash command.
+> **Manual hooks removed**: the legacy `Manual` / `userTriggered` trigger no longer exists. Manual invocation is now a **skill** (`/skill-name`) or a **manual steering file** (`.kiro/steering/<name>.md`, `inclusion: manual`, `/<filename>`).
 
 ## Installed Hooks (IDE tier)
 

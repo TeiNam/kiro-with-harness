@@ -84,38 +84,77 @@ _DECLARATIVE_ENDINGS = ("한다", "된다", "이다")
 # 진행형 어미 — T8b. "~고 있다" 표층 매칭. 종결형/연결형 모두 포함.
 # 부정형 "있지 않다", 의존명사 "있는" 은 별개. 정규식은 "고 있" 토큰
 # 시작점 + 후속 "다/었/는" 등을 폭넓게 캡처.
-_PROGRESSIVE_RE = re.compile(r"고\s*있(?:다|었|는|을|던|는다)")
-
-# T2b 이중 피동 표층 어휘. 모두 "되어진/여진/혀진/려진" 등 피동 보조어간 +
-# 피동 보조용언 중첩의 표층형. 단순 "되다" 는 정상 표현이므로 제외.
-_DOUBLE_PASSIVE_TOKENS = (
-    "되어진다",
-    "되어졌다",
-    "되어진",
-    "되어지는",
-    "여지다",
-    "여진다",
-    "여졌다",
-    "여진",
-    "잊혀진",
-    "잊혀졌",
-    "잊혀진다",
-    "보여진다",
-    "보여졌다",
-    "보여진",
-    "쓰여진다",
-    "쓰여졌다",
-    "쓰여진",
-    "닫혀진",
-    "열려진",
-    "불려진",
-    "놓여진",
+_PROGRESSIVE_RE = re.compile(
+    r"고\s*있(?:다|었|는|을|던|는다"          # 한다체·관형형 (기존)
+    r"|음|었음|으며|었으며|고|어|어서|으니|"   # 음슴체·연결형 (추가)
+    r"기|기에|는지|을지|겠다|겠음)"            # 명사형·추정 (추가)
 )
 
-# T2a "~에 의해 + 피동" — 피동 동사가 직후 N어절 안에 등장해야 매칭.
+# T2b 이중 피동 표층형. 모두 "되어진/여진/혀진/려진" 등 피동 보조어간 +
+# 피동 보조용언 중첩의 표층형. 단순 "되다" 는 정상 표현이므로 제외.
+#
+# 어미까지 낱낱이 열거하던 목록을 `str.count` 로 더하면 두 가지가 틀린다 (#175):
+#   - 활용형 누락 — `되어지고`·`되어지며`·`되어질` 이 목록에 없어 0건.
+#   - 중복 계수 — `되어진다` 가 `되어진다`·`되어진` 양쪽에, `보여진다` 는
+#     `보여진다`·`보여진`·`여진다`·`여진` 네 곳에 걸린다.
+# 그래서 어간 + 보조어간 첫 음절(지·진·질·짐·졌·져)까지만 보고, 정규식으로
+# 겹치지 않게 한 번씩 센다.
+_DOUBLE_PASSIVE_RE = re.compile(
+    r"(?:되어|잊혀|보여|쓰여|닫혀|열려|불려|놓여)(?:지|진|질|짐|졌|져)"
+    # 어간을 못 박지 않은 '-여지-' 일반형은 기존 표층형 그대로 둔다. 맨몸
+    # `여지`·`여질` 로 넓히면 餘地("여지가 없다")가 걸린다.
+    r"|여(?:지다|진다|졌다|진)"
+)
+
+# T2a "~에 의해 + 피동" — 피동 동사가 같은 절의 직후 4어절 안에 등장해야 매칭.
 # 단순 "에 의해" 는 빈번한 자연 한국어이므로 제외 (보고서 T2 caveat).
+# 어미는 NFC 결합형(된다=된+다)으로 표면화되므로 음절 단위로 열거하고,
+# 부사 등이 끼는 경우를 위해 어절 경계는 최대 3개까지 넘는다 (#131 2개 → #175 3개:
+# "AI에 의해 진단의 정확도가 크게 향상되었다").
+# 창을 넓힌 대신 절 밖으로는 나가지 않는다 — 쉼표·문장부호로 끝나는 어절과
+# 줄바꿈은 건너지 못한다. 넘게 두면 다음 문장·목록 항목의 무관한 피동을 센다.
+# 어간 단독 매칭은 오탐을 만들어 어미·경계 조건을 덧붙였다(아래).
+_BY_PASSIVE_GAP = (
+    r"(?:(?!\S*[.,!?…;:][\"'”’)\]」』》〉]*\s)\S+[^\S\n]+){0,3}?"
+)
+_PASSIVE_JI_SURFACES = tuple(
+    f"{pre}{suf}"
+    for pre in ("어", "아", "여", "혀", "려", "해", "워")
+    for suf in ("지", "진", "질", "짐", "졌", "져")
+)
+
+# ⚠️ 어간만 열어 두면 부사·명사를 피동으로 오탐한다 (2026-09-22 실측):
+#   "정부에 의해 되레 손해를 봤다"  → '되'   (부사 '되레')
+#   "규정에 의해 받침을 고쳤다"      → '받'   (명사 '받침')
+#   "그에 의해 되도록 빨리 처리했다" → '되'   (부사 '되도록')
+# 그래서 어간(되·받·당하)에는 **어미를 필수로 요구**한다 (PR #94 제안).
+# 반대로 합성 종결·관형형(된다·됨·될·어지…)은 어미가 이미 붙어 있으므로
+# **어절 경계**를 요구해 명사 끝음절과 구분한다 — 경계 없이 맨몸 `진|질|져`를
+# 열면 '본진·추진·촉진·재질·지진'이 전부 걸린다.
+_BOUND = r"(?=\s|[\"'”’()\[\]\.,!?…;:「」『』《》〈〉]|$)"
+
+# T2a 는 네 갈래다. 갈래를 섞으면 한쪽을 고칠 때 다른 쪽이 새는 것이 반복됐다.
+#
+#   ① 어간(되·받·당하) + **어미 필수** — 어미를 요구하지 않으면 부사·명사가 걸린다
+#      ("되레"·"받침"·"되도록").
+#   ② 합성 종결형 — 어미가 이미 결합돼 있어 경계가 불필요하다. 다만 맨몸
+#      `진다|졌다` 는 **넣지 않는다** — 어휘적 -지다 동사를 잡는다
+#      ("권리를 가진다"·"질문을 던진다"·"건물이 무너진다"). 그 계열은 ④가 받는다.
+#   ③ 합성 관형·명사형 + **어절 경계** — 경계가 없으면 명사 끝음절이 걸린다
+#      ("추진"·"본진"·"재질"·"지진"). `당해` 는 **넣지 않는다** — 법률 상용어
+#      當該("당해 기관"·"당해 연도")와 충돌한다.
+#   ④ 피동 보조어간 표면형(어지·여진·해져 …) + **용언 어미** — 어/아/여 접두가
+#      명사와 구분해 주므로 경계가 필요 없고, 어미를 요구해 餘震·解止·餘地 같은
+#      한자 명사를 거른다.
 _BY_PASSIVE_RE = re.compile(
-    r"에\s*의(?:해|하여)\s+\S{0,12}?(?:되|받|당하|지)(?:다|었|어|ㄴ다|는다|는|ㄹ|을)"
+    r"에\s*의(?:해|하여)[^\S\n]+" + _BY_PASSIVE_GAP + r"\S*?(?:"
+    r"(?:되|받|당하)(?:다|었|았|어|는|은|을|고|며|면|지|기|까|던|자|어서)"
+    r"|된다|됐|당한다|당했|됩니다|됩니까"
+    r"|(?:됨|된|될|되어|당한|당할|" + "|".join(_PASSIVE_JI_SURFACES) + r")"
+    r"(?:지|고|며|까|으로써|으로|지만|데)?" + _BOUND +
+    r"|(?:" + "|".join(_PASSIVE_JI_SURFACES) + r")"
+    r"(?:다|는|던|자|기|까|고|며|면|서|음|었|았|지|만)"
+    r")"
 )
 
 # T3 인칭 대명사 — 영어 he/she/it/they 의 1대1 매핑.
@@ -437,14 +476,12 @@ def by_passive_count(text: str) -> int:
 def double_passive_count(text: str) -> int:
     """T2b: double-passive (잊혀지다·보여지다·되어진다·여지다·쓰여지다 …) count.
 
-    Surface-form lexicon. 단순 '되다' 는 제외 (자연 표현). Returns int >= 0.
+    Surface-form regex, 겹치지 않게 한 자리당 1건. 단순 '되다' 는 제외
+    (자연 표현). Returns int >= 0.
     """
     if not text.strip():
         return 0
-    n = 0
-    for tok in _DOUBLE_PASSIVE_TOKENS:
-        n += text.count(tok)
-    return n
+    return len(_DOUBLE_PASSIVE_RE.findall(text))
 
 
 def pronoun_density(text: str) -> float:
@@ -500,6 +537,23 @@ def deul_overuse_rate(text: str) -> float:
     return hits / len(toks)
 
 
+def _count_nonoverlap(rx: "re.Pattern[str]", s: str) -> int:
+    """``len(rx.findall(s))`` 와 같은 값을 선형 시간에 센다(``rx`` 는 ``[가-힣]+`` 로 시작하는 패턴).
+
+    findall 은 공백 없는 긴 한글 덩어리에서 매 위치마다 덩어리 끝까지 갔다 돌아와 O(n²) 이 된다
+    (3만 자 5.7초). 같은 덩어리 안에서는 앞 위치가 실패하면 뒤 위치도 실패하므로, 시작점은
+    ① 직전 일치가 끝난 자리 ② 한글이 아닌 글자 바로 뒤(어절 첫 글자) 둘만 보면 된다.
+    """
+    head = re.compile(r"(?<![가-힣])(?:" + rx.pattern + r")")
+    n, pos = 0, 0
+    while True:
+        m = rx.match(s, pos) or head.search(s, pos)
+        if not m:
+            return n
+        n += 1
+        pos = m.end() if m.end() > pos else pos + 1
+
+
 def relative_clause_nesting(text: str) -> int:
     """T5: count of sentences with relative-clause nesting depth >= 3.
 
@@ -517,8 +571,7 @@ def relative_clause_nesting(text: str) -> int:
     adnominal_re = re.compile(r"[가-힣]+(?:ㄴ|는|ㄹ|던|한|된|할|될|온|간)\s+[가-힣]")
     matches_per_sent = []
     for s in sents:
-        m = adnominal_re.findall(s)
-        matches_per_sent.append(len(m))
+        matches_per_sent.append(_count_nonoverlap(adnominal_re, s))
     return sum(1 for c in matches_per_sent if c >= 3)
 
 
@@ -634,6 +687,45 @@ def antithesis_count(text: str) -> int:
     return len(_ANTITHESIS_RE.findall(text))
 
 
+# C-13 단언형 문장 헤딩: 마크다운 소제목(## 이하)이 서술 종결로 끝나는 줄.
+# 문서 제목(#)은 세지 않는다. 질문형("~인가?", "~할까")은 사람 글(문답집·FAQ)에도
+# 비슷한 비율로 나와(2026-11-30 실측 AI 1.8% vs 사람 1.3%) 뺀다.
+_HEADING_LINE_RE = re.compile(r"^[ \t]{0,3}#{2,6}[ \t]+(.+?)[ \t]*#*[ \t]*$", re.M)
+_HEADING_NUMBER_RE = re.compile(r"^(?:\d+(?:\.\d+)*|[IVXⅠ-Ⅹ]+)[.)]?\s*")
+_DECLARATIVE_END_RE = re.compile(
+    r"(?:[는한된있없였었했겠진난온간졌렸왔이운인친낸본둔준쓴든딘른]다"
+    r"|[어아해에예세워줘봐]요|죠|하라|하자|합시다|니다)[.!…\"”']*$"
+)
+# 끝 글자 목록으로 못 잡는 '~다' 술어(필요하다·넘어선다·이긴다·새기다). 여러 어절 제목의
+# 마지막 어절이 '다'로 끝나면 술어로 보되, '다'로 끝나는 명사는 뺀다.
+_DA_END_RE = re.compile(r"[가-힣]다[.!…\"”']*$")
+_NOUNS_ENDING_DA = frozenset({"바다", "캐나다", "판다", "소다", "네바다", "플로리다", "우간다", "르완다", "그레나다"})
+
+
+def _is_declarative_heading(title: str) -> bool:
+    if _DECLARATIVE_END_RE.search(title):
+        return True
+    words = title.split()
+    if len(words) < 2 or not _DA_END_RE.search(words[-1]):
+        return False
+    return words[-1].rstrip(".!…\"”'") not in _NOUNS_ENDING_DA
+
+
+def declarative_heading_count(text: str) -> int:
+    """C-13 단언형 문장 헤딩 카운트("## 글쓰기는 생각하는 훈련이다" 류).
+
+    소제목 줄만 본다. 굵게(**)·백틱과 앞 번호("2.1", "Ⅱ.")는 벗기고 판정한다.
+    절대치 판정용이 아니다. 문서당 2회 이상일 때만 진단 후보로 쓴다.
+    """
+    n = 0
+    for m in _HEADING_LINE_RE.finditer(text):
+        title = re.sub(r"\*\*|__|`", "", m.group(1)).strip()
+        title = _HEADING_NUMBER_RE.sub("", title).strip()
+        if title and _is_declarative_heading(title):
+            n += 1
+    return n
+
+
 # ---------------------------------------------------------------------------
 # === CHANGE RATE (철칙 #4 게이트 SSOT) ===
 # ---------------------------------------------------------------------------
@@ -641,6 +733,22 @@ def antithesis_count(text: str) -> int:
 # 철칙 #4 게이트 임계값. change_rate() 반환값과 직접 비교한다.
 CHANGE_RATE_WARN = 0.30   # 30% 초과 — 경고, 과윤문 점검
 CHANGE_RATE_ABORT = 0.50  # 50% 초과 — 강제 중단
+
+# 짧은 글 변경률 예외(2026-12-09). 변경률은 분모가 글 길이라 짧은 글은 표현 몇 개만 고쳐도 임계를 넘는다
+# (웹앱 라이브 실측: 세 문장 59자에서 어휘 3개 교정 = 46%). 의미 보존은 golden·수치·서법 축이 그대로 지킨다.
+# 공백 뺀 글자 수 SHORT_FULL 이하 → (SHORT_WARN, SHORT_ABORT), SHORT_END까지 기본값으로 선형 복귀.
+SHORT_FULL, SHORT_END = 150, 400
+SHORT_WARN, SHORT_ABORT = 0.55, 0.75
+
+
+def change_rate_thresholds(before: str) -> tuple[float, float]:
+    """(경고, 중단) 임계. 긴 글은 (CHANGE_RATE_WARN, CHANGE_RATE_ABORT) 그대로."""
+    n = len(re.sub(r"\s+", "", before))
+    if n >= SHORT_END:
+        return CHANGE_RATE_WARN, CHANGE_RATE_ABORT
+    t = 0.0 if n <= SHORT_FULL else (n - SHORT_FULL) / (SHORT_END - SHORT_FULL)
+    lerp = lambda s, b: s + (b - s) * t  # noqa: E731
+    return lerp(SHORT_WARN, CHANGE_RATE_WARN), lerp(SHORT_ABORT, CHANGE_RATE_ABORT)
 
 # 마크업 전용 줄: 코드 펜스·수평선·표 구분선 등 — ignore_markup 모드에서 제거.
 _MARKUP_ONLY_LINE_RE = re.compile(
@@ -748,6 +856,8 @@ def compute_all_v2(
         # C-8 대구 카운트 — 진단 앵커로만 노출. baseline placeholder라 z는
         # None이어도 무방. 판정은 before/after 전멸 비교로만 한다.
         "antithesis_count": antithesis_count(text),
+        # C-13 단언형 문장 헤딩 — 진단 앵커. baseline 없음(z 미산출).
+        "declarative_heading_count": declarative_heading_count(text),
     }
     interference = interference_index(text)
 

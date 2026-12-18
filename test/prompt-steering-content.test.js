@@ -1,199 +1,77 @@
 'use strict';
 
-// 프롬프트·steering 콘텐츠 검증 테스트 (작업 9.3 — R5.1, R5.4, R9.4).
+// 오케스트레이터 프롬프트·글로벌 steering 의 계약 검증.
 //
-// 설계 C5: kiro-cli 위임 정책 프롬프트 튜닝(작업 9.1)과
-//          context-budget/strategic-compact steering 튜닝(작업 9.2)이
-//          요구사항을 충족하는 상태로 적용되었는지 "예시로(by example)" 검증한다.
-//
-// 본 테스트는 자산 파일을 읽기만 하며 절대 수정하지 않는다.
-// 검증 항목:
-//   1) kiro-cli.json 이 유효 JSON 이고, prompt 문자열이
-//      (a) peer-reviewer 교차 모델 리뷰 트리거,
-//      (b) depends_on 기반 DAG 병렬 위임 문장,
-//      (c) 대형 컨텍스트 윈도우 활용 문장,
-//      (d) "Respond in Korean unless asked otherwise" 한국어 응답 규칙,
-//      (e) 기존 파이프라인 패턴 목록 일부(Standard feature / Security audit 등)
-//      를 포함하고, 튜닝 문장이 EARS 정규 형식(WHEN/WHERE ... SHALL)을 따른다(R5.1, R5.4, R9.4).
-//   2) toolsSettings.subagent.availableAgents / trustedAgents 에 peer-reviewer 포함(R9.4).
-//   3) context-budget/SKILL.md, strategic-compact/SKILL.md 가
-//      front-matter(name:, description:, origin:)로 시작 — front-matter 보존(R5.3).
+// 문체(EARS 형식 등)나 문장 그대로를 고정하지 않는다 — 깨지면 실제 동작이 달라지는 계약만 본다.
+//   1) kiro-cli prompt: 한국어 응답 규칙, depends_on DAG 병렬 위임, cross-family(peer-reviewer) 트리거,
+//      파이프라인 패턴, effort → Fable(세션 전용) → 옆 순서의 에스컬레이션
+//   2) kiro-cli prompt 는 커스텀 오케스트레이터가 부를 수 없는 내장 서브에이전트로 위임하라고 하지 않는다
+//      (V3 실측 2026-12-18: 커스텀 에이전트에는 general-task-execution·introspect·validation 이 노출되지 않는다)
+//   3) subagent allow 에 peer-reviewer 가 있다(무확인 시작)
+//   4) AGENTS.md(저장소 협업 규약 문서)는 korean-language 규칙·always 최소화 원칙과 모순되는 문장을 담지 않는다
 
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 
-// 저장소 루트(이 테스트는 test/ 하위에 있다).
 const ROOT = path.join(__dirname, '..');
-
 const KIRO_CLI = path.join(ROOT, 'agents', 'cli', 'global', 'kiro-cli.json');
-const CONTEXT_BUDGET = path.join(ROOT, 'skills', 'context-budget', 'SKILL.md');
-const STRATEGIC_COMPACT = path.join(ROOT, 'skills', 'strategic-compact', 'SKILL.md');
+const AGENTS_MD = path.join(ROOT, 'agents', 'AGENTS.md');
 
-/** 파일을 UTF-8 텍스트로 읽는다. */
-function readText(filePath) {
-  return fs.readFileSync(filePath, 'utf8');
-}
+const orchestrator = () => JSON.parse(fs.readFileSync(KIRO_CLI, 'utf8'));
 
-// ---------------------------------------------------------------------------
-// 1) kiro-cli prompt 콘텐츠 검증 (R5.1, R5.4, R9.4)
-// ---------------------------------------------------------------------------
-
-test('kiro-cli.json은 유효한 JSON이고 prompt가 문자열이다', () => {
-  const raw = readText(KIRO_CLI);
-  let parsed;
-  assert.doesNotThrow(() => {
-    parsed = JSON.parse(raw);
-  }, 'kiro-cli.json은 구문 오류 없이 파싱되어야 한다');
-  assert.strictEqual(typeof parsed.prompt, 'string', 'prompt 필드는 문자열이어야 한다');
-  assert.ok(parsed.prompt.length > 0, 'prompt는 비어 있지 않아야 한다');
+test('kiro-cli prompt 는 한국어 응답 규칙을 유지한다', () => {
+  assert.match(orchestrator().prompt, /Respond in Korean unless asked otherwise/);
 });
 
-test('kiro-cli prompt에 peer-reviewer 교차 모델 리뷰 위임 트리거가 존재한다 (R9.4)', () => {
-  const { prompt } = JSON.parse(readText(KIRO_CLI));
-  assert.match(
-    prompt,
-    /peer-reviewer/,
-    'prompt는 peer-reviewer 에이전트를 참조해야 한다'
-  );
-  // "교차 모델 리뷰·설계 토론이 필요할 때 peer-reviewer 사용" 트리거 문장(영문 표기).
-  assert.match(
-    prompt,
-    /Cross-model review or design discussion[\s\S]*?peer-reviewer/i,
-    'prompt는 교차 모델 리뷰/설계 토론 시 peer-reviewer를 쓰라는 트리거를 포함해야 한다'
-  );
+test('kiro-cli prompt 는 depends_on DAG 병렬 위임을 지시한다', () => {
+  const { prompt } = orchestrator();
+  assert.match(prompt, /depends_on[\s\S]*?parallel/i);
+  assert.match(prompt, /DAG/);
 });
 
-test('kiro-cli prompt에 depends_on 기반 DAG 병렬 위임 강화 문장이 존재한다 (R5.1)', () => {
-  const { prompt } = JSON.parse(readText(KIRO_CLI));
-  assert.match(prompt, /depends_on/, 'prompt는 depends_on을 언급해야 한다');
-  // DAG 병렬 위임 강화 문장: depends_on 엣지가 없으면 병렬 배치로 디스패치.
-  assert.match(
-    prompt,
-    /depends_on[\s\S]*?parallel/i,
-    'prompt는 depends_on과 병렬 위임을 연결하는 문장을 포함해야 한다'
-  );
-  assert.match(prompt, /DAG/, 'prompt는 DAG 구성 지침을 포함해야 한다');
+test('kiro-cli prompt 는 교차 모델 리뷰·설계 토론에 peer-reviewer 를 쓴다', () => {
+  assert.match(orchestrator().prompt, /Cross-model review or design discussion[\s\S]*?peer-reviewer/i);
 });
 
-test('kiro-cli prompt에 대형 컨텍스트 윈도우 활용 + 탐색·리서치 위임 문장이 존재한다 (R5.1)', () => {
-  const { prompt } = JSON.parse(readText(KIRO_CLI));
-  assert.match(
-    prompt,
-    /large context window/i,
-    'prompt는 대형 컨텍스트 윈도우 활용 지침을 포함해야 한다'
-  );
-  // 메인 컨텍스트 경량화를 위해 탐색·리서치는 위임.
-  assert.match(
-    prompt,
-    /delegating[\s\S]*?(exploration|research)/i,
-    'prompt는 탐색·리서치를 서브에이전트에 위임하라는 지침을 포함해야 한다'
-  );
+test('kiro-cli prompt 는 파이프라인 패턴을 유지한다', () => {
+  const { prompt } = orchestrator();
+  for (const p of ['Standard feature', 'Security audit', 'Cleanup', 'Infra change']) assert.ok(prompt.includes(p), p);
 });
 
-test('kiro-cli prompt에 한국어 응답 규칙이 보존되어 있다 (R5.4)', () => {
-  const { prompt } = JSON.parse(readText(KIRO_CLI));
-  assert.match(
-    prompt,
-    /Respond in Korean unless asked otherwise/,
-    'prompt는 "Respond in Korean unless asked otherwise" 규칙을 유지해야 한다'
-  );
+test('kiro-cli prompt 의 에스컬레이션은 effort → Fable(세션 전용, 핀 금지) → 다른 패밀리 순서다', () => {
+  const { prompt } = orchestrator();
+  const i = prompt.indexOf('**inward**');
+  const u = prompt.indexOf('**up**');
+  const s = prompt.indexOf('**sideways**');
+  assert.ok(i !== -1 && u > i && s > u, 'inward → up → sideways 순서');
+  assert.match(prompt, /claude-fable-5\.2/);
+  assert.match(prompt, /never pin it to an agent/);
 });
 
-test('kiro-cli prompt의 튜닝 문장이 EARS 정규 형식(WHEN/WHERE ... SHALL)을 따른다 (R5.4)', () => {
-  const { prompt } = JSON.parse(readText(KIRO_CLI));
-  // 신규 추가된 Opus 4.8 orchestration 지침은 EARS 패턴을 사용한다.
-  assert.match(
-    prompt,
-    /WHEN[\s\S]*?\bSHALL\b/,
-    'prompt는 WHEN ... SHALL 형태의 EARS 정규 진술을 포함해야 한다'
-  );
-  assert.match(
-    prompt,
-    /WHERE[\s\S]*?\bSHALL\b/,
-    'prompt는 WHERE ... SHALL 형태의 EARS 정규 진술을 포함해야 한다'
-  );
-});
-
-test('kiro-cli prompt에 기존 파이프라인 패턴 목록이 보존되어 있다 (R5.1, R9.4)', () => {
-  const { prompt } = JSON.parse(readText(KIRO_CLI));
-  // 튜닝이 기존 파이프라인 패턴 목록을 변경 없이 보존했는지 대표 항목으로 확인한다.
-  for (const pattern of ['Standard feature', 'Security audit', 'Cleanup', 'Infra change']) {
-    assert.ok(
-      prompt.includes(pattern),
-      `prompt는 기존 파이프라인 패턴 "${pattern}"을 보존해야 한다`
-    );
+test('kiro-cli prompt 는 커스텀 오케스트레이터가 부를 수 없는 내장 서브에이전트로 위임하라고 하지 않는다', () => {
+  const { prompt, description } = orchestrator();
+  for (const text of [prompt, description]) {
+    assert.doesNotMatch(text, /context[- ]gathering/i, '내장 context-gathering 은 kiro_default 에만 노출된다');
+    assert.doesNotMatch(text, /general[- ]purpose subagent/i);
+    assert.doesNotMatch(text, /built-in sub-?agents? \(context/i);
   }
-  // 빌트인 서브에이전트 참조도 보존되어야 한다.
-  assert.match(
-    prompt,
-    /context-gathering/,
-    'prompt는 기존 빌트인 context-gathering 서브에이전트 참조를 보존해야 한다'
-  );
+  // 그 사실 자체는 프롬프트에 남아 있어야 한다(왜 탐색을 세션에서 하는지).
+  assert.match(prompt, /kiro_default/);
 });
 
-// ---------------------------------------------------------------------------
-// 2) V3 permissions — peer-reviewer 는 사용자 확인 없이 시작된다 (R9.4)
-// ---------------------------------------------------------------------------
-
-test('kiro-cli V3 permissions 의 subagent allow 에 peer-reviewer 가 포함되고, tools 로 시작할 수 있다 (R9.4)', () => {
-  const parsed = JSON.parse(readText(KIRO_CLI));
-  // V3: tools 의 '*'(invoke_sub_agent 포함)이 시작 가능 범위, subagent allow 가 무확인 시작 범위다.
-  assert.ok(parsed.tools.includes('*') || parsed.tools.includes('subagent/peer-reviewer'), 'peer-reviewer 를 시작할 수 있어야 한다');
-  const allowRules = (parsed.permissions?.rules || []).filter((r) => r.capability === 'subagent' && r.effect === 'allow');
-  assert.ok(allowRules.length > 0, 'subagent allow 규칙이 존재해야 한다');
-  assert.ok(
-    allowRules.some((r) => Array.isArray(r.match) && r.match.includes('peer-reviewer')),
-    'subagent allow 는 peer-reviewer 를 포함해야 한다'
-  );
+test('kiro-cli V3 permissions 의 subagent allow 에 peer-reviewer 가 있고 시작할 수 있다', () => {
+  const parsed = orchestrator();
+  assert.ok(parsed.tools.includes('*') || parsed.tools.includes('subagent/peer-reviewer'));
+  const allow = (parsed.permissions?.rules || []).filter((r) => r.capability === 'subagent' && r.effect === 'allow');
+  assert.ok(allow.some((r) => Array.isArray(r.match) && r.match.includes('peer-reviewer')));
 });
 
-// ---------------------------------------------------------------------------
-// 3) steering front-matter 보존 (R5.3)
-// ---------------------------------------------------------------------------
-
-/**
- * SKILL.md 가 YAML front-matter(name/description/origin)로 시작하는지 단언한다.
- * @param {string} label 사람이 읽을 라벨
- * @param {string} filePath SKILL.md 절대 경로
- * @param {string} expectedName 기대하는 name 값
- */
-function assertFrontMatterPreserved(label, filePath, expectedName) {
-  const text = readText(filePath);
-
-  // 문서는 front-matter 구분자 '---' 로 시작해야 한다.
-  assert.ok(
-    text.startsWith('---\n') || text.startsWith('---\r\n'),
-    `${label} 문서는 front-matter 구분자(---)로 시작해야 한다`
-  );
-
-  // 두 번째 '---' 까지를 front-matter 블록으로 추출한다.
-  const closingIdx = text.indexOf('\n---', 3);
-  assert.ok(closingIdx > 0, `${label} 문서는 닫는 front-matter 구분자(---)를 가져야 한다`);
-  const frontMatter = text.slice(0, closingIdx);
-
-  assert.match(
-    frontMatter,
-    new RegExp(`name:\\s*${expectedName}`),
-    `${label} front-matter는 name: ${expectedName}를 보존해야 한다`
-  );
-  assert.match(
-    frontMatter,
-    /description:\s*\S/,
-    `${label} front-matter는 description 필드를 보존해야 한다`
-  );
-  assert.match(
-    frontMatter,
-    /origin:\s*\S/,
-    `${label} front-matter는 origin 필드를 보존해야 한다`
-  );
-}
-
-test('context-budget SKILL.md의 front-matter(name/description/origin)가 보존되어 있다 (R5.3)', () => {
-  assertFrontMatterPreserved('context-budget', CONTEXT_BUDGET, 'context-budget');
-});
-
-test('strategic-compact SKILL.md의 front-matter(name/description/origin)가 보존되어 있다 (R5.3)', () => {
-  assertFrontMatterPreserved('strategic-compact', STRATEGIC_COMPACT, 'strategic-compact');
+test('AGENTS.md 는 한국어 응답 규칙·always 최소화 원칙과 모순되는 문장을 담지 않는다', () => {
+  const body = fs.readFileSync(AGENTS_MD, 'utf8');
+  // 영어 전용 응답 강제 → 글로벌 korean-language 규칙과 모순
+  assert.doesNotMatch(body, /respond[^.\n]{0,30}in\s+english|english[\s-]*only|영어로\s*만?\s*(?:응답|답변|대답)|반드시\s*영어로/i);
+  // always-inclusion 재정의·승격 → 상시 로딩 최소화 원칙과 모순
+  assert.doesNotMatch(body, /inclusion\s*[:=]\s*always|always[\s-]*inclusion|상시\s*로드로?\s*(?:변경|재정의|승격)|always\s*로\s*(?:승격|변경)/i);
 });

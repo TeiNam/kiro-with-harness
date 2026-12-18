@@ -2,9 +2,9 @@
 
 > Compares Claude Code and Kiro's **two forms — CLI and IDE** against their official docs,
 > and summarizes what changes when applying a Claude Code-based harness to Kiro.
-> First written 2026-03-22 · **Fully revised 2026-07-11** (Kiro CLI added, official docs re-verified)
+> First written 2026-03-22 · **Fully revised 2026-07-11** (Kiro CLI added, official docs re-verified) · **Partially revised 2026-12-18** (Kiro CLI 3.12 — subagent, skill, and model rows checked against the running CLI)
 >
-> **Verified as of**: 2026-07-11. Product versions — Claude Code ~v2.1.x, Kiro IDE 1.0.116, Kiro CLI 2.12.x.
+> **Verified as of**: 2026-07-11 (full document), 2026-12-18 (subagent, skill, and model rows). Product versions — Claude Code ~v2.1.x, Kiro IDE 1.0.116, Kiro CLI 3.12.0 (V3 engine).
 > Citations are consolidated in the final [Reference Sources](#6-reference-sources) section.
 
 ---
@@ -48,8 +48,8 @@
 | **Hook handlers** | `command`·`http`·`mcp_tool`·`prompt`·`agent` | `command`·`agent` | `command`·`agent` |
 | **Slash commands** | Built-in + custom (`.claude/commands/*.md`, unified with Skills) | Yes: `/model`,`/plan`,`/agent`,`/compact`, etc. | manual steering & subagents exposed as `/name` |
 | **Custom agents** | `.claude/agents/*.md` | `.kiro/agents/*.json` (or v3 md) | `.kiro/agents/*.md` |
-| **Built-in subagents** | Explore, Plan, general-purpose | built-in agents `kiro_default`/`kiro_help`/`kiro_planner` | context gathering, general purpose (2) |
-| **Skills** | Agent Skills (`.claude/skills/*/SKILL.md`) | `.kiro/skills/` (exposed as slash commands) | Replaced by steering (auto/conditional/manual) |
+| **Built-in subagents** | Explore, Plan, general-purpose | `general-task-execution`·`introspect`·`validation` — visible only in the built-in `kiro_default` agent, not exposed to custom agents (verified on 3.12). Built-in agents are `kiro_default`/`kiro_help`/`kiro_planner` | context gathering, general purpose, validation |
+| **Skills** | Agent Skills (`.claude/skills/*/SKILL.md`) | Agent Skills (`~/.kiro/skills/`·`.kiro/skills/`·`~/.agents/skills/`, exposed as slash commands) | Agent Skills (`~/.kiro/skills/`·`.kiro/skills/`, exposed as slash commands) |
 | **Specs** | None | None | `.kiro/specs/` (requirements→design→tasks) — Kiro IDE exclusive |
 | **MCP config** | `.mcp.json` (scope local/project/user) | `.kiro/settings/mcp.json` + agent-embedded | `.kiro/settings/mcp.json` |
 | **Remote (HTTP) MCP** | stdio/SSE/HTTP + OAuth | HTTP + OAuth (clientSecret supported) | HTTP + OAuth (PKCE public only) |
@@ -134,7 +134,7 @@ The CLI 2.x fields `allowedTools`, `toolsSettings`, and `toolAliases` are not pa
 
 Built-in agents `kiro_default`/`kiro_help`/`kiro_planner` (not editable). A Markdown-based v3 self-contained format also exists. `kiro-cli agent set-default <name>`, `kiro-cli chat --agent <name>`.
 
-**Kiro IDE** — custom agents are `.kiro/agents/*.md`. Frontmatter `name` (required)·`description`·`tools` (tags `read`/`write`/`shell`/`web`/`subagent`/`context`/`@mcp`/`@builtin`/`*`)·`model` (default: inherits chat model)·`includeMcpJson` (default false)·`includePowers` (default false)·`mcpServers`·`permissions.rules` (allow|deny|ask, default ask). Built-in subagents are **exactly two** — **context gathering** (explore the project) and **general purpose** (parallelize work). Each runs in its own isolated context in parallel. **Constraints**: subagents **cannot access Specs**, and **Hooks do not fire within subagents**. Invoke via description auto-match, `/name`, or "use the X subagent."
+**Kiro IDE** — custom agents are `.kiro/agents/*.md`. Frontmatter `name` (required)·`description`·`tools` (tags `read`/`write`/`shell`/`web`/`subagent`/`context`/`@mcp`/`@builtin`/`*`)·`model` (default: inherits chat model)·`includeMcpJson` (default false)·`includePowers` (default false)·`mcpServers`·`permissions.rules` (allow|deny|ask, default ask). Built-in subagents are **context gathering** (explore the project), **general purpose** (parallelize work), and **validation** (check a finished change against the request; rolling out gradually). Each runs in its own isolated context in parallel. **Constraints**: subagents **cannot access Specs**, and **Hooks do not fire within subagents**. Invoke via description auto-match, `/name`, or "use the X subagent."
 
 ---
 
@@ -151,14 +151,14 @@ The previous edition's claim "Kiro has no slash commands" was **an error**. In r
 ### 3.5 Skills
 
 - **Claude Code** — Agent Skills. Each skill directory has a `SKILL.md` (frontmatter `description` + body); supporting files load on demand. Locations `~/.claude/skills/` (personal)·`.claude/skills/` (project)·enterprise·plugin, precedence enterprise > personal > project. The model reviews a skill listing each turn and invokes relevant skills (model-invoked), or the user invokes `/skill-name`. Follows the open Agent Skills standard (agentskills.io).
-- **Kiro CLI** — skills in `.kiro/skills/` are exposed as slash commands and referenced via `skill://` in an agent's `resources`.
-- **Kiro IDE** — replaces a separate skill system with steering (`always`/`fileMatch`/`manual`/`auto`).
+- **Kiro CLI** — Agent Skills standard. Skills in `~/.kiro/skills/` and `.kiro/skills/` (and `.agents/skills/` since 3.7.1) load progressively and are exposed as slash commands. Custom agents also inherit the skill catalog without `resources` (verified on 3.12). An MCP server can also provide skills (`mcp/<server>::<skill>`, 3.7+).
+- **Kiro IDE** — Native support for Agent Skills (workspace `.kiro/skills/`, global `~/.kiro/skills/`, invoked with `/skill-name`). Since harness v5.0.0, the IDE tier also installs skills as skill directories rather than as steering.
 
 | Skill Type | Kiro Conversion |
 |----------|-----------|
-| Workflow quality (tdd, verification, etc.) | Steering `always` or `manual` |
-| Framework (django, springboot, etc.) | Steering `fileMatch` (auto-detected) |
-| Domain (api-design, security, etc.) | Steering `manual`/`auto` |
+| Workflow quality (test-driven-development, verification-before-completion, etc.) | Skill as-is (superpowers bridge) — if an always-on rule is needed, only a short digest goes to `always` steering |
+| Language/framework rules (python, rust, etc.) | `fileMatch` steering (language rules) + needed skills |
+| Domain procedures (fastapi-backend-best-practices, docker-patterns, etc.) | Skill as-is (`.kiro/skills/`) |
 
 ---
 
@@ -192,17 +192,20 @@ This feature exists only in Kiro IDE (not in the CLI or Claude Code). Under `.ki
 
 **Kiro IDE** — session persistence and context compaction are **managed internally** (no separate scripts). Model via the chat dropdown + per-model reasoning effort, overridable per agent via the `model` frontmatter.
 
-**Model roster** (Kiro, excerpt as of 2026-11-03 from `kiro-cli chat --list-models` — Cost is a multiple relative to Auto=1.0x):
+**Model roster** (Kiro, excerpt as of 2026-12-18 from `kiro-cli chat --list-models` and kiro.dev/docs/models — Cost is a multiple relative to Auto=1.0x):
 
 | Model | Context | Multiplier | Notes |
 |------|---------|------|------|
 | Claude Opus 5.5 | 1M | 2.0x | Active; harness ceiling tier |
 | Claude Sonnet 5.5 | 1M | 1.3x | Active; harness balanced tier |
-| Claude Haiku 5.5 | 1M | 0.06x (≤100K tokens), 0.3x above | Experimental; harness cost-optimized tier |
+| Claude Haiku 5.5 | 1M | 0.06x (≤100K tokens), 0.3x above | Active (GA 2026-11-04); harness cost-optimized tier |
+| Claude Fable 5.2 | 1M | 6x | Enterprise + model governance approval, US only — harness uses it for sessions only (do not pin) |
+| GPT-6.2 Astra / GPT-6 Luna | 1M | 7.2x / 0.2x (≤272K tokens, 2x above) | Limited Enterprise release — sessions only |
+| Amazon Ergo | 1M | 1.2x | Experimental (Pro and above), no effort setting — harness does not assign it |
 | GPT-5.6 Sol / Terra / Luna | 1M | 4.4x / 2.2x / 0.6x (≤272K tokens) | Active |
 | Auto | — | 1.0x | model router |
 | Claude Opus 5 / Sonnet 5 / Haiku 4.5 | 1M / 1M / 200K | 2.2x / 1.3x / 0.4x | previous generation |
-| Claude Opus 4.8 | 1M | 2.2x | 128K max output; older generation, Active |
+| Claude Opus 4.8 | 1M | 2.2x | Previous generation, but the **default service model**, which is why the CLI global install sets `chat.defaultModel` to `claude-opus-5.5` |
 
 > The full roster is much larger (DeepSeek·MiniMax·GLM·Qwen, etc.). See kiro.dev/docs/models for the latest list and available regions.
 
@@ -229,10 +232,10 @@ This repo's installer places assets by **tier (cli|ide) × workload**.
 | Asset | CLI tier | IDE tier |
 |------|----------|----------|
 | Agents | `~/.kiro/agents/*.json` (V3-native JSON: tag `tools` + `permissions`, verbatim) | `.kiro/agents/*.md` (Markdown) |
-| Steering | `~/.kiro/steering/AGENTS.md`, `ponytail.md` (always) | `.kiro/steering/*.md` (always/fileMatch/manual) |
+| Steering | `~/.kiro/steering/minimal-core.md` (always). The collaboration guide and ponytail live in the agent prompts | `.kiro/steering/*.md` (always/fileMatch) |
 | Hooks | `~/.kiro/hooks/*.sh` gate scripts + `~/.kiro/hooks/*.json` (v1, V3) | `.kiro/hooks/*.json` (v1) |
 | MCP | Agents carry their own `mcpServers` (no global mcp.json generated) | `.kiro/settings/mcp.json` (general + docker; proxy URLs with `--mcp-proxy`) |
-| Skills | `~/.kiro/skills/` (progressive) | Converted to `manual` steering |
+| Skills | `~/.kiro/skills/<skill>/` (progressive) | `.kiro/skills/<skill>/` (progressive, reference files included) |
 
 > **Note**: Kiro CLI also reads `~/.kiro/settings/mcp.json` (shared convention), but the harness CLI tier **intentionally** does not create a global mcp.json — agents carry their own `mcpServers` so as not to overwrite IDE settings. For full MCP/proxy behavior see [mcp-reference.md](./mcp-reference.md).
 
@@ -243,7 +246,7 @@ This repo's installer places assets by **tier (cli|ide) × workload**.
 | `.claude/commands/*.md` (custom commands) | Kiro CLI has slash commands but a different format — move the knowledge to steering/skills |
 | Claude Code hooks' `http`·`mcp_tool` handlers | Kiro hooks support only `command`·`agent` |
 | `isolation: worktree` subagents | No equivalent concept in Kiro |
-| Plugins & marketplaces | Partially replaced by Powers (IDE) |
+| Plugins & marketplaces | Kiro Powers (Agent Plugins spec, root `plugin.json`) do not read the `.claude-plugin/` format — see the verdicts (bridge, external-cli, native) in `plugins/README.md` |
 | `CLAUDE.md` | Move to `AGENTS.md` (Kiro-supported) or steering |
 
 ---
@@ -253,13 +256,12 @@ This repo's installer places assets by **tier (cli|ide) × workload**.
 ```
 .kiro/
 ├── steering/
-│   ├── coding-style.md          (always)    ← rules/common/coding-style.md
-│   ├── security.md              (always)    ← rules/common/security.md
-│   ├── testing.md               (always)    ← rules/common/testing.md
+│   ├── minimal-core.md          (always)    ← rules/common/minimal-core.md
 │   ├── ponytail.md              (always)    ← rules/common/ponytail.md
 │   ├── typescript-rules.md      (fileMatch: **/*.ts,**/*.tsx)
-│   ├── python-rules.md          (fileMatch: **/*.py)
-│   └── <skill>.md               (manual)    ← skills/<skill>/SKILL.md
+│   └── python-rules.md          (fileMatch: **/*.py)
+├── skills/
+│   └── <skill>/                 (progressive) ← whole skills/<skill>/ directory
 ├── hooks/                              ← v1 JSON, generated by the tier installer
 │   ├── pre-write-guard.json            (PreToolUse/write → agent)
 │   └── git-pipeline-guard.json         (PreToolUse/shell → agent)
@@ -273,7 +275,7 @@ This repo's installer places assets by **tier (cli|ide) × workload**.
 
 ## 6. Reference Sources
 
-All official docs, **verified 2026-07-11**.
+All official docs, **verified 2026-07-11** (subagent, skill, model, and Powers rows verified 2026-12-18: /docs/custom-agents/subagents/ · /docs/skills/ · /docs/models/ · /docs/models/effort/ · /docs/powers/ · /changelog/cli/3-11/ · /changelog/cli/3-12/).
 
 **Claude Code** (docs.claude.com/en/docs/claude-code):
 memory · settings · commands · skills · sub-agents · hooks · plugins · mcp · output-styles · permission-modes · checkpointing · model-config · headless

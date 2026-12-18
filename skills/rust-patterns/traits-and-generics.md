@@ -6,16 +6,18 @@
 - `impl Trait` in Return Position
 - Trait Bounds — Multiple Constraints
 - `dyn Trait` — Trait Objects
+- Generic vs `dyn Trait` vs `enum`
 - Default Methods
 - Associated Types vs Generic Parameters
 - Blanket Implementations
 - Marker Traits
 - Newtype + Trait Coherence
+- Extension Traits
 - When Generics Become Painful
 - `Fn`, `FnMut`, `FnOnce`
 - Related
 
-Generics for static dispatch and zero-cost abstraction; `dyn Trait` for heterogeneous collections.
+Generics for static dispatch and zero-cost abstraction; `dyn Trait` for open sets chosen at runtime; `enum` when the set of cases is closed.
 
 ## `impl Trait` in Argument Position
 
@@ -86,6 +88,35 @@ Cost: dynamic dispatch (vtable lookup) and a heap allocation per object.
 | Compile-time type safety | Trait must be **object-safe** |
 
 A trait is **object-safe** if every method's signature has no generic parameters and `Self` doesn't appear in argument or return position (with some exceptions). The compiler tells you when it isn't.
+
+## Generic vs `dyn Trait` vs `enum`
+
+"Make it swappable" has three implementations, and the textbook one (trait + `Box<dyn Trait>` + factory function) is often the wrong default. Ask first whether the set of implementations is closed.
+
+```rust
+trait Strategy {
+    fn run(&self, input: &Input) -> Output;
+}
+
+// (1) Generic — static dispatch, one copy of the code per type used
+fn process_static<S: Strategy>(s: &S, input: &Input) -> Output { s.run(input) }
+
+// (2) Trait object — dynamic dispatch, implementation swappable at runtime
+fn process_dyn(s: &dyn Strategy, input: &Input) -> Output { s.run(input) }
+
+// (3) Enum — closed set, `match` forces every branch
+enum Backend { Postgres(PgConfig), Sqlite(SqliteConfig), Memory }
+```
+
+| Situation | Pick |
+|---|---|
+| Implementation fixed at compile time | Generic |
+| Injected or swapped at runtime, and outside code must be able to add implementations | `dyn Trait` |
+| Fixed, known set of cases; read from config or serialized | `enum` |
+
+An `enum` makes adding an *operation* cheap (one more function with a `match`) and adding a *case* loud (every `match` stops compiling). A trait object is the reverse. If the cases are "Postgres, SQLite, in-memory" and nobody outside the crate adds a fourth, the trait, the `Box`, and the factory collapse into one `enum` and one `match`.
+
+The same reasoning replaces most Visitor implementations: for a tree with a fixed set of node kinds, write one function per operation that matches on the node `enum`. Introduce a `Visitor` trait only when several operations must share one traversal.
 
 ## Default Methods
 
@@ -164,6 +195,22 @@ impl Display for Wrapped {
 ```
 
 This is the orphan rule. The newtype lets you add behavior to types you don't own.
+
+## Extension Traits
+
+To add methods to a type you don't own, define a trait in your crate and implement it for that type:
+
+```rust
+pub trait StrExt {
+    fn is_blank(&self) -> bool;
+}
+
+impl StrExt for str {
+    fn is_blank(&self) -> bool { self.trim().is_empty() }
+}
+```
+
+Callers must import the trait to see the method. Keep these `pub(crate)` unless the methods are part of your public API.
 
 ## When Generics Become Painful
 

@@ -26,6 +26,16 @@ Prefer creating new objects over mutating existing ones:
 - Fail fast with clear error messages on invalid input
 - Never trust external data — API responses, user input, file content all need validation
 
+## Dependencies — Latest Stable
+
+In every language, use the latest stable release of each library or package you add, install, or update.
+
+- Look the version up at the time of writing; versions from training data are stale. Prefer commands that resolve it (`npm i <pkg>`, `uv add <pkg>`, `cargo add <crate>`, `go get <mod>@latest`), or check the registry (`npm view <pkg> dist-tags`, PyPI `https://pypi.org/pypi/<pkg>/json` → `info.version`, `cargo search <crate> --limit 1`).
+- Stable only: no alpha/beta/rc/canary unless asked. A registry's `latest` tag can point at a pre-release, so check it.
+- Stay within the project's declared constraints (`engines`, `rust-version`, `requires-python`, peer dependencies). If the latest needs a newer toolchain, use the newest compatible version and say so.
+- When you touch an existing dependency, move it to the latest stable too. Read the changelog for a major bump, put the upgrade in its own commit, and run the tests.
+- Python always goes through uv — details in `rules/python/coding-style.md`.
+
 ## Code Quality
 
 Before marking work complete:
@@ -35,3 +45,4 @@ Before marking work complete:
 - [ ] Nesting is manageable (refactor if hard to follow)
 - [ ] Errors are handled appropriately
 - [ ] Magic values are extracted to named constants or config
+- [ ] New or updated dependencies are on the latest stable version (checked, not recalled)

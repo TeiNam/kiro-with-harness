@@ -402,5 +402,4 @@ Use Pub/Sub for fire-and-forget. Switch to Streams if you need guaranteed delive
 
 ## Related
 
-- postgres-patterns — relational data patterns
-- backend-patterns — API and service layer patterns
+- `prisma-patterns` — the relational side when Redis fronts a Prisma model

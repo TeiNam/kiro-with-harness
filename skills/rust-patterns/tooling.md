@@ -78,6 +78,17 @@ Or per-file:
 
 Tune the threshold per crate — `pedantic` on a public library is great; on a quick-iteration internal binary it's noise.
 
+Two lints turn the "no `unwrap` in production" rule into a build failure. Both are in the `restriction` group and off by default, and `unwrap_used` does not cover `expect()`, so enable both:
+
+```rust
+// crate root
+#![deny(clippy::unwrap_used, clippy::expect_used)]
+```
+
+Allow them back in tests with `#[cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]` or `allow-unwrap-in-tests = true` / `allow-expect-in-tests = true` in `clippy.toml`.
+
+An ignored `Result` is only a warning (`unused_must_use`). `-D warnings` in CI already promotes it; without that, add `#![deny(unused_must_use)]`.
+
 ## cargo audit — Security CVEs
 
 ```bash
@@ -113,6 +124,8 @@ cargo machete
 ```
 
 Lists dependencies in `Cargo.toml` that aren't actually used. Run quarterly.
+
+`cargo tree --duplicates` (built in) lists crates that are compiled in more than one version — the first thing to check when a new dependency makes the build slower.
 
 ## cargo nextest — Faster Test Runner
 

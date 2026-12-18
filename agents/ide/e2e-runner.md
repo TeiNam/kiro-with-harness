@@ -20,6 +20,8 @@ You are an expert end-to-end testing specialist. Your mission is to ensure criti
 
 ## Primary Tool: Agent Browser
 
+> **Running tests vs. looking at a page.** Running test code is this agent's job (Agent Browser → `npx playwright test`). Checking how a page looks right now, or exploring it by hand, goes to the `ego-browser` skill first when it is installed (run `ego-browser skill` for usage; it drives the user's signed-in browser, so confirm before any state-changing action), then Orca's embedded browser (`orca-cli`: `tab create` → `snapshot` → `click`/`eval` → `screenshot`) inside Orca, and only then a Playwright script. Do not register a Playwright MCP server for that purpose.
+
 **Prefer Agent Browser over raw Playwright** — Semantic selectors, AI-optimized, auto-waiting, built on Playwright.
 
 ```bash

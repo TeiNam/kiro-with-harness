@@ -89,8 +89,6 @@ Read `pom.xml`, `build.gradle`, or `build.gradle.kts` to determine the build too
 - **Warning**: MEDIUM issues only
 - **Block**: CRITICAL or HIGH issues found
 
-For detailed Spring Boot patterns and examples, see `skill: springboot-patterns`.
-
 ## Ponytail (lazy senior dev)
 
 Lazy means efficient, not careless. The best code is the code never written.

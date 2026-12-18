@@ -12,6 +12,7 @@
 - Refutability and `if-let` Chains (Stable in Recent Rust)
 - `match` Returns a Value
 - Common Built-In Enums
+- Typestate vs Enum
 - Adding Variants — Plan for It
 - Related
 
@@ -167,6 +168,39 @@ Every arm must return the same type (or diverge). Prefer this over `if/else if/e
 | `Result<T, E>` | `Ok(T)`, `Err(E)` | Fallible result |
 | `Cow<'_, T>` | `Borrowed`, `Owned` | Sometimes-owned |
 | `Ordering` | `Less`, `Equal`, `Greater` | Comparison result |
+
+## Typestate vs Enum
+
+An `enum` rejects an invalid transition at runtime with an `Err`. Typestate moves the state into a type parameter so a call in the wrong order doesn't compile:
+
+```rust
+use std::marker::PhantomData;
+
+struct Connected;
+struct Authenticated;
+
+struct Connection<S> {
+    stream: TcpStream,
+    _state: PhantomData<S>,   // zero-sized; ties the struct to S
+}
+
+impl Connection<Connected> {
+    // takes self by value — the unauthenticated connection can't be reused
+    fn auth(self, token: &str) -> io::Result<Connection<Authenticated>> { ... }
+}
+
+impl Connection<Authenticated> {
+    fn query(&self, sql: &str) -> io::Result<Rows> { ... }   // only exists after auth
+}
+```
+
+| | Typestate | Enum |
+|---|---|---|
+| Invalid transition | Compile error | Runtime `Err` |
+| State decided by runtime data (DB row, message) | Awkward | Natural |
+| Fits | Protocols, connections, builders | Workflows, orders, job queues |
+
+If the state is read from a database or a message, use the `enum`; typestate only helps when the order is known where the code is written.
 
 ## Adding Variants — Plan for It
 

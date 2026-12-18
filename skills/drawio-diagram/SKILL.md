@@ -1,6 +1,6 @@
 ---
 name: drawio-diagram
-description: Generate draw.io (diagrams.net) diagrams using a grid cell coordinate system, catching left/right and top/bottom imbalance, arrow/text overlap via an MCP tool loop (create→export→verify→edit). Triggers — "draw draw.io", "make diagram", "drawio diagram", "architecture diagram", "draw flowchart/sequence", "mxGraph XML", "fix diagram alignment/overlap".
+description: Generate draw.io (diagrams.net) diagrams using a grid cell coordinate system, catching left/right and top/bottom imbalance, arrow/text overlap via an MCP tool loop (create→export→verify→edit). Use when the output must be a .drawio file and no AWS service icons are needed — AWS architecture with official icons goes to `aws-architecture-diagram`, and explorable HTML diagrams go to `archify`. Triggers — "draw draw.io", "drawio diagram", ".drawio file", "draw flowchart/sequence in draw.io", "mxGraph XML", "fix diagram alignment/overlap".
 origin: harness
 version: 1.0.0
 workloads: [architecture, writing]

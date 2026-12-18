@@ -101,7 +101,7 @@ If you find a CRITICAL vulnerability:
 
 ## Reference
 
-For detailed vulnerability patterns, code examples, report templates, and PR review templates, see skill: `security-review`.
+For a full codebase audit or a diff review with attack-class checklists, use the `security-audit` skill when it is installed (external — see `plugins/README.md`); otherwise apply the checklist above.
 
 ---
 

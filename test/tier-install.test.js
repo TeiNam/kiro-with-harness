@@ -92,7 +92,10 @@ test('CLI 계획: .kiro.hook 없음 + pre-write-guard 스크립트 + mcp.json �
   assert.ok(!plan.ops.some((o) => o.destRel.endsWith('.kiro.hook')), 'CLI는 .kiro.hook 미생성(훅은 V3 독립 hooks/*.json)');
   assert.ok(plan.ops.some((o) => o.destRel === 'hooks/pre-write-guard.sh'), 'pre-write-guard 훅 스크립트 설치');
   assert.ok(!plan.ops.some((o) => o.destRel === 'settings/mcp.json'), 'CLI 글로벌은 mcp.json 미생성(IDE 전용)');
-  assert.ok(plan.ops.some((o) => o.destRel === 'steering/ponytail.md'), 'ponytail core 규칙 always-on 설치');
+  assert.ok(plan.ops.some((o) => o.destRel === 'steering/minimal-core.md'), 'minimal-core 는 서브에이전트의 유일한 보안·git·AWS 규칙 출처라 설치');
+  for (const dup of ['steering/AGENTS.md', 'steering/ponytail.md']) {
+    assert.ok(!plan.ops.some((o) => o.destRel === dup), `${dup} 는 프롬프트에 이미 있어 steering 으로 중복 설치하지 않는다`);
+  }
   assert.ok(plan.postInstall.includes('kiro-cli agent set-default kiro-cli'), 'orchestrator 기본 지정');
 });
 
@@ -281,7 +284,8 @@ test('e2e: OpenAI CLI 설치는 reasoning.effort 안내를 출력하고 잘못�
     const ok = runInstall(['cli', '--scope=global', '--workload=core', '--provider=openai', `--target=${tmp}`]);
     assert.strictEqual(ok.status, 0, ok.stderr);
     assert.match(ok.stdout, /gpt-5\.6-sol/);
-    assert.match(ok.stdout, /"reasoning":\{"effort":"max"\}/);
+    assert.match(ok.stdout, /"reasoning":\{"effort":"high"\}/);
+    assert.match(ok.stdout, /SKIP \(--target\): kiro-cli settings chat\.defaultModel gpt-5\.6-sol/, '기본 모델은 오케스트레이터 모델, --target 에서는 실행하지 않는다');
     const agent = JSON.parse(fs.readFileSync(path.join(tmp, 'agents', 'kiro-cli.json'), 'utf8'));
     assert.strictEqual(agent.model, 'gpt-5.6-sol');
     assert.match(agent.prompt, /Batch independent tool reads/);
@@ -340,9 +344,10 @@ test('e2e: --provider=mixed는 작성·조율 역할은 Claude 티어, 리뷰·�
     const manifest = JSON.parse(fs.readFileSync(path.join(tmp, '.harness-manifest.json'), 'utf8'));
     assert.strictEqual(manifest.provider, 'mixed');
     assert.strictEqual(manifest.orchestratorModel, 'claude-opus-5.5');
-    assert.match(r.stdout, /"claude-opus-5\.5":\{"output_config":\{"effort":"max"\}\}/, 'Claude 는 output_config 경로');
-    assert.match(r.stdout, /"gpt-5\.6-terra":\{"reasoning":\{"effort":"max"\}\}/, 'GPT 리뷰어는 reasoning 경로');
-    assert.ok(!/Fable|chat\.defaultModel/.test(r.stdout), 'Fable 폴백 안내 없음');
+    assert.match(r.stdout, /"claude-opus-5\.5":\{"output_config":\{"effort":"high"\}\}/, 'Claude 는 output_config 경로');
+    assert.match(r.stdout, /"gpt-5\.6-terra":\{"reasoning":\{"effort":"high"\}\}/, 'GPT 리뷰어는 reasoning 경로');
+    assert.ok(!/"claude-fable/.test(r.stdout), 'Fable 은 effort 객체에 넣지 않는다(세션 전용)');
+    assert.match(r.stdout, /SKIP \(--target\): kiro-cli settings chat\.defaultModel claude-opus-5\.5/, '기본 모델은 opus-5.5');
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
     fs.rmSync(tmpCross, { recursive: true, force: true });
@@ -361,4 +366,139 @@ test('e2e: anthropic CLI 설치 — Haiku 5.5 에이전트만 100K 요율 노트
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test('retireSkills: 하네스가 넣은 은퇴 스킬만 .harness-retired-*/ 로 옮기고 나머지는 건드리지 않는다', () => {
+  const { retireSkills } = require(path.join(ROOT, 'install.js'));
+  const root = mkTmp();
+  try {
+    const mk = (name, fm, base = path.join(root, 'skills')) => {
+      fs.mkdirSync(path.join(base, name), { recursive: true });
+      fs.writeFileSync(path.join(base, name, 'SKILL.md'), `---\nname: ${name}\n${fm}---\nbody\n`);
+    };
+    mk('api-design', 'origin: harness\nworkloads: [architecture]\n'); // 옛 하네스 설치본 → 옮긴다
+    mk('prompt-optimizer', 'origin: community\nworkloads: [core]\n'); // 하네스가 넣은 커뮤니티 스킬 → 옮긴다
+    mk('git-workflow', 'origin: plugin:superpowers\nworkloads: [core]\n'); // 브리지 소유 → 둔다
+    mk('archify', 'origin: "plugin:x"\nworkloads: [core]\n'); // 따옴표 친 브리지 origin → 둔다
+    mk('blueprint', 'origin: custom\nworkloads: [core]\n'); // 작성 가이드대로 만든 사용자 스킬 → 둔다
+    mk('cost-tracking', 'description: hand-made\n'); // workloads 없음 = 사용자 것 → 둔다
+    mk('readme-rule', 'origin: harness\nworkloads: [core]\n'); // 은퇴 목록에 없음 → 둔다
+    // frontmatter 없이 본문에만 같은 키가 있는 스킬 → 둔다
+    fs.mkdirSync(path.join(root, 'skills', 'search-first'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'skills', 'search-first', 'SKILL.md'), '# notes\norigin: harness\nworkloads: [core]\n');
+    // 다른 도구가 심볼릭 링크로 넣은 스킬 → 링크도 원본도 둔다
+    mk('terminal-ops', 'origin: harness\nworkloads: [core]\n', path.join(root, 'elsewhere'));
+    fs.symlinkSync(path.join(root, 'elsewhere', 'terminal-ops'), path.join(root, 'skills', 'terminal-ops'));
+
+    const moved = retireSkills(root);
+    assert.deepStrictEqual(moved, ['api-design', 'prompt-optimizer']);
+    assert.ok(!fs.existsSync(path.join(root, 'skills', 'api-design')));
+    const backup = fs.readdirSync(root).find((d) => d.startsWith('.harness-retired-'));
+    assert.ok(backup && fs.existsSync(path.join(root, backup, 'skills', 'api-design', 'SKILL.md')), '지우지 않고 백업 디렉터리로 옮긴다');
+    for (const keep of ['git-workflow', 'archify', 'blueprint', 'cost-tracking', 'readme-rule', 'search-first', 'terminal-ops']) {
+      assert.ok(fs.existsSync(path.join(root, 'skills', keep, 'SKILL.md')), `${keep} 는 남는다`);
+    }
+    assert.ok(fs.lstatSync(path.join(root, 'skills', 'terminal-ops')).isSymbolicLink());
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('RETIRED_SKILLS 는 저장소 스킬과 겹치지 않는다 — 겹치면 설치할 때마다 새 사본을 백업으로 옮긴다', () => {
+  const { RETIRED_SKILLS } = require(path.join(ROOT, 'install.js'));
+  assert.deepStrictEqual(RETIRED_SKILLS.filter((n) => fs.existsSync(path.join(ROOT, 'skills', n))), []);
+});
+
+test('e2e: 은퇴 스킬은 cleanManaged 전에 통째로 옮기고, 은퇴 이름의 외부 설치본은 매니페스트에 있어도 지우지 않는다', () => {
+  const tmp = mkTmp();
+  try {
+    const write = (rel, text) => {
+      fs.mkdirSync(path.dirname(path.join(tmp, rel)), { recursive: true });
+      fs.writeFileSync(path.join(tmp, rel), text);
+    };
+    write('skills/api-design/SKILL.md', '---\nname: api-design\norigin: harness\nworkloads: [architecture]\n---\nbody\n');
+    write('skills/api-design/my-notes.md', 'user notes\n'); // 사용자가 덧붙인 파일 — 순서가 바뀌면 SKILL.md 만 지워지고 이건 남는다
+    write('skills/archify/SKILL.md', '---\nname: archify\ndescription: upstream\n---\nbody\n'); // 외부 CLI 로 다시 깐 상위판
+    write('.harness-manifest.json', JSON.stringify({ managedFiles: ['skills/api-design/SKILL.md', 'skills/archify/SKILL.md'] }));
+    const r = runInstall(['cli', '--scope=global', '--workload=core', `--target=${tmp}`]);
+    assert.strictEqual(r.status, 0, r.stderr);
+    const backup = fs.readdirSync(tmp).find((d) => d.startsWith('.harness-retired-'));
+    assert.ok(backup, r.stdout);
+    for (const f of ['SKILL.md', 'my-notes.md']) assert.ok(fs.existsSync(path.join(tmp, backup, 'skills', 'api-design', f)), `${f} 가 백업에 있다`);
+    assert.ok(fs.existsSync(path.join(tmp, 'skills', 'archify', 'SKILL.md')), '외부 설치본은 남는다');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('e2e: CLI 글로벌 설치는 chat.defaultModel 을 오케스트레이터 모델로 한 번 설정하고, --target 설치는 kiro-cli 를 부르지 않는다', () => {
+  const home = mkTmp();
+  try {
+    const bin = path.join(home, 'bin');
+    const log = path.join(home, 'calls.log');
+    fs.mkdirSync(bin);
+    fs.writeFileSync(path.join(bin, 'kiro-cli'), `#!/bin/sh\necho "$*" >> "${log}"\n`, { mode: 0o755 });
+    const env = { ...process.env, HOME: home, PATH: `${bin}${path.delimiter}${process.env.PATH}` };
+    const run = (args) => spawnSync('node', [path.join(ROOT, 'install.js'), ...args], { cwd: ROOT, encoding: 'utf8', timeout: 60000, env });
+    const calls = () => (fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n') : []);
+
+    const r = run(['cli', '--scope=global', '--workload=core', '--provider=mixed']);
+    assert.strictEqual(r.status, 0, r.stderr);
+    assert.ok(fs.existsSync(path.join(home, '.kiro', 'agents', 'kiro-cli.json')), 'HOME 아래에 설치된다');
+    assert.strictEqual(calls().filter((c) => c === 'settings chat.defaultModel claude-opus-5.5').length, 1, calls().join('\n'));
+
+    const before = calls().length;
+    const t = run(['cli', '--scope=global', '--workload=core', `--target=${path.join(home, 'preview')}`]);
+    assert.strictEqual(t.status, 0, t.stderr);
+    assert.strictEqual(calls().length, before, '--target 은 사용자 설정을 바꾸지 않는다');
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('e2e: 워크스페이스 설치는 스킬을 패키지 단위로만 글로벌에서 상속한다 — 한 파일만 같아도 빼지 않는다', () => {
+  const home = mkTmp();
+  const ws = mkTmp();
+  try {
+    // 글로벌에 python-testing 의 참고 파일은 같고 SKILL.md 만 다른 옛 설치본이 있다.
+    const g = path.join(home, '.kiro');
+    const rel = ['skills/python-testing/SKILL.md', 'skills/python-testing/fixtures.md'];
+    fs.mkdirSync(path.join(g, 'skills', 'python-testing'), { recursive: true });
+    fs.writeFileSync(path.join(g, rel[0]), '---\nname: python-testing\n---\nold\n');
+    fs.copyFileSync(path.join(ROOT, rel[1]), path.join(g, rel[1]));
+    fs.writeFileSync(path.join(g, '.harness-manifest.json'), JSON.stringify({ managedFiles: rel }));
+    const r = spawnSync('node', [path.join(ROOT, 'install.js'), 'ide', '--workload=python', `--target=${ws}`],
+      { cwd: ROOT, encoding: 'utf8', timeout: 60000, env: { ...process.env, HOME: home } });
+    assert.strictEqual(r.status, 0, r.stderr);
+    for (const f of rel) assert.ok(fs.existsSync(path.join(ws, '.kiro', f)), `${f} 가 워크스페이스에 있다`);
+    // 파일 단위 상속이었다면 빠졌을 파일 — 글로벌과 내용이 같다.
+    assert.strictEqual(fs.readFileSync(path.join(ws, '.kiro', rel[1]), 'utf8'), fs.readFileSync(path.join(g, rel[1]), 'utf8'));
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+    fs.rmSync(ws, { recursive: true, force: true });
+  }
+});
+
+test('IDE 계획은 스킬을 .kiro/skills/ 디렉터리째 설치한다 — 분할 스킬의 참고 파일까지', () => {
+  const sel = selectAssets({ root: ROOT, tier: 'ide', workloads: ['python'], reviewBackend: 'kiro' });
+  const plan = tiers.plan('ide', sel, { root: ROOT });
+  const dest = plan.ops.map((o) => o.destRel);
+  assert.ok(dest.includes('skills/python-testing/SKILL.md'));
+  assert.ok(dest.includes('skills/python-testing/fixtures.md'), 'SKILL.md 가 링크하는 참고 파일도 설치된다');
+  assert.ok(!dest.some((d) => /^steering\/python-testing\.md$/.test(d)), '스킬을 steering 으로 바꾸지 않는다');
+});
+
+test('스킬에 딸린 스크립트는 설치하되 로컬 실행 캐시(__pycache__)는 넣지 않는다', () => {
+  const dir = mkTmp();
+  try {
+    fs.mkdirSync(path.join(dir, 'scripts', '__pycache__'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'scripts', 'gate.py'), 'print(1)\n');
+    fs.writeFileSync(path.join(dir, 'scripts', '__pycache__', 'gate.cpython-313.pyc'), 'x');
+    const files = tiers.walkFiles(dir).map((f) => path.relative(dir, f).split(path.sep).join('/'));
+    assert.deepStrictEqual(files, ['scripts/gate.py']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+  const sel = selectAssets({ root: ROOT, tier: 'cli', scope: 'global', workloads: ['writing'], reviewBackend: 'claude' });
+  assert.ok(tiers.plan('cli', sel, { root: ROOT }).ops.some((o) => o.destRel === 'skills/humanize-korean/scripts/verify_gates.py'));
 });

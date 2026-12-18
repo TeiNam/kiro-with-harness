@@ -16,7 +16,7 @@
  *   - CLI: V3 네이티브 JSON 에이전트(verbatim copy) + 스킬 디렉터리(skill:// progressive) +
  *          게이트 훅 스크립트 + 독립 훅 파일(hooks/*.json, v1 스키마, PascalCase trigger).
  *          글로벌 MCP 불필요(mcp.json 미생성; IDE 전용).
- *   - IDE: MD 에이전트 + 스킬→steering(manual) + 언어 rules(fileMatch) +
+ *   - IDE: MD 에이전트 + 스킬 디렉터리(.kiro/skills — IDE 도 Agent Skills 네이티브) + 언어 rules(fileMatch) +
  *          core steering(always) + hooks(v1 JSON, IDE 1.0 포맷) + mcp.json(general+docker).
  */
 
@@ -43,6 +43,7 @@ function readSource(root, relPath) {
 function walkFiles(dir) {
   const out = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === '__pycache__') continue; // 스킬 스크립트를 로컬에서 돌리면 생기는 캐시 — 설치하지 않는다
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) out.push(...walkFiles(full));
     else if (entry.isFile()) out.push(full);
@@ -192,14 +193,12 @@ function planCli(selection, { root = ROOT } = {}) {
   //    ~/.kiro/settings/mcp.json 은 IDE 전용이다. CLI 티어가 이를 쓰면 IDE 설정을
   //    덮어쓰므로 mcp.json 을 생성하지 않는다.
 
-  // 4) 항상로딩 글로벌 steering: AGENTS.md(협업 규약) + minimal-core(압축 코어 규칙,
-  //    IDE 와 동일한 digest — AWS/Terraform 게이트 포함) + ponytail(lazy senior dev)
-  const agentsMd = readSource(root, 'agents/AGENTS.md');
-  if (agentsMd) ops.push({ type: 'content', destRel: 'steering/AGENTS.md', content: agentsMd, label: 'AGENTS.md' });
+  // 4) 항상로딩 글로벌 steering: minimal-core(압축 코어 규칙, IDE 와 같은 digest — AWS/Terraform 게이트 포함).
+  //    AGENTS.md·ponytail.md 는 넣지 않는다 — 커스텀 에이전트는 기본 리소스 상속으로 ~/.kiro/steering 을 읽는데,
+  //    ponytail 요약은 모든 에이전트 프롬프트에(apply-ponytail.js), 협업 규약은 오케스트레이터 프롬프트에 이미 있어
+  //    세션마다 두 번 실렸다(두 파일 6.4k자). 하네스 프롬프트가 없는 kiro_default·Crew 는 minimal-core 만 받는다.
   const minimalCore = readSource(root, 'rules/common/minimal-core.md');
   if (minimalCore) ops.push({ type: 'content', destRel: 'steering/minimal-core.md', content: stripFrontmatter(minimalCore) + '\n', label: 'minimal-core' });
-  const ponytail = readSource(root, 'rules/common/ponytail.md');
-  if (ponytail) ops.push({ type: 'content', destRel: 'steering/ponytail.md', content: stripFrontmatter(ponytail) + '\n', label: 'ponytail' });
 
   // 5) 오케스트레이터(kiro-cli) 선택 시: 게이트 스크립트 + 독립 훅 파일 + 기본 에이전트 지정
   if (selection.agents.some((a) => a.name === 'kiro-cli')) {
@@ -252,12 +251,16 @@ function planIde(selection, { root = ROOT } = {}) {
     }
   }
 
-  // 4) 스킬 → steering(manual). 선택된 스킬의 SKILL.md 본문만.
+  // 4) 스킬 → 워크스페이스 .kiro/skills/ (IDE 도 Agent Skills 를 네이티브로 읽는다 — progressive 로드,
+  //    `/스킬명` 슬래시 호출). SKILL.md 만 steering 으로 옮기던 예전 방식은 분할 스킬의 참고 파일
+  //    (예: python-testing/fixtures.md)을 빠뜨려 링크가 깨졌다. CLI 와 같은 디렉터리 복사로 통일한다.
   for (const s of selection.skills) {
-    const c = readSource(root, path.posix.join(s.sourceRel, 'SKILL.md'));
-    if (!c) continue;
-    const fm = `---\ninclusion: manual\n---\n`;
-    ops.push({ type: 'content', destRel: `steering/${s.name}.md`, content: fm + stripFrontmatter(c) + '\n', label: `skill ${s.name}` });
+    const srcDir = path.join(root, s.sourceRel);
+    if (!fs.existsSync(srcDir)) continue;
+    for (const f of walkFiles(srcDir)) {
+      const rel = path.relative(srcDir, f);
+      ops.push({ type: 'copy', src: f, destRel: `skills/${s.name}/${rel.split(path.sep).join('/')}`, label: `skill ${s.name}` });
+    }
   }
 
   // 5) 최적화 훅 세트 (IDE 1.0 v1 JSON: .kiro/hooks/*.json)

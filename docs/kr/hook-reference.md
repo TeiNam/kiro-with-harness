@@ -53,7 +53,7 @@ Kiro IDE 훅은 `.kiro/hooks/*.json`에 정의되는 **v1 JSON** 이벤트 기�
 
 `PreToolUse`/`PostToolUse`에서 매처로 쓸 수 있는 내장 도구 카테고리: `read`, `write`, `shell`, `web`, `spec`, `*`. 소스 접두사 `@mcp`, `@builtin`은 정규식으로 매칭됩니다.
 
-> **수동 훅 제거됨**: 레거시 `Manual` / `userTriggered` 트리거는 더 이상 존재하지 않습니다. 수동 호출은 이제 **수동 steering 파일**(`.kiro/steering/<name>.md`, `inclusion: manual`)로 대체되어 `/<filename>` 슬래시 커맨드로 호출합니다.
+> **수동 훅 제거됨**: 레거시 `Manual` / `userTriggered` 트리거는 더 이상 존재하지 않습니다. 수동 호출은 이제 **스킬**(`/스킬명`) 또는 **수동 steering 파일**(`.kiro/steering/<name>.md`, `inclusion: manual`, `/<filename>`)로 대체됩니다.
 
 ## 설치되는 훅 (IDE 티어)
 

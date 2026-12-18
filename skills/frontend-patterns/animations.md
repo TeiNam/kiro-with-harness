@@ -240,4 +240,5 @@ framer-motion's `x`, `y`, `scale`, `rotate`, `opacity` props all use transform u
 
 ## Related
 
+- emil skills (`animate`, `choreograph`, `animation-performance`; external install — see `plugins/README.md`) — motion decisions and performance
 - [accessibility.md](accessibility.md) — `prefers-reduced-motion`, focus during transitions

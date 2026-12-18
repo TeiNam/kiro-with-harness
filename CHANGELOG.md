@@ -3,6 +3,44 @@
 이 프로젝트의 주요 변경 사항을 **날짜별(YYYY-MM-DD)** 로 기록합니다.
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르되, 버전 대신 날짜 섹션으로 정리합니다.
 
+## 2026-12-18 — v5.0.0
+
+Kiro CLI 3.12.0 과 2026-12 모델 라인업(Fable 5.2·GPT-6.2 Astra·GPT-6 Luna·Amazon Ergo)에 맞춘 정리. 정책 변경은 V3 headless 실측(`scripts/eval-models.js`, 약 200회)에 근거한다.
+
+### Changed
+
+- **effort 기본값을 `max` 에서 `high` 로 (BREAKING — 설치 시 출력되는 `chat.modelDefaults` 가 바뀐다).** deep-reasoning·balanced `high`, cost-optimized `medium`. 실측에서 `max` 는 `high` 와 같은 결과에 크레딧 5~17배·시간 7~22배를 썼다 — 코드 리뷰 Sonnet 5.5 `high` 0.67 크레딧/19초 vs `max` 8.65/370초(심은 결함 5/5 동일), Opus 5.5 `high` 1.31/34초 vs `max` 7.39/244초, 추론형 리뷰 Sonnet 5.5 `high` 0.81/25초 vs `max` 13.75/545초(6/6 동일), 테스트 수리 Sonnet 5.5 `medium` 0.61/14초 vs `max` 16.6/741초(숨은 테스트 9/9 동일). 5.5 공식 지침도 xhigh·max 는 측정된 이득이 있을 때만 쓰라고 한다. 더 깊은 추론은 세션에서 `/effort xhigh` → `max` 로 올린다.
+- **에스컬레이션을 "안 → 위 → 옆" 3단으로.** Opus 5.5 는 *핀하는* 천장이다. effort 다음은 관리자가 승인한 Enterprise 프로필에서만 Fable 5.2 세션(6x, 핀 금지), 그다음은 다른 패밀리 — Kiro 안의 다른 패밀리 세션(Claude ↔ GPT, 하네스 맥락 유지) 또는 `peer-reviewer`(Codex·Claude Code). 오케스트레이터 프롬프트·`AGENTS.md`·설치 안내·문서에 반영.
+- **오케스트레이터 프롬프트를 V3 실측에 맞게 다시 썼다.** 커스텀 오케스트레이터에는 내장 서브에이전트(`general-task-execution`·`introspect`·`validation`)가 노출되지 않는다 — `kiro_default` 에만 보인다. 그런데 프롬프트는 "내장 context-gathering·general-purpose 서브에이전트를 먼저 쓰라"고 했고, 파이프라인 4종이 그 단계로 시작했다. 탐색은 세션(1M 컨텍스트)에서 하고, 범위가 정해진 리서치·설계 질문만 위임하도록 바꿨다. 서브에이전트는 세션 모델과 무관하게 자기 핀 모델로 돈다는 사실도 적었다.
+- **IDE 티어가 스킬을 `.kiro/skills/<name>/` 에 디렉터리째 설치한다 (BREAKING).** 예전에는 `SKILL.md` 만 `steering/<name>.md`(manual)로 바꿔 넣어, v4.0.0 에서 500줄 이하로 분할한 스킬 21종의 참고 파일(예: `python-testing/fixtures.md`) 링크가 깨졌다. Kiro IDE 도 Agent Skills 를 네이티브로 읽으므로(progressive, `/스킬명`) CLI 와 같은 방식으로 통일했다.
+- **CLI 글로벌 설치가 `chat.defaultModel` 을 오케스트레이터 모델(`claude-opus-5.5`)로 맞춘다.** 핀이 없는 에이전트(`kiro_default`·Crew·내장 서브에이전트)는 이 값을 쓰는데, 설정이 없으면 서비스 기본값인 이전 세대 `claude-opus-4.8` 이 잡힌다. `--provider=openai` 는 `gpt-5.6-sol`.
+- **Claude Code 하네스 동기화(2026-11-03 이후분).** 공통 스킬 3-way 병합 — `claude-api`·`aws-bedrock`·`cost-aware-llm-pipeline`(Fable 5.2 ID·가격·breaking change), `readme-rule`(상단 구성), `rust-patterns`(AI 생성 Rust 설계 점검), `obsidian-plugin-develop`(2026-11 공식 문서·리뷰 린터 기준 + `review-rules.md`), `drawio-diagram`(트리거를 .drawio 로 좁힘), `mle-workflow`, `frontend-patterns`, `prisma-patterns`, `redis-patterns`, `python-data-analysis`, `python-patterns`, `vite-patterns`, `dashboard-builder`. 에이전트 — `rust-reviewer` 에 "컴파일러가 통과시키는 설계" 절과 `cargo tree --duplicates`, `e2e-runner` 에 페이지 확인 경로(ego-browser → Orca 임베디드 브라우저 → Playwright), `security-reviewer` 가 `security-audit` 를 참조. 규칙 — 의존성은 항상 최신 stable(조회해서, pre-release 제외), Python 은 어떤 프로젝트든 uv(`minimal-core` 상시 규칙 + `rules/python`).
+- **플러그인 카탈로그.** superpowers 의 `test-driven-development`·`verification-before-completion` 을 상위 판 SSOT 로 받는다(하네스 사본 제거). 새 `external-cli` 항목 — easy-rdbms(Agent Plugins `plugin.json` 이라 `kiro-cli powers install` 로 Power 설치), security-audit·archify·aws-architecture-diagram·emil(`npx skills add … -a kiro-cli -g`, 1.11 은 `~/.kiro/skills/` 로 복사 — 실측). `native` 항목 — swift-lsp, humanize-korean(상위 루트 `plugin.json` 은 Copilot 용).
+- `model-policy.js` 주석·`AGENTS.md`·문서의 낡은 서술 정정: Haiku 5.5 는 2026-11-04 GA, "Kiro 는 GPT-6.x 를 서빙하지 않는다" → Enterprise 제한 공개, Fable 5.1 → 5.2.
+- 테스트 범위를 `node --test test/*.test.js` 로 한정 — `evals/` 픽스처의 의도적 실패 테스트가 섞이지 않게. 디렉터리 인자(`test/`)는 Node 24 에서 모듈로 해석돼 실패하므로 파일 글롭을 쓴다(npm 이 셸로 펼친다 — Node 24·26 에서 확인).
+- **CLI 티어가 `AGENTS.md`·`ponytail.md` 를 steering 으로 설치하지 않는다.** 커스텀 에이전트는 `~/.kiro/steering` 을 기본 리소스로 상속하는데, ponytail 요약은 모든 에이전트 프롬프트에, 협업 규약은 오케스트레이터 프롬프트에 이미 있어 세션마다 두 번 실렸다(두 파일 6.4k자 — 서브에이전트도 매번). CLI 글로벌 steering 은 `minimal-core.md` 하나다. 재설치 시 기존 두 파일은 매니페스트 정리로 지워진다. 하네스 프롬프트가 없는 `kiro_default`·Crew 세션은 이제 minimal-core 만 받는다. `agents/AGENTS.md` 는 저장소 문서로 남는다.
+- **humanize-korean 을 상위 im-not-ai v2.5.4 정합으로.** 이식판이 v2.3.2 이후의 어휘 레이어(v2.4)·어휘 사전 1.5(197항목)·서법 우선 순서(v2.5.2)·짧은 글 변경률 예외(v2.5.3)를 따라가지 못했다. `references/` 를 v2.5.4 와 바이트 동일하게 다시 복사하고(86패턴, `lexicon.json`·`roles/`·`taxonomy-candidates.md` 추가), 런타임 스크립트 10종(`scripts/` — 정량 shim·서법·쉼표·어휘 복원·변경률 게이트·청크 재조립, 표준 라이브러리만)과 `LICENSE`(MIT) 를 함께 넣었다. SKILL.md 는 원저자의 Codex 판처럼 메인 세션이 역할 파일을 순서대로 수행하는 light·standard·heavy 경로로 다시 썼고, 스크립트는 `uv run --no-project` 로 부른다(uv 가 없으면 규칙만으로 진행하고 그렇다고 알린다). 상위 main 의 v2.5.4 이후 수정(#237 연결어미 쉼표)은 릴리스 전이라 넣지 않았다.
+
+### Added
+
+- **`scripts/eval-models.js` + `evals/models/`** — Kiro CLI 에서 모델을 하네스 역할별 과제로 실측한다(유료, `npm test` 밖). 스위트: effort 수용·적용, 플랫폼 관찰, 코드 리뷰(쉬운 판·추론형 판), 테스트 수리(숨은 테스트), 번역 구조 보존, 오케스트레이터 사실 질의. 적용된 모델·effort 는 `session.json`, 크레딧은 stream-json 에서 읽고, effort 가 적용되지 않았거나 확인할 수 없는 실행(실측 약 17%)과 rate limit 실패는 평균에서 뺀다. 엔진은 `--agent-engine v3` 로 고정한다(설정이 없으면 `--no-interactive` 는 V2). 채점은 파일 내용 해시로 무수정을 보고(미추적 파일 수정 포함, `__pycache__` 제외), 테스트 수리에서 `test/`·`package.json` 을 건드린 실행은 0점이다. 문서: `docs/*/eval-harness.md`.
+- **`fable-mode` 스킬(core)** — Claude 하네스 판의 Kiro 이식. Fable 5.2 를 에이전트에 핀하지 않고 세션·`--model` 로만 쓰는 방법, 단독·오케스트레이션·최종 판정 1콜, 공식 Fable 5.2 운영 규칙, Kiro 실측(쓸 수 없는 핀은 `runError`, `--model` 이 에이전트 핀을 이김, 서브에이전트는 자기 핀).
+- **`SESSION_ONLY_MODELS`**(`model-policy.js`) — Fable 5.2/5.1, GPT-6.2 Astra, GPT-6 Luna, Amazon Ergo. 정책 식별자와 모든 에이전트 소스(CLI·IDE)가 이 모델을 핀하지 않는지 테스트가 확인한다.
+- **은퇴 스킬 정리(`retireSkills`)** — 설치기가 이번에 걷어 낸 스킬을 설치 루트에서도 `.harness-retired-<시각>/skills/` 로 옮긴다(지우지 않는다). 파일 맨 앞 frontmatter 에 `workloads:` 가 있고 origin 이 `harness`·`community` 이며 심볼릭 링크가 아닌 것만 — 사용자 스킬(`origin: custom`)·브리지(`origin: plugin:`)·외부 설치본은 둔다. 은퇴 이름의 경로는 매니페스트에 남아 있어도 `cleanManaged` 가 지우지 않는다(외부 CLI 로 다시 깐 archify 같은 경우). 다른 볼륨 등으로 옮기지 못하면 경고하고 설치를 계속한다. 매니페스트 이전 설치본의 고아 스킬이 카탈로그에 계속 뜨던 문제(실측: `~/.kiro/skills` 102개 중 73개가 매니페스트 밖).
+- `--target` 설치는 `kiro-cli` 설정을 바꾸는 postInstall 명령(`agent set-default`·`settings chat.defaultModel`)을 실행하지 않고 보여만 준다 — 테스트·미리보기가 사용자 전역 설정을 건드리지 않게.
+
+### Fixed
+
+- **워크스페이스 설치의 글로벌 상속을 스킬 패키지 단위로.** 상속 판정이 파일 단위라, 글로벌 설치본과 `SKILL.md` 만 다르면 내용이 같은 참고 파일(예: `python-testing/fixtures.md`)이 "상속"으로 빠져 워크스페이스 스킬의 상대 링크가 깨졌다. CLI 워크스페이스 스코프는 이전부터, IDE 는 이번 디렉터리 설치부터 해당했다. 이제 패키지의 파일이 모두 같을 때만 상속한다.
+
+### Removed
+
+- **스킬 72종 (BREAKING).** Claude 하네스 #91 과 같은 기준으로: 옛 모델 한계가 전제(markdown-writing·iterative-retrieval·strategic-compact·context-budget), 상시 규칙·Kiro 기능과 중복(coding-standards·git-workflow·cost-tracking·search-first·blueprint·tdd-workflow·verification-loop), 5.5 모델이 아는 일반론(ai-first-engineering·api-design·backend-patterns·hexagonal-architecture·bun-runtime·nextjs-turbopack·nuxt4-patterns·regex-vs-llm-structured-text·content-hash-cache-pattern·terminal-ops·agent-eval·agent-harness-construction·agentic-engineering·eval-harness, 그리고 하네스 관례를 담지 않은 언어·프레임워크 스킬 33종 — django·laravel·springboot·kotlin·golang·cpp·perl·swift·android·compose·flutter·jpa·java), 흡수(security-review → 외부 security-audit, archify → 외부 skills CLI), 개발 하네스와 무관한 비즈니스 스킬(물류·제조·에너지·통관 8종, investor-materials·investor-outreach·market-research), Claude Code 커맨드·옛 모델을 전제한 prompt-optimizer. 135 → 64(fable-mode 포함). 언어 워크로드는 rules·리뷰어·build-resolver 로 계속 동작한다.
+- **`domain` 워크로드와 카테고리** — 자산이 남지 않았다.
+- **설치 경로에서 쓰이지 않던 매니페스트·베이스라인 검증 계열** — `manifests/`(install-modules·install-profiles·hooks), `scripts/validate-baseline.js`, `scripts/lib/baseline-check.js`, 관련 테스트 10개. 설치기는 이 파일을 읽지 않았고, 검증기는 설치기가 v2 에서 제거한 훅을 PASS 처리하고 있었다. AGENTS.md 모순 검사(정규식 2개)만 `test/prompt-steering-content.test.js` 로 옮겼다.
+- **`steering/` 디렉터리** — 2026-05 이후 어떤 설치 경로도 참조하지 않았다.
+- `test/capability-doc-alignment.test.js` — 문서에 낡은 문구(Opus 4.8 행, 2026-07-11, 존재하지 않는 서브에이전트명)를 강제했다. en/kr 대칭은 `capability-doc-parity` 가 지킨다.
+
 ## 2026-11-03 — v4.1.0
 
 ### Changed

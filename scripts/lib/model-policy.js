@@ -18,26 +18,24 @@
  *                      리팩터링, e2e, 문서 작성. 속도·비용·코딩 능력의 균형.
  *   - cost-optimized : 단순·대량·저판단 작업 — 번역, 분류, 기본 콘텐츠.
  *
- * ── 천장 위로 올라가는 두 축 (티어가 아니다) ─────────────────────────────
- *   deep-reasoning(claude-opus-5.5) 위의 상위 티어를 찾지 않는다. 더 깊은 추론이
- *   필요하면 두 방향으로만 간다:
- *     1) 위가 아니라 **안**  — 같은 티어에서 effort 를 올린다
- *        (`high` → `xhigh` → `max`). Kiro 는 `kiro-cli chat --effort <level>` 과
- *        `chat.modelDefaults` 의 `output_config.effort` 로 이를 지원한다.
- *        티어 점프보다 싸고, 같은 모델의 추론 예산만 늘린다. → EFFORT_LADDER
- *     2) 위가 아니라 **옆**  — 다른 모델 패밀리(Codex/OpenAI, Claude Code)의
- *        독립 의견. 같은 패밀리를 다시 프롬프트하는 것으로는 상관된 blind spot
- *        을 끊을 수 없다. Kiro 에서는 `peer-reviewer` 에이전트와
- *        `.kiro/hooks/cross-review.sh` 가 이 축을 담당한다. → CROSS_FAMILY
+ * ── 핀된 천장 위로 올라가는 세 축 (모두 세션 단위 — 에이전트에 핀하지 않는다) ──────
+ *   에이전트에 핀하는 티어의 천장은 deep-reasoning(claude-opus-5.5)이다. 더 깊은 추론이
+ *   필요하면 이 순서로 간다:
+ *     1) **안**  — 같은 모델의 effort 를 올린다(기본 `high` → `xhigh` → `max`, 세션은
+ *        `/effort`·`--effort`). 티어 점프보다 싸다. → EFFORT_LADDER
+ *     2) **위**  — model governance 로 승인된 Enterprise 프로필에서만 Claude Fable 5.2(6x)
+ *        세션을 연다(`fable-mode` 스킬). 프로필마다 목록이 달라 핀하지 않는다. → SESSION_ONLY_MODELS
+ *     3) **옆**  — 다른 모델 패밀리의 독립 의견. Kiro 안의 GPT 세션(하네스 맥락 유지)이나
+ *        `peer-reviewer`·`.kiro/hooks/cross-review.sh`(Codex·Claude Code, cold 시작). → CROSS_FAMILY
  *
  * ── 티어를 다른 식별자로 바꾸려면 ────────────────────────────────────────
  *   `kiro-cli chat --list-models` 로 정확한 식별자를 확인한 뒤 아래 TIERS 를 수정하고
  *   `node scripts/apply-model-policy.js` 를 다시 실행하면 모든 에이전트 파일에
  *   라인 보존(line-preserving) 방식으로 반영된다.
  *
- * 주의(모델 식별자): CLI V3 는 미가용 model 값을 기본 모델로 폴백하지 않는다 —
- * 그 에이전트의 첫 요청이 실패하고, Kiro 는 핀 적용 전 모델로 되돌린다.
- * 그래서 목록에 없는 ID(예: Enterprise 전용 Fable, Kiro 미서빙 GPT-6.x)는 핀하지 않는다.
+ * 주의(모델 식별자): CLI V3 는 쓸 수 없는 model 값으로 핀된 에이전트의 요청을 폴백 없이 실패시킨다
+ * (2026-12-18 실측: runError "Agent … is configured to use model …, which is not available").
+ * 그래서 프로필에 따라 목록에 없을 수 있는 모델(SESSION_ONLY_MODELS)은 핀하지 않는다.
  */
 
 /** 기본 프로바이더 — 하네스는 Claude 를 기준으로 튜닝되어 있다. */
@@ -176,7 +174,7 @@ const TIERS = {
       '(high -> xhigh -> max), then sideways to a different model family (Codex). ' +
       'See EFFORT_LADDER and CROSS_FAMILY.',
     providers: {
-      // Opus 5.5: GA·Active, 1M, 2.0x — Anthropic 기준 대부분 작업에서 Fable 5.1 급.
+      // Opus 5.5: GA·Active, 1M, 2.0x. 모든 유료 플랜에서 쓸 수 있는 가장 강한 Claude.
       anthropic: 'claude-opus-5.5',
       openai: 'gpt-5.6-sol',
       // mixed 는 Claude 티어가 기본이고, 리뷰·판정 역할만 ROLE_MODEL_OVERRIDES 로 openai 열을 받는다.
@@ -197,7 +195,7 @@ const TIERS = {
     description:
       'Simple, high-throughput, low-judgment work: translation, classification, basic content generation.',
     providers: {
-      // Haiku 5.5: Kiro 에서 Experimental, 1M. 100K 토큰 이하 0.06x / 초과 0.3x (MODEL_NOTES).
+      // Haiku 5.5: 2026-11-04 GA, 1M. 100K 토큰 이하 0.06x / 초과 0.3x (MODEL_NOTES).
       anthropic: 'claude-haiku-5.5',
       // cost-optimized 는 최저가 경량 티어인 Luna 를 쓴다.
       openai: 'gpt-5.6-luna',
@@ -218,23 +216,42 @@ const TIER_IDS = Object.keys(TIERS);
  */
 const EFFORT_LADDER = ['low', 'medium', 'high', 'xhigh', 'max'];
 
-/** 티어 매핑이 없을 때의 effort 폴백(최상단). */
-const DEFAULT_EFFORT = 'max';
+/** 티어 매핑이 없을 때의 effort 폴백. */
+const DEFAULT_EFFORT = 'high';
 
 /**
  * 티어별 effort. Kiro 는 effort 를 에이전트가 아니라 **모델 단위**(`chat.modelDefaults`)로
  * 적용하므로, 같은 모델을 쓰는 역할은 같은 effort 를 받는다 — 그래서 단일 출처는 역할이
  * 아니라 티어다.
- *   - deep-reasoning·balanced: max — 추론 예산을 아끼지 않는 것이 하네스의 기본 자세다.
+ *   - deep-reasoning·balanced: high. 2026-12-18 V3 headless 실측(scripts/eval-models.js)에서
+ *     max 는 high 와 같은 결과에 크레딧 5~17배·시간 7~22배를 썼다 — 리뷰: Sonnet 5.5 high
+ *     0.67 크레딧/19초 vs max 8.65/370초(5/5 동일), Opus 5.5 high 1.31/34초 vs max 7.39/244초.
+ *     추론형 리뷰: Sonnet high 0.81/25초 vs max 13.75/545초(6/6 동일). 수리: Sonnet medium
+ *     0.61/14초 vs max 16.62/741초(숨은 테스트 9/9 동일). 공식 5.5 지침도 xhigh·max 는 측정된
+ *     이득이 있는 작업에만 쓰라고 한다. 더 깊은 추론은 세션에서 올린다(EFFORT_LADDER).
  *   - cost-optimized: medium — Haiku 5.5 의 기본값. 5.5 공식 지침상 low 는 긴 에이전트
  *     프롬프트에서 검색·검사를 건너뛰고 일찍 멈추므로 어떤 티어에도 쓰지 않는다.
  * @type {Record<string,string>}
  */
 const TIER_EFFORT = {
-  'deep-reasoning': 'max',
-  balanced: 'max',
+  'deep-reasoning': 'high',
+  balanced: 'high',
   'cost-optimized': 'medium',
 };
+
+/**
+ * 세션에서만 쓰는 모델 — 에이전트에 핀하지 않는다. 같은 사용자라도 프로필(개인·Enterprise·리전)마다
+ * 모델 목록이 다르고, 핀된 모델이 목록에 없으면 V3 는 그 에이전트의 요청을 실패시킨다.
+ * 값은 쓰는 자리. 근거: kiro.dev/docs/models (2026-12-14), V3 headless 실측(2026-12-18).
+ * @type {Record<string, string>}
+ */
+const SESSION_ONLY_MODELS = deepFreeze({
+  'claude-fable-5.2': 'Enterprise + model governance 승인 프로필 전용(US, 6x). Opus 5.5 가 effort 를 올려도 못 푼 문제, 오케스트레이션, 최종 판정 1콜 — fable-mode 스킬',
+  'claude-fable-5.1': 'Fable 5.2 로 대체됐다. 새로 쓰지 않는다',
+  'gpt-6.2-astra': 'Enterprise 제한 공개(7.2x, 272K 초과 14.4x). 하네스 맥락을 유지한 cross-family 세션',
+  'gpt-6-luna': 'Enterprise 제한 공개(0.2x). 배정하지 않는다 — 번역·리뷰·수리 실측에서 품질은 Haiku 5.5 와 같고 크레딧은 2~3배, 시간은 1.3~2.3배였다',
+  'amazon-ergo': 'Experimental(1.2x, effort 설정 없음). 배정하지 않는다 — 실측에서 품질은 같았지만 크레딧이 Sonnet 5.5 보다 많았다(리뷰 1.98 vs high 0.67, 수리 1.28 vs medium 0.61)',
+});
 
 /**
  * cross-family(옆으로) 에스컬레이션 축 — **티어가 아니다**. 천장 위를 찾는 대신
@@ -335,8 +352,7 @@ const REVIEW_ROLES = [
 /**
  * 프로바이더별 역할 단위 모델 오버라이드 — 티어 매핑보다 우선한다.
  * mixed: 리뷰·판정 역할만 같은 티어의 GPT-5.6, 나머지는 TIERS 의 mixed 열(Claude).
- * Fable 5.1 은 핀하지 않는다 — Enterprise 전용이고, V3 는 미가용 모델을 폴백하지 않고
- * 요청을 실패시키므로 일반 계정에서 그 에이전트가 멈춘다.
+ * Fable·GPT-6.x 는 핀하지 않는다(SESSION_ONLY_MODELS).
  * @type {Record<string, Record<string, string>>}
  */
 const ROLE_MODEL_OVERRIDES = {
@@ -461,6 +477,7 @@ module.exports = {
   EFFORT_LADDER,
   DEFAULT_EFFORT,
   TIER_EFFORT,
+  SESSION_ONLY_MODELS,
   CROSS_FAMILY,
   classifyRole,
   providersFor,

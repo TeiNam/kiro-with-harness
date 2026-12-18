@@ -150,8 +150,6 @@ Remaining errors: 1
 
 Final: `Build Status: SUCCESS/FAILED | Errors Fixed: N | Files Modified: list`
 
-For detailed Java and Spring Boot patterns, see `skill: springboot-patterns`.
-
 ## Ponytail (lazy senior dev)
 
 Lazy means efficient, not careless. The best code is the code never written.

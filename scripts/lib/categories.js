@@ -52,16 +52,16 @@ const CATEGORIES = [
     subOptions: [
       // typescript 는 프론트엔드 스택(React/Vite/TS)에 동승
       { id: 'frontend', label: '프론트엔드 (React / Next / Vite / TypeScript)', workloads: ['frontend', 'typescript'] },
-      { id: 'python', label: '백엔드 · Python (Django / FastAPI)', workloads: ['python'] },
+      { id: 'python', label: '백엔드 · Python (FastAPI)', workloads: ['python'] },
       { id: 'rust', label: '백엔드 · Rust', workloads: ['rust'] },
       // 바닐라 JS 는 Node.js 런타임에 동승
-      { id: 'nodejs', label: '백엔드 · Node.js (bun · prisma)', workloads: ['node', 'javascript'] },
+      { id: 'nodejs', label: '백엔드 · Node.js (prisma)', workloads: ['node', 'javascript'] },
       { id: 'go', label: '백엔드 · Go', workloads: ['go'] },
-      { id: 'java', label: '백엔드 · Java (Spring / JPA)', workloads: ['java'] },
-      { id: 'kotlin', label: '백엔드 · Kotlin (Ktor / Exposed)', workloads: ['kotlin'] },
+      { id: 'java', label: '백엔드 · Java', workloads: ['java'] },
+      { id: 'kotlin', label: '백엔드 · Kotlin', workloads: ['kotlin'] },
       { id: 'cpp', label: '시스템 · C/C++', workloads: ['cpp'] },
       { id: 'csharp', label: '백엔드 · C#', workloads: ['csharp'] },
-      { id: 'php', label: '백엔드 · PHP (Laravel)', workloads: ['php'] },
+      { id: 'php', label: '백엔드 · PHP', workloads: ['php'] },
       { id: 'perl', label: '스크립트 · Perl', workloads: ['perl'] },
       {
         id: 'apple',
@@ -73,9 +73,8 @@ const CATEGORIES = [
         // swift 자산은 [mobile, swift] 겸용 태그라 swift 만으로 전부 잡힌다.
         workloads: ['swift'],
       },
-      { id: 'mobile', label: '모바일 · Android (Compose / Multiplatform)', workloads: ['mobile'] },
-      { id: 'architecture', label: '설계 · 아키텍처 (API design / ADR / blueprint)', workloads: ['architecture'] },
-      { id: 'domain', label: '비즈니스 도메인 (물류·제조·에너지·통관)', workloads: ['domain'] },
+      { id: 'mobile', label: '모바일 · Android / Flutter', workloads: ['mobile'] },
+      { id: 'architecture', label: '설계 · 아키텍처 (ADR / 다이어그램 / 온보딩)', workloads: ['architecture'] },
       { id: 'obsidian', label: '플러그인 · Obsidian', workloads: ['obsidian', 'frontend'] },
       // 예약 leaf — 전용 자산 없음. 가장 가까운 스위트로 매핑.
       { id: 'chrome', label: '플러그인 · Chrome 확장 (예약 — frontend 스위트)', workloads: ['frontend'] },
@@ -86,7 +85,7 @@ const CATEGORIES = [
     id: 'cloud',
     label: '클라우드 · 인프라 운영 (AWS)',
     subQuestion: '어떤 운영 영역? (여러 개 선택 가능)',
-    // finops 는 전용 키(cost-tracking 스킬 + FinOps MCP)로 분리.
+    // finops 는 전용 키(aws-finops 스킬 + FinOps MCP)로 분리.
     // 수렴: integration 은 전용 자산이 아직 없어 cloud 스위트로 수렴한다.
     subOptions: [
       { id: 'infra', label: '인프라 · 컨테이너 (IaC·EKS·ECS·Lambda·관측성)', workloads: ['cloud'] },
@@ -101,7 +100,7 @@ const CATEGORIES = [
     subOptions: [
       { id: 'llm', label: 'AI · LLM 사용 (Bedrock·Claude API·pytorch)', workloads: ['ai'] },
       // Kiro 고유: 에이전트/하네스 구축 스위트
-      { id: 'agent', label: 'AI 에이전트/하네스 구축 (eval·mcp·prompt)', workloads: ['ai-agent'] },
+      { id: 'agent', label: 'AI 에이전트/하네스 구축 (loop·mcp)', workloads: ['ai-agent'] },
     ],
   },
   {
@@ -122,7 +121,7 @@ const CATEGORIES = [
     id: 'research',
     label: '리서치 · 자료조사 · 리포트',
     subQuestion: '웹 검색 / 리포트 중 무엇? (여러 개 선택 가능)',
-    // websearch → research 키(deep-research/market-research 스킬 + exa/brave MCP),
+    // websearch → research 키(deep-research 스킬 + exa/brave MCP),
     // report → report 키(tech-writer 스킬 + tech-doc/doc-quality 에이전트 번들).
     subOptions: [
       { id: 'websearch', label: '웹 검색 · 자료조사 (exa·brave·deep-research)', workloads: ['research'] },

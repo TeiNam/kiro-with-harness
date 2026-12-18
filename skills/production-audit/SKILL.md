@@ -19,7 +19,7 @@ Use this skill when the user asks whether an application is ready to ship, what 
 
 ## When Not to Use
 
-- During active implementation when the right lens is line-level secure coding; use security-review first.
+- During active implementation when the right lens is line-level secure coding; use the `security-reviewer` agent first.
 - For pure libraries, templates, docs-only repos, or scaffolds unless the user wants packaging/release readiness rather than application readiness.
 - For a formal compliance audit. This skill is engineering triage, not legal, financial, medical, or regulatory certification.
 - When the only available evidence is a product idea with no repo, deployment, CI, or runtime surface.
@@ -174,8 +174,8 @@ Next action: Want me to patch webhook idempotency first?
 
 ## Related Skills
 
-- security-review — line-level secure coding patterns
+- `security-reviewer` agent (+ `security-audit` skill when installed) — line-level secure coding review
 - deployment-patterns — infrastructure and rollout strategies
 - e2e-testing — critical path coverage
-- verification-loop — automated testing and validation
-- tdd-workflow — test-driven development for reliability
+- `verification-before-completion` (superpowers bridge) — evidence before claiming done
+- `test-driven-development` (superpowers bridge) — test-driven development for reliability

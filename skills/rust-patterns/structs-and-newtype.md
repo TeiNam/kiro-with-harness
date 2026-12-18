@@ -91,6 +91,8 @@ impl Email {
 
 This is "parse, don't validate" — at every call site, an `Email` value is *known* valid because the only way to make one is `parse`.
 
+Implement `TryFrom<&str>` (or `FromStr`) alongside when the type should plug into `.try_into()`, `str::parse`, or serde's `#[serde(try_from = "String")]` — deserialized values then go through the same check.
+
 ## Builder Pattern
 
 For structs with many optional fields:

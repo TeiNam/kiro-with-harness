@@ -2,9 +2,9 @@
 
 > Claude Code와 Kiro의 **CLI·IDE 두 형태**를 각각 공식 문서 기준으로 비교하고,
 > Claude Code 기반 하네스를 Kiro에 적용할 때 무엇이 달라지는지 정리한 문서.
-> 최초 작성 2026-03-22 · **전면 개정 2026-07-11** (Kiro CLI 추가, 공식 문서 재검증)
+> 최초 작성 2026-03-22 · **전면 개정 2026-07-11** (Kiro CLI 추가, 공식 문서 재검증) · **부분 개정 2026-12-18** (Kiro CLI 3.12 — 서브에이전트·스킬·모델 실측)
 >
-> **확인 시점**: 2026-07-11. 제품 버전 — Claude Code ~v2.1.x, Kiro IDE 1.0.116, Kiro CLI 2.12.x.
+> **확인 시점**: 2026-07-11(전체), 2026-12-18(서브에이전트·스킬·모델 행). 제품 버전 — Claude Code ~v2.1.x, Kiro IDE 1.0.116, Kiro CLI 3.12.0(V3 엔진).
 > 참조 출처는 문서 맨 끝 [참조 출처](#6-참조-출처) 절에 정리했다.
 
 ---
@@ -48,8 +48,8 @@
 | **훅 핸들러** | `command`·`http`·`mcp_tool`·`prompt`·`agent` | `command`·`agent` | `command`·`agent` |
 | **슬래시 커맨드** | 내장 + 커스텀(`.claude/commands/*.md`, Skills로 통합) | 있음: `/model`,`/plan`,`/agent`,`/compact` 등 다수 | manual 스티어링·서브에이전트를 `/name`으로 노출 |
 | **커스텀 에이전트** | `.claude/agents/*.md` | `.kiro/agents/*.json` (또는 v3 md) | `.kiro/agents/*.md` |
-| **내장 서브에이전트** | Explore, Plan, general-purpose | 내장 에이전트 `kiro_default`/`kiro_help`/`kiro_planner` | context gathering, general purpose (2개) |
-| **스킬** | Agent Skills (`.claude/skills/*/SKILL.md`) | `.kiro/skills/` (슬래시로 노출) | 스티어링으로 대체(자동/조건/수동) |
+| **내장 서브에이전트** | Explore, Plan, general-purpose | `general-task-execution`·`introspect`·`validation` — 내장 `kiro_default` 에서만 보이고 커스텀 에이전트에는 노출되지 않는다(3.12 실측). 내장 에이전트는 `kiro_default`/`kiro_help`/`kiro_planner` | context gathering, general purpose, validation |
+| **스킬** | Agent Skills (`.claude/skills/*/SKILL.md`) | Agent Skills (`~/.kiro/skills/`·`.kiro/skills/`·`~/.agents/skills/`, 슬래시로 노출) | Agent Skills (`~/.kiro/skills/`·`.kiro/skills/`, 슬래시로 노출) |
 | **스펙** | 없음 | 없음 | `.kiro/specs/` (요구사항→설계→태스크) — Kiro IDE 고유 |
 | **MCP 설정** | `.mcp.json` (scope local/project/user) | `.kiro/settings/mcp.json` + 에이전트 임베드 | `.kiro/settings/mcp.json` |
 | **원격(HTTP) MCP** | stdio/SSE/HTTP + OAuth | HTTP + OAuth(clientSecret 지원) | HTTP + OAuth(PKCE public만) |
@@ -134,7 +134,7 @@ CLI 2.x 필드 `allowedTools`, `toolsSettings`, `toolAliases` 는 V3 스키마�
 
 내장 에이전트 `kiro_default`/`kiro_help`/`kiro_planner`(편집 불가). Markdown 기반 v3 자체완결 포맷도 있다. `kiro-cli agent set-default <name>`, `kiro-cli chat --agent <name>`.
 
-**Kiro IDE** — 커스텀 에이전트는 `.kiro/agents/*.md`. 프론트매터 `name`(필수)·`description`·`tools`(태그 `read`/`write`/`shell`/`web`/`subagent`/`context`/`@mcp`/`@builtin`/`*`)·`model`(기본: 채팅 모델 상속)·`includeMcpJson`(기본 false)·`includePowers`(기본 false)·`mcpServers`·`permissions.rules`(allow|deny|ask, 기본 ask). 내장 서브에이전트는 **정확히 두 개** — **context gathering**(프로젝트 탐색), **general purpose**(작업 병렬화). 각자 격리 컨텍스트에서 병렬 실행. **제약**: 서브에이전트는 **Specs에 접근 불가**, **Hooks는 서브에이전트 내에서 발화하지 않음**. 호출은 설명 자동매칭·`/name`·"use the X subagent".
+**Kiro IDE** — 커스텀 에이전트는 `.kiro/agents/*.md`. 프론트매터 `name`(필수)·`description`·`tools`(태그 `read`/`write`/`shell`/`web`/`subagent`/`context`/`@mcp`/`@builtin`/`*`)·`model`(기본: 채팅 모델 상속)·`includeMcpJson`(기본 false)·`includePowers`(기본 false)·`mcpServers`·`permissions.rules`(allow|deny|ask, 기본 ask). 내장 서브에이전트는 **context gathering**(프로젝트 탐색), **general purpose**(작업 병렬화), **validation**(끝난 변경을 요청과 대조 — 단계적 배포 중)이다. 각자 격리 컨텍스트에서 병렬 실행. **제약**: 서브에이전트는 **Specs에 접근 불가**, **Hooks는 서브에이전트 내에서 발화하지 않음**. 호출은 설명 자동매칭·`/name`·"use the X subagent".
 
 ---
 
@@ -151,14 +151,14 @@ CLI 2.x 필드 `allowedTools`, `toolsSettings`, `toolAliases` 는 V3 스키마�
 ### 3.5 스킬
 
 - **Claude Code** — Agent Skills. 스킬 디렉터리마다 `SKILL.md`(프론트매터 `description` + 본문), 부가 파일은 필요 시 로드. 위치 `~/.claude/skills/`(개인)·`.claude/skills/`(프로젝트)·enterprise·플러그인, 우선순위 enterprise > personal > project. 모델이 매 턴 스킬 목록을 보고 자동 호출(model-invoked)하거나 `/스킬명`으로 호출. 개방형 Agent Skills 표준(agentskills.io) 준수.
-- **Kiro CLI** — `.kiro/skills/`의 스킬이 슬래시 커맨드로 노출되고, 에이전트 `resources`의 `skill://`로 참조된다.
-- **Kiro IDE** — 별도 스킬 시스템 대신 스티어링으로 대체한다(`always`/`fileMatch`/`manual`/`auto`).
+- **Kiro CLI** — Agent Skills 표준. `~/.kiro/skills/`·`.kiro/skills/`(3.7.1 부터 `.agents/skills/` 도)의 스킬이 progressive 로 로드되고 슬래시 커맨드로 노출된다. 커스텀 에이전트도 `resources` 없이 스킬 카탈로그를 상속한다(3.12 실측). MCP 서버가 스킬을 제공할 수도 있다(`mcp/<server>::<skill>`, 3.7+).
+- **Kiro IDE** — Agent Skills 를 네이티브로 지원한다(워크스페이스 `.kiro/skills/`, 글로벌 `~/.kiro/skills/`, `/스킬명` 슬래시). 하네스 v5.0.0 부터 IDE 티어도 스킬을 steering 이 아니라 스킬 디렉터리로 설치한다.
 
 | 스킬 유형 | Kiro 변환 |
 |----------|-----------|
-| 워크플로우 품질(tdd, verification 등) | 스티어링 `always` 또는 `manual` |
-| 프레임워크(django, springboot 등) | 스티어링 `fileMatch`(자동 감지) |
-| 도메인(api-design, security 등) | 스티어링 `manual`/`auto` |
+| 워크플로우 품질(test-driven-development, verification-before-completion 등) | 스킬 그대로(superpowers 브리지) — 상시 규칙이 필요하면 짧은 digest 만 steering `always` |
+| 언어·프레임워크 규칙(python, rust 등) | 스티어링 `fileMatch`(언어 rules) + 필요한 스킬 |
+| 도메인 절차(fastapi-backend-best-practices, docker-patterns 등) | 스킬 그대로(`.kiro/skills/`) |
 
 ---
 
@@ -192,17 +192,20 @@ Kiro IDE에만 있는 기능이다(CLI·Claude Code에는 없음). `.kiro/specs/
 
 **Kiro IDE** — 세션 영속화·컨텍스트 압축을 **내부 관리**(별도 스크립트 불필요). 모델은 채팅 드롭다운 + 모델별 reasoning effort, 에이전트별 `model` 프론트매터로 재정의.
 
-**모델 로스터**(Kiro, 2026-11-03 `kiro-cli chat --list-models` 발췌 — Cost는 Auto=1.0x 대비 배수):
+**모델 로스터**(Kiro, 2026-12-18 `kiro-cli chat --list-models`·kiro.dev/docs/models 발췌 — Cost는 Auto=1.0x 대비 배수):
 
 | 모델 | 컨텍스트 | 배수 | 비고 |
 |------|---------|------|------|
 | Claude Opus 5.5 | 1M | 2.0x | Active; 하네스 천장 티어 |
 | Claude Sonnet 5.5 | 1M | 1.3x | Active; 하네스 균형 티어 |
-| Claude Haiku 5.5 | 1M | 0.06x (≤100K 토큰), 초과 시 0.3x | Experimental; 하네스 비용 최적화 티어 |
+| Claude Haiku 5.5 | 1M | 0.06x (≤100K 토큰), 초과 시 0.3x | Active(2026-11-04 GA); 하네스 비용 최적화 티어 |
+| Claude Fable 5.2 | 1M | 6x | Enterprise + model governance 승인, US 전용 — 하네스는 세션 전용(핀 금지) |
+| GPT-6.2 Astra / GPT-6 Luna | 1M | 7.2x / 0.2x (≤272K 토큰, 초과 시 2배) | Enterprise 제한 공개 — 세션 전용 |
+| Amazon Ergo | 1M | 1.2x | Experimental(Pro 이상), effort 설정 없음 — 하네스는 배정하지 않음 |
 | GPT-5.6 Sol / Terra / Luna | 1M | 4.4x / 2.2x / 0.6x (≤272K 토큰) | Active |
 | Auto | — | 1.0x | 모델 라우터 |
 | Claude Opus 5 / Sonnet 5 / Haiku 4.5 | 1M / 1M / 200K | 2.2x / 1.3x / 0.4x | 이전 세대 |
-| Claude Opus 4.8 | 1M | 2.2x | 최대 출력 128K; 구 세대, Active |
+| Claude Opus 4.8 | 1M | 2.2x | 구 세대이지만 **서비스 기본 모델**이다 — 그래서 CLI 글로벌 설치가 `chat.defaultModel` 을 `claude-opus-5.5` 로 맞춘다 |
 
 > 전체 로스터는 훨씬 크다(DeepSeek·MiniMax·GLM·Qwen 등). 최신 목록·가용 리전은 kiro.dev/docs/models 참조.
 
@@ -229,10 +232,10 @@ Kiro IDE에만 있는 기능이다(CLI·Claude Code에는 없음). `.kiro/specs/
 | 자산 | CLI 티어 | IDE 티어 |
 |------|----------|----------|
 | 에이전트 | `~/.kiro/agents/*.json` (V3-native JSON: tag `tools` + `permissions`, verbatim) | `.kiro/agents/*.md` (Markdown) |
-| 스티어링 | `~/.kiro/steering/AGENTS.md`, `ponytail.md` (always) | `.kiro/steering/*.md` (always/fileMatch/manual) |
+| 스티어링 | `~/.kiro/steering/minimal-core.md` (always). 협업 규약·ponytail 은 에이전트 프롬프트에 있다 | `.kiro/steering/*.md` (always/fileMatch) |
 | 훅 | `~/.kiro/hooks/*.sh` gate 스크립트 + `~/.kiro/hooks/*.json` (v1, V3) | `.kiro/hooks/*.json` (v1) |
 | MCP | 에이전트가 자체 `mcpServers` 보유 (글로벌 mcp.json 미생성) | `.kiro/settings/mcp.json` (general + docker; `--mcp-proxy` 시 프록시 URL) |
-| 스킬 | `~/.kiro/skills/` (progressive) | 스티어링 `manual`로 변환 |
+| 스킬 | `~/.kiro/skills/<skill>/` (progressive) | `.kiro/skills/<skill>/` (progressive, 참고 파일 포함) |
 
 > **주의**: Kiro CLI도 `~/.kiro/settings/mcp.json`을 읽지만(공유 규약), 하네스 CLI 티어는 **의도적으로** 글로벌 mcp.json을 만들지 않는다 — 에이전트가 자체 `mcpServers`를 들고 다녀 IDE 설정을 덮어쓰지 않게 하기 위함. 자세한 MCP·프록시 동작은 [mcp-reference.md](./mcp-reference.md).
 
@@ -243,7 +246,7 @@ Kiro IDE에만 있는 기능이다(CLI·Claude Code에는 없음). `.kiro/specs/
 | `.claude/commands/*.md` (커스텀 커맨드) | Kiro CLI는 슬래시가 있으나 포맷이 다름 — 스티어링/스킬로 지식 이전 |
 | Claude Code 훅의 `http`·`mcp_tool` 핸들러 | Kiro 훅은 `command`·`agent`만 지원 |
 | `isolation: worktree` 서브에이전트 | Kiro에 동등 개념 없음 |
-| 플러그인·마켓플레이스 | Kiro는 Powers(IDE)로 부분 대체 |
+| 플러그인·마켓플레이스 | Kiro Powers(Agent Plugins 규격, 루트 `plugin.json`)는 `.claude-plugin/` 형식을 읽지 않는다 — `plugins/README.md` 의 판정(bridge·external-cli·native) |
 | `CLAUDE.md` | `AGENTS.md`(Kiro 지원) 또는 스티어링으로 이전 |
 
 ---
@@ -253,13 +256,12 @@ Kiro IDE에만 있는 기능이다(CLI·Claude Code에는 없음). `.kiro/specs/
 ```
 .kiro/
 ├── steering/
-│   ├── coding-style.md          (always)    ← rules/common/coding-style.md
-│   ├── security.md              (always)    ← rules/common/security.md
-│   ├── testing.md               (always)    ← rules/common/testing.md
+│   ├── minimal-core.md          (always)    ← rules/common/minimal-core.md
 │   ├── ponytail.md              (always)    ← rules/common/ponytail.md
 │   ├── typescript-rules.md      (fileMatch: **/*.ts,**/*.tsx)
-│   ├── python-rules.md          (fileMatch: **/*.py)
-│   └── <skill>.md               (manual)    ← skills/<skill>/SKILL.md
+│   └── python-rules.md          (fileMatch: **/*.py)
+├── skills/
+│   └── <skill>/                 (progressive) ← skills/<skill>/ 디렉터리째
 ├── hooks/                              ← v1 JSON, 티어 설치기가 생성
 │   ├── pre-write-guard.json            (PreToolUse/write → agent)
 │   └── git-pipeline-guard.json         (PreToolUse/shell → agent)
@@ -273,7 +275,7 @@ Kiro IDE에만 있는 기능이다(CLI·Claude Code에는 없음). `.kiro/specs/
 
 ## 6. 참조 출처
 
-모두 공식 문서, **확인일 2026-07-11**.
+모두 공식 문서, **확인일 2026-07-11**(서브에이전트·스킬·모델·Powers 행은 2026-12-18: /docs/custom-agents/subagents/ · /docs/skills/ · /docs/models/ · /docs/models/effort/ · /docs/powers/ · /changelog/cli/3-11/ · /changelog/cli/3-12/).
 
 **Claude Code** (docs.claude.com/en/docs/claude-code):
 memory · settings · commands · skills · sub-agents · hooks · plugins · mcp · output-styles · permission-modes · checkpointing · model-config · headless

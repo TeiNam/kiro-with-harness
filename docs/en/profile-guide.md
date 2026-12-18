@@ -34,7 +34,6 @@ Select by **category tree**: major categories (dev, cloud, ai, data, research, w
 | | apple | — | swift |
 | | mobile | — | mobile |
 | | architecture | — | architecture |
-| | domain | — | domain |
 | | obsidian | — | obsidian, frontend |
 | | chrome | — | frontend |
 | | claude | — | ai-agent |
@@ -94,10 +93,11 @@ Programming, build, and orchestrator agents are always Kiro-native regardless of
 
 ## Orchestrator model
 
-The `kiro-cli` orchestrator (CLI global only) is assigned the **deep-reasoning capability tier**, which defaults to **`claude-opus-5.5`**. To request deeper reasoning when needed, adjust the reasoning effort—don't change the tier:
+The `kiro-cli` orchestrator (CLI global only) is assigned the **deep-reasoning capability tier**, which defaults to **`claude-opus-5.5`**. The CLI global install also sets `chat.defaultModel` to this model, so agents without a pin (`kiro_default`, Crew) do not fall back to the older service default (`--target` installs only show the command). The default effort is `high`. To request deeper reasoning, raise it in this order:
 
-- `kiro-cli chat --effort max` — enable maximum reasoning effort for the current session (V3 does not save it as a default)
-- `kiro-cli settings chat.modelDefaults '<json>'` — per-model defaults; the setting replaces the whole object, so the installer prints one command covering every model the provider uses
+- `/effort xhigh` → `max` (or `kiro-cli chat --effort max`) — current session only (V3 does not save it as a default). In a 2026-12 live check, `max` used several times more credits and time for the same result, so it is not the default
+- `kiro-cli settings chat.modelDefaults '<json>'` — per-model defaults. This setting replaces the whole object, so the installer prints one command covering every model the provider uses
+- With an approved Enterprise profile, a Fable 5.2 session (`kiro-cli chat --model claude-fable-5.2`, `fable-mode` skill), then other model families
 
 For detailed model routing policy, tier assignments across agents, and provider-specific mappings, see [Model routing](model-routing.md).
 

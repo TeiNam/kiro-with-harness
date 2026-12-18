@@ -1,24 +1,30 @@
 # Creating Custom Skills
 
-Skills are markdown files that provide domain knowledge to Kiro as manual-inclusion steering. This guide covers how to create a new skill and register it in the harness.
+A skill is a package that follows the Agent Skills standard. It gives Kiro task-specific procedures and reference material. At session start, only each skill's name and description go into the catalog. Kiro loads the body when a request matches the description (progressive loading). This guide covers how to create a new skill and register it in the harness.
 
 ## Skill Structure
 
 ```
 skills/
 └── my-skill/
-    └── SKILL.md          # Required: main skill file
-    └── sub-topic.md      # Optional: additional files for large skills
+    ├── SKILL.md          # Required: main skill file
+    └── sub-topic.md      # Optional: reference file linked from SKILL.md
 ```
 
-Minimum requirement is a single `SKILL.md` file in a named directory under `skills/`.
+The minimum requirement is a single `SKILL.md` file in a named directory under `skills/`. The directory name and the `name` in the frontmatter must match (Agent Skills spec).
 
 ## SKILL.md Format
 
 ```markdown
-# Skill Name
+---
+name: my-skill
+description: >
+  What the skill does and when to use it (trigger). Kiro matches this description against the request to choose the skill.
+origin: custom
+workloads: [cloud]      # one or more workload keys; [core] installs everywhere
+---
 
-Brief description of what this skill provides.
+# Skill Name
 
 ## When to Use
 
@@ -27,39 +33,21 @@ Brief description of what this skill provides.
 
 ## Guidelines
 
-Your domain knowledge, patterns, checklists, code examples, etc.
+Procedures, checklists, code examples, etc.
 ```
 
-Keep each file under 400 lines. For large skills, split into multiple files (see FastAPI skill as example with 7 sub-files).
+Keep SKILL.md under 500 lines. If it is longer, split the content into reference files and link to them from SKILL.md, one level deep (Anthropic skill authoring guidance). `python-testing` and `rust-patterns` are examples.
 
-## Inclusion Types
-
-| Type | Front-matter | Loaded when |
-|------|-------------|-------------|
-| manual (default) | `inclusion: manual` or none | User adds via `#` in Kiro chat |
-| always | `inclusion: always` | Every session automatically |
-| fileMatch | `inclusion: fileMatch` + `fileMatchPattern: '*.py'` | Matching file is opened |
-
-Most skills should be `manual` to avoid bloating context.
+**What to make into a skill.** Generic knowledge that a 5.5-generation model already has, such as language idioms or REST design principles, does not need a skill. In v5.0.0 we removed 72 such skills. Put in a skill the things the model cannot know by itself: team or harness conventions, approval and rollback procedures for risky work, and facts that change with versions.
 
 ## Registering a Skill
 
-Skills are selected by their `workloads:` frontmatter — there is **no manifest to edit**. Add a frontmatter block at the top of `SKILL.md`:
+Skills are selected by their `workloads:` frontmatter. **There is no manifest to edit.**
 
-```markdown
----
-name: my-skill
-description: >
-  What the skill does, plus trigger keywords so the agent (and auto-inclusion) knows when to load it.
-origin: custom
-workloads: [cloud]      # one or more workload keys; [core] installs everywhere
----
-```
-
-- The installer selects a skill when its `workloads:` intersects the active workloads (`--workload ...`). `core` is always installed.
-- Valid workload keys: see the README Workloads table (python, rust, …, cloud, frontend, mongodb, dynamodb, writing, ai-agent, …).
-- No frontmatter? `scripts/lib/tag-assets.js` heuristics fall back to a best-guess classification — but explicit tags are preferred. Bulk re-tag with `node scripts/lib/tag-assets.js` if needed.
-- **CLI tier** ships the skill directory as-is (loaded via `skill://`, progressive). **IDE tier** converts `SKILL.md` into a `inclusion: manual` steering file automatically.
+- The installer selects a skill when its `workloads:` overlaps the active workloads (`--workload ...`). `core` is always installed.
+- Valid workload keys: see the Workloads table in the README (python, rust, …, cloud, frontend, mongodb, dynamodb, writing, ai-agent, …).
+- Without frontmatter, the `scripts/lib/tag-assets.js` heuristics fall back to a best-guess classification. Explicit tags are preferred. To re-tag in bulk, run `node scripts/lib/tag-assets.js`.
+- **The CLI tier** places the skill directory as-is, with reference files, at `~/.kiro/skills/<name>/`. **The IDE tier** places it at `.kiro/skills/<name>/` in the workspace. In both tiers you can call the skill directly with `/skill-name`.
 
 ### Install and verify
 
@@ -70,9 +58,10 @@ node install.js ide --workload cloud             # install
 
 ## Best Practices
 
-- One skill per domain concept (don't mix Django and Flask in one skill)
-- Include concrete code examples, not just abstract guidelines
-- Add checklists where applicable
-- Keep language-agnostic where possible, or clearly state the target language
-- Use tables for quick-reference mappings
-- Test the skill by loading it in Kiro chat with `#` and verifying it provides useful context
+- One skill per domain concept. Do not mix different frameworks in one skill.
+- Include concrete code examples, not only abstract guidelines.
+- Add checklists where they apply.
+- Keep the skill language-agnostic where possible, or state the target language clearly.
+- Use tables for quick-reference mappings.
+- Put the trigger at the start of the description. Smaller models choose a skill by the first sentence of its description.
+- Test the skill by calling it with `/skill-name` in Kiro chat, and check that it gives useful context.
