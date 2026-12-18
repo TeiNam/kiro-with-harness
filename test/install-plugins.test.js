@@ -261,3 +261,42 @@ test('회귀: --scope=global 에서도 --target 이 존중된다 (실제 ~/.kiro
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('syncUpstream: 얕은 캐시도 상위의 새 커밋으로 갱신한다 (pull --ff-only 는 공통 조상이 없어 실패한다)', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'kh-sync-'));
+  try {
+    const git = (cwd, ...a) => {
+      const r = spawnSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', '-c', 'protocol.file.allow=always', ...a], { cwd, encoding: 'utf8' });
+      assert.strictEqual(r.status, 0, r.stderr);
+      return r.stdout.trim();
+    };
+    const up = path.join(root, 'up');
+    fs.mkdirSync(up);
+    git(up, 'init', '-q', '-b', 'main');
+    fs.writeFileSync(path.join(up, 'v.txt'), 'old\n');
+    git(up, 'add', '.');
+    git(up, 'commit', '-qm', 'c1');
+    // 하네스가 처음 받던 방식 그대로 얕게 복제한 캐시
+    const cache = path.join(root, 'cache');
+    fs.mkdirSync(cache);
+    git(cache, 'clone', '-q', '--depth', '1', '--branch', 'main', `file://${up}`, 'demo');
+    fs.writeFileSync(path.join(cache, 'demo', 'stray.txt'), 'x\n'); // 추적 밖 찌꺼기
+    for (let i = 2; i <= 3; i += 1) { // 상위가 두 번 더 커밋(얕은 캐시와 공통 조상이 없어진다)
+      fs.writeFileSync(path.join(up, 'v.txt'), `new${i}\n`);
+      git(up, 'commit', '-qam', `c${i}`);
+    }
+    const prev = process.env.GIT_CONFIG_PARAMETERS;
+    process.env.GIT_CONFIG_PARAMETERS = "'protocol.file.allow=always'";
+    try {
+      // 저장소 URL 은 catalog 형식(github owner/repo)을 따르므로, file:// 상위를 쓰도록 origin 을 그대로 둔다.
+      const r = bridge.syncUpstream(cache, { id: 'demo', upstream: { repo: 'unused/unused', ref: 'main' } }, { apply: true });
+      assert.ok(r.ok && !r.warn, JSON.stringify(r));
+    } finally {
+      if (prev === undefined) delete process.env.GIT_CONFIG_PARAMETERS; else process.env.GIT_CONFIG_PARAMETERS = prev;
+    }
+    assert.strictEqual(fs.readFileSync(path.join(cache, 'demo', 'v.txt'), 'utf8'), 'new3\n', '상위 최신 커밋 내용');
+    assert.ok(!fs.existsSync(path.join(cache, 'demo', 'stray.txt')), '추적 밖 파일은 정리된다');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
