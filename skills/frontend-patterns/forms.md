@@ -28,14 +28,17 @@ const schema = z.object({
   age: z.coerce.number().int().min(0).max(150),
 })
 
-type FormValues = z.infer<typeof schema>
+// z.coerce.number() makes the *input* type `unknown` in Zod 4 — type the form with
+// input/output separately so the resolver's coerced output reaches handleSubmit.
+type FormInput = z.input<typeof schema>
+type FormValues = z.output<typeof schema>
 
 export function CreateUserForm({ onSuccess }: { onSuccess: (data: FormValues) => void }) {
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<FormValues>({
+  } = useForm<FormInput, unknown, FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { name: '', email: '', age: 0 },
   })
@@ -155,10 +158,10 @@ return (
     {fields.map((field, idx) => (
       <div key={field.id}>
         <input {...register(`tags.${idx}.name` as const)} />
-        <button onClick={() => remove(idx)}>Remove</button>
+        <button type="button" onClick={() => remove(idx)}>Remove</button>
       </div>
     ))}
-    <button onClick={() => append({ name: '' })}>Add</button>
+    <button type="button" onClick={() => append({ name: '' })}>Add</button>
   </>
 )
 ```
@@ -239,7 +242,7 @@ But adopt RHF + Zod the moment you have more than ~3 fields with validation.
 - **Sending the form on Enter unintentionally.** A single `<input>` in a `<form>` submits on Enter — desired most of the time, but trips up custom widgets. Add `onKeyDown={e => e.key === 'Enter' && e.preventDefault()}` if needed.
 - **Forgetting `noValidate`.** Browser default validation interferes with RHF's. Add `noValidate` on `<form>` to suppress.
 - **Resetting after submit.** Call `reset()` from RHF; don't manipulate refs.
-- **Defaults out of sync with schema.** Type the form values from the Zod schema (`z.infer`); when the schema changes, the form doesn't compile.
+- **Defaults out of sync with schema.** Type the form values from the Zod schema (`z.input` / `z.output`, or `z.infer` when input and output match); when the schema changes, the form doesn't compile.
 
 ## Related
 

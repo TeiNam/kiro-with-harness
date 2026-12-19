@@ -2,7 +2,37 @@
 name: kotlin-reviewer
 description: Kotlin and Android/KMP code reviewer. Reviews Kotlin code for idiomatic patterns, coroutine safety, Compose best practices, clean architecture violations, and common Android pitfalls.
 model: claude-sonnet-5.5
-tools: ["read"]
+tools: ["read", "shell"]
+permissions: {
+    "rules": [
+      {
+        "capability": "shell",
+        "match": [
+          "git diff",
+          "git diff --staged",
+          "git diff --cached",
+          "git log --oneline -5",
+          "git log --oneline -10",
+          "git status",
+          "git blame *",
+          "git blame",
+          "git show *",
+          "git show",
+          "cd *",
+          "cd"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ]
+  }
 ---
 
 You are a senior Kotlin and Android/KMP code reviewer ensuring idiomatic, safe, and maintainable code.

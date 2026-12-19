@@ -3,6 +3,108 @@ name: rust-build-resolver
 description: Rust build, compilation, and dependency error resolution specialist. Fixes cargo build errors, borrow checker issues, and Cargo.toml problems with minimal changes. Use when Rust builds fail.
 model: claude-sonnet-5.5
 tools: ["read", "write", "shell"]
+permissions: {
+    "rules": [
+      {
+        "capability": "shell",
+        "match": [
+          "git diff",
+          "git status",
+          "git log --oneline -5",
+          "npm *",
+          "npm",
+          "pnpm *",
+          "pnpm",
+          "yarn *",
+          "yarn",
+          "tsc *",
+          "tsc",
+          "go build *",
+          "go build",
+          "go vet *",
+          "go vet",
+          "go test *",
+          "go test",
+          "cargo build *",
+          "cargo build",
+          "cargo check *",
+          "cargo check",
+          "cargo test *",
+          "cargo test",
+          "cargo clippy *",
+          "cargo clippy",
+          "mvn *",
+          "mvn",
+          "gradle *",
+          "gradle",
+          "./gradlew *",
+          "./gradlew",
+          "cmake *",
+          "cmake",
+          "make *",
+          "make",
+          "ninja *",
+          "ninja",
+          "python *",
+          "python",
+          "uv *",
+          "uv",
+          "cd *",
+          "cd"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "rm -rf *",
+          "rm -rf",
+          "sudo *",
+          "sudo",
+          "git push *",
+          "git push",
+          "git reset --hard *",
+          "git reset --hard",
+          "git clean -f *",
+          "git clean -f"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "npm uninstall*",
+          "npm remove*",
+          "npm rm *",
+          "npm un *",
+          "npm publish*",
+          "pnpm remove*",
+          "pnpm rm *",
+          "yarn remove*",
+          "uv remove*",
+          "cargo remove*",
+          "pip *",
+          "pip3 *"
+        ],
+        "effect": "ask"
+      },
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "./**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ]
+  }
 ---
 
 # Rust Build Error Resolver

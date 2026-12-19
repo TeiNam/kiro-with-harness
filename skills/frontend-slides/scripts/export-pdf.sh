@@ -168,8 +168,22 @@ const MIME_TYPES = {
 
 const server = createServer((req, res) => {
   // Decode URL-encoded characters (e.g., %20 -> space) so filenames with spaces resolve correctly
-  const decodedUrl = decodeURIComponent(req.url);
-  let filePath = join(SERVE_DIR, decodedUrl === '/' ? HTML_FILE : decodedUrl);
+  const root = resolve(SERVE_DIR);
+  let decodedUrl;
+  try {
+    decodedUrl = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+  } catch {
+    res.writeHead(400);
+    res.end('Bad request');
+    return;
+  }
+  const filePath = resolve(join(root, decodedUrl === '/' ? HTML_FILE : decodedUrl));
+  // SERVE_DIR 밖을 가리키는 경로(../ 등)는 거부한다
+  if (filePath !== root && !filePath.startsWith(root + '/')) {
+    res.writeHead(403);
+    res.end('Forbidden');
+    return;
+  }
   try {
     const content = readFileSync(filePath);
     const ext = extname(filePath).toLowerCase();
@@ -183,7 +197,8 @@ const server = createServer((req, res) => {
 
 // Find a free port
 const port = await new Promise((resolve) => {
-  server.listen(0, () => resolve(server.address().port));
+  // 루프백에만 바인딩 — 내보내기 동안 LAN 에 파일이 노출되지 않게
+  server.listen(0, '127.0.0.1', () => resolve(server.address().port));
 });
 
 console.log(`  Local server on port ${port}`);
@@ -196,7 +211,7 @@ const page = await browser.newPage({
 });
 
 // Load the presentation
-await page.goto(`http://localhost:${port}/`, { waitUntil: 'networkidle' });
+await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'networkidle' });
 
 // Wait for fonts to load
 await page.evaluate(() => document.fonts.ready);

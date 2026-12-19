@@ -224,11 +224,8 @@ DynamoDB has no JOIN, so denormalization is essential. Trade-off between update 
 ```python
 # Denormalize comment count in content → no aggregation needed on query
 async def add_comment(content_id: str, comment: dict):
-    async with aioboto3_resource() as dynamodb:
-        table = await dynamodb.Table("MyApp")
-        async with table.meta.client.get_waiter("table_exists"):
-            pass
-
+    # get_table(): helper defined in dynamodb_connection-and-features.md
+    async with get_table("MyApp") as table:
         # Save comment Item + update content counter atomically in transaction
         await table.meta.client.transact_write_items(
             TransactItems=[

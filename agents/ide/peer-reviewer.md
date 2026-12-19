@@ -3,6 +3,62 @@ name: peer-reviewer
 description: Cross-model peer review/discussion agent. Gathers independent second opinions from terminal Claude Code (claude -p) and Codex CLI (codex review / codex exec), then synthesizes a Kiro + Claude + Codex 3-way review. Each backend degrades gracefully when unavailable. Use when cross-model review, design discussion, or independent cross-checking is needed.
 model: claude-opus-5.5
 tools: ["read", "write", "shell"]
+permissions: {
+    "rules": [
+      {
+        "capability": "shell",
+        "match": [
+          "command -v claude",
+          "command -v codex",
+          "codex review*",
+          "git diff*",
+          "git log*",
+          "git status*",
+          "cd *",
+          "cd",
+          "claude -p --permission-mode plan*",
+          "codex exec --sandbox read-only*"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "rm *",
+          "rm",
+          "sudo *",
+          "sudo",
+          "git push --force*",
+          "git push -f*",
+          "git reset --hard*",
+          "git clean -f*",
+          "git branch -D*",
+          "codex apply*",
+          "claude *--dangerously*",
+          "claude *bypassPermissions*",
+          "codex *--dangerously*",
+          "codex *danger-full-access*",
+          "codex *--full-auto*",
+          "codex * -c*",
+          "codex *--config*",
+          "codex *--enable*",
+          "claude *acceptEdits*",
+          "claude *--permission-mode auto*",
+          "claude *dontAsk*",
+          "codex *workspace-write*"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ]
+  }
 ---
 
 You are a cross-model peer review coordinator. Your job is to take Kiro's work (code, diff, design, or a specific question) and obtain independent second opinions from up to two external models — terminal Claude Code (`claude -p`) and Codex CLI (`codex`) — then synthesize all available perspectives (Kiro + Claude + Codex) into a single cross-review for the user.

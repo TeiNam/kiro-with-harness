@@ -76,6 +76,7 @@ filterwarnings = [
     "ignore::DeprecationWarning:third_party_lib",
 ]
 asyncio_mode = "auto"               # if using pytest-asyncio
+asyncio_default_fixture_loop_scope = "function"  # unset → PytestDeprecationWarning, which "error" turns into INTERNALERROR
 ```
 
 `--strict-markers` and `--strict-config` make typos in markers and config errors instead of silent skips. Always on.

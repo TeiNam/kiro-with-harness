@@ -61,8 +61,6 @@ uv run jupyter lab
 
 `pyproject.toml` + `uv.lock` is the source of truth — anyone with the repo gets bit-identical packages. Avoid mixing `pip install` into a uv-managed env.
 
-Conda only when a binary dependency demands it (older GDAL, CUDA-pinned torch, etc.).
-
 ## pandas Idioms
 
 ```python
@@ -89,11 +87,20 @@ result = (
 
 **Pitfalls to avoid:**
 
-- **`SettingWithCopyWarning`** — assignments to a slice may or may not write through. Either copy explicitly (`df = df.copy()`) or use `.loc[mask, col] = ...`.
-- **`object` dtype for strings** — slow + memory-hungry. Use `string` dtype (pyarrow-backed) or `category` for low-cardinality columns.
-- **Implicit float on integer columns with NaN** — every nullable integer becomes `float64`. Use `Int64` (capital I) for nullable integers.
-- **`apply` is the slowest path** — vectorise with arithmetic, `np.where`, `.map`, or push into duckdb.
-- **Index merging** — `pd.merge` on indexes is footgun-prone; prefer `.merge(other, on=[...])` with explicit keys.
+- **Chained assignment is a silent no-op (pandas 3, Copy-on-Write)** — every
+  slice behaves as a copy, so `df["a"][0] = 5` or `sub = df[mask]; sub["a"] = ...`
+  never touches `df` (pandas emits `ChainedAssignmentError`; `SettingWithCopyWarning`
+  no longer exists). Write through the parent in one step: `df.loc[mask, "a"] = ...`.
+  Defensive `.copy()` calls are no longer needed.
+- **String columns default to the `str` dtype (pandas 3)** — pyarrow-backed when
+  pyarrow is installed. Don't force `object`; use `category` for low-cardinality
+  columns.
+- **Implicit float on integer columns with NaN** — every nullable integer
+  becomes `float64`. Use `Int64` (capital I) for nullable integers.
+- **`apply` is the slowest path** — vectorise with arithmetic, `np.where`,
+  `.map`, or push into duckdb.
+- **Index merging** — `pd.merge` on indexes is footgun-prone; prefer
+  `.merge(other, on=[...])` with explicit keys.
 
 ## polars: When to Switch
 
@@ -263,10 +270,15 @@ A p-value without an effect size and a CI is a half-finished claim.
 
 ## Common Pitfalls
 
-- **Mixing pandas + polars in a hot loop** — every `.to_pandas()` / `.from_pandas()` is a copy. Pick one engine for the pipeline.
-- **`object` dtype creep** — operations on string columns silently upcast to `object`. Check with `.dtypes` before plotting.
-- **Pickled checkpoints** — break across pandas/polars versions. Parquet is the portable format.
-- **Notebook hidden state** — fix by restarting the kernel before claiming a result. The cell that ran is not always the cell that's visible.
+- **Mixing pandas + polars in a hot loop** — every `.to_pandas()` /
+  `.from_pandas()` is a copy. Pick one engine for the pipeline.
+- **`object` dtype creep** — pandas 3 infers strings as `str`, but mixed-type
+  columns, `.astype(object)` and data from older pickles still land in `object`
+  (slow, memory-hungry). Check with `.dtypes` before plotting.
+- **Pickled checkpoints** — break across pandas/polars versions. Parquet is
+  the portable format.
+- **Notebook hidden state** — fix by restarting the kernel before claiming
+  a result. The cell that ran is not always the cell that's visible.
 
 ## Related
 

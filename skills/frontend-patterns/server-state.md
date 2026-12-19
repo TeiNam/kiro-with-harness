@@ -35,10 +35,17 @@ Don't store server state in Zustand or Context. The library that fetches it shou
 ```tsx
 import { useQuery } from '@tanstack/react-query'
 
+// fetch() resolves on 4xx/5xx — throw so TanStack Query sees an error (retry, onError, rollback)
+async function fetchJson<T>(input: RequestInfo, init?: RequestInit): Promise<T> {
+  const res = await fetch(input, init)
+  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`)
+  return res.json() as Promise<T>
+}
+
 function MarketList() {
   const { data, isLoading, error } = useQuery({
     queryKey: ['markets'],
-    queryFn: () => fetch('/api/markets').then(r => r.json()),
+    queryFn: () => fetchJson<Market[]>('/api/markets'),
   })
 
   if (isLoading) return <Spinner />
@@ -55,7 +62,7 @@ The `queryKey` is the cache identity. Two components with the same key share the
 function MarketDetail({ id }: { id: string }) {
   const { data } = useQuery({
     queryKey: ['markets', id],
-    queryFn: () => fetch(`/api/markets/${id}`).then(r => r.json()),
+    queryFn: () => fetchJson<Market>(`/api/markets/${id}`),
     enabled: !!id,            // skip until id is truthy
     staleTime: 60_000,         // consider fresh for 1 minute
   })
@@ -75,7 +82,7 @@ function CreateMarket() {
 
   const create = useMutation({
     mutationFn: (data: NewMarket) =>
-      fetch('/api/markets', { method: 'POST', body: JSON.stringify(data) }).then(r => r.json()),
+      fetchJson<Market>('/api/markets', { method: 'POST', body: JSON.stringify(data) }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['markets'] })   // refetch list
     },
@@ -98,7 +105,7 @@ For mutations that should feel instant:
 ```tsx
 const toggle = useMutation({
   mutationFn: (id: string) =>
-    fetch(`/api/items/${id}/toggle`, { method: 'POST' }),
+    fetchJson<Item>(`/api/items/${id}/toggle`, { method: 'POST' }),   // must throw on !ok or onError never rolls back
 
   onMutate: async (id) => {
     await qc.cancelQueries({ queryKey: ['items'] })
@@ -189,7 +196,17 @@ const { data, fetchNextPage, hasNextPage } = useInfiniteQuery({
 })
 ```
 
-For traditional offset pagination, `keepPreviousData: true` keeps the old page visible while the new one loads.
+For traditional offset pagination, keep the old page visible while the next one loads. TanStack Query v5 removed the `keepPreviousData: true` option — pass the `keepPreviousData` helper as `placeholderData`:
+
+```tsx
+import { useQuery, keepPreviousData } from '@tanstack/react-query'
+
+const { data, isPlaceholderData } = useQuery({
+  queryKey: ['markets', page],
+  queryFn: () => fetchJson<Market[]>(`/api/markets?page=${page}`),
+  placeholderData: keepPreviousData,
+})
+```
 
 ## Server Components / RSC (Next.js App Router)
 

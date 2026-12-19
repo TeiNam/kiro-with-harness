@@ -214,7 +214,7 @@ Max 100 Items, 4MB limit. High performance cost, use only when necessary.
 
 ```python
 # TransactWrite: Atomic write across multiple tables/Items
-dynamodb_client.transact_write_items(
+dynamodb.meta.client.transact_write_items(  # resource client: accepts native Python types
     TransactItems=[
         # 1. Save message
         {

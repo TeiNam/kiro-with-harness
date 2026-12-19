@@ -288,7 +288,8 @@ def load_checkpoint(
         optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
     return checkpoint
 
-# Bad: Only saving model weights (can't resume training)
+# Insufficient for resuming: weights alone are fine for inference/export, but resuming
+# training also needs optimizer/scheduler state and the epoch — use save_checkpoint above
 torch.save(model.state_dict(), "model.pt")
 ```
 
@@ -361,13 +362,15 @@ model.eval()
 with torch.no_grad():
     output = model(val_data)
 
-# Bad: In-place operations breaking autograd
-x = F.relu(x, inplace=True)  # Can break gradient computation
-x += residual                  # In-place add breaks autograd graph
+# Bad: In-place op on a tensor autograd saved for backward
+y = torch.sigmoid(x)   # sigmoid saves its output for the backward pass
+y += residual          # RuntimeError at backward: saved tensor was modified in-place
 
-# Good: Out-of-place operations
-x = F.relu(x)
-x = x + residual
+# Good: Out-of-place when the tensor is needed for backward
+y = torch.sigmoid(x)
+y = y + residual
+# (In-place is fine when nothing saved the tensor — e.g. nn.ReLU(inplace=True)
+#  right after Conv/BatchNorm, as in the model above; autograd errors if it isn't.)
 
 # Bad: Moving data to GPU inside the training loop repeatedly
 for data, target in dataloader:
@@ -390,7 +393,7 @@ print(f"Loss: {loss.item():.4f}")  # .item() after backward is fine
 # Bad: Not using torch.save properly
 torch.save(model, "model.pt")  # Saves entire model (fragile, not portable)
 
-# Good: Save state_dict
+# Good: Save state_dict (plus optimizer/scheduler/epoch if you will resume)
 torch.save(model.state_dict(), "model.pt")
 ```
 

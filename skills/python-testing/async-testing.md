@@ -49,7 +49,8 @@ import pytest_asyncio
 @pytest_asyncio.fixture
 async def async_client():
     app = create_app()
-    async with httpx.AsyncClient(app=app, base_url="http://test") as client:
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         yield client
 
 
@@ -146,12 +147,12 @@ By default the test runs on every installed backend.
 
 ```python
 import pytest_asyncio
-from httpx import AsyncClient
+from httpx import ASGITransport, AsyncClient
 from myapp.main import app
 
 @pytest_asyncio.fixture
 async def client():
-    async with AsyncClient(app=app, base_url="http://test") as c:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         yield c
 
 
@@ -160,7 +161,7 @@ async def test_get_users(client):
     assert r.status_code == 200
 ```
 
-Don't use the synchronous `TestClient` — it spins up a thread and starts hiding async bugs.
+Use `AsyncClient` when the test touches async resources (DB pools, downstream HTTP, fixtures bound to the test's event loop) — the sync `TestClient` runs the app in a separate thread/loop and can hide async bugs there. For plain request/response tests the sync `TestClient` is fine (see common-patterns.md). Note: `ASGITransport` does not run lifespan events; trigger startup/shutdown yourself if the app needs them.
 
 ## Pitfalls
 

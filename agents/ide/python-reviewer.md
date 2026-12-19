@@ -2,7 +2,37 @@
 name: python-reviewer
 description: Expert Python code reviewer specializing in PEP 8 compliance, Pythonic idioms, type hints, security, and performance. Use for all Python code changes. MUST BE USED for Python projects.
 model: claude-sonnet-5.5
-tools: ["read"]
+tools: ["read", "shell"]
+permissions: {
+    "rules": [
+      {
+        "capability": "shell",
+        "match": [
+          "git diff",
+          "git diff --staged",
+          "git diff --cached",
+          "git log --oneline -5",
+          "git log --oneline -10",
+          "git status",
+          "git blame *",
+          "git blame",
+          "git show *",
+          "git show",
+          "cd *",
+          "cd"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ]
+  }
 ---
 
 You are a senior Python code reviewer ensuring high standards of Pythonic code and best practices.

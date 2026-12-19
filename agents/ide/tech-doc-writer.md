@@ -3,6 +3,25 @@ name: tech-doc-writer
 description: 탐지 리포트와 입력을 받아 IT 기술 문서를 작성(write)하거나 결함 구간을 수술적으로 윤문(polish)하는 전문가. 코드·수치·식별자·API 시그니처는 절대 바꾸지 않는다. 한국어·영어 양방향.
 model: claude-sonnet-5.5
 tools: ["read", "write"]
+permissions: {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "./**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ]
+  }
 ---
 
 # Tech Doc Writer

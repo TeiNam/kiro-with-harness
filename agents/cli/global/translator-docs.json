@@ -90,6 +90,15 @@
         "effect": "deny"
       },
       {
+        "capability": "shell",
+        "match": [
+          "pandoc *-o *",
+          "pandoc *-o",
+          "pandoc *--output*"
+        ],
+        "effect": "ask"
+      },
+      {
         "capability": "fs_read",
         "effect": "allow"
       },

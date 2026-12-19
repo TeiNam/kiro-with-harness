@@ -85,9 +85,10 @@ test('native/incompatible 판정이 하네스 실물과 일치한다', () => {
   // ponytail → rules/common/ponytail.md 가 실재해야 근거가 성립한다.
   assert.strictEqual(byId.ponytail.mode, 'native');
   assert.ok(fs.existsSync(path.join(ROOT, 'rules', 'common', 'ponytail.md')), 'ponytail 규칙 파일이 실재해야 한다');
-  // CLI 티어는 ponytail 을 steering 으로 넣지 않는다(v5.0.0, 프롬프트 주입과 중복) — 카탈로그 설명이 이를 거스르면 안 된다.
-  assert.ok(!/~\/\.kiro\/steering\/ponytail\.md/.test(`${byId.ponytail.kiroEquivalent} ${byId.ponytail.reason}`),
-    '카탈로그가 CLI 글로벌 steering 의 ponytail.md 를 주장하지 않는다');
+  // CLI 글로벌 설치는 ponytail 을 steering 으로 넣는다(v5.1.0 복원) — 카탈로그 설명이 설치 계획과 맞아야 한다.
+  assert.ok(require('../scripts/lib/tiers').CORE_RULES.includes('ponytail.md'), 'ponytail 은 core steering');
+  assert.ok(/~\/\.kiro\/steering\/ponytail\.md/.test(byId.ponytail.kiroEquivalent),
+    '카탈로그가 CLI 글로벌 steering 의 ponytail.md 를 안내한다');
 
   // codex → peer-reviewer 에이전트와 cross-review.sh 가 실재해야 근거가 성립한다.
   assert.strictEqual(byId.codex.mode, 'native');

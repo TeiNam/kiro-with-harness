@@ -352,8 +352,9 @@ docker network inspect <project>_default
 ## Anti-Patterns
 
 ```
-# BAD: Using docker compose in production without orchestration
-# Use Kubernetes, ECS, or Docker Swarm for production multi-container workloads
+# BAD: Using docker compose in production when you need multi-host scaling or failover
+# Compose (with docker-compose.prod.yml above) is fine for single-host deployments;
+# use Kubernetes, ECS, or Docker Swarm once workloads span hosts or need self-healing
 
 # BAD: Storing data in containers without volumes
 # Containers are ephemeral -- all data lost on restart without volumes

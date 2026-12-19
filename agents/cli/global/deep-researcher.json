@@ -83,7 +83,6 @@
           "uname",
           "hostname *",
           "hostname",
-          "env",
           "printenv *",
           "printenv",
           "uptime",
@@ -136,8 +135,6 @@
           "aws * list-*",
           "aws * get-*",
           "aws * head-*",
-          "curl *",
-          "curl",
           "dig *",
           "dig",
           "nslookup *",
@@ -298,7 +295,10 @@
           "aws * switchover-*",
           "aws * confirm-*",
           "aws * activate-*",
-          "aws * deactivate-*"
+          "aws * deactivate-*",
+          "curl *",
+          "curl",
+          "env"
         ],
         "effect": "ask"
       },

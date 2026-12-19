@@ -27,7 +27,7 @@ Agent / harness config — local, often machine-specific or secret-bearing, excl
 ```
 
 > **Team-shared exception:** if you deliberately commit shared steering/specs, un-ignore selectively rather than tracking everything — e.g.
-> `!.kiro/` then `!.kiro/steering/` and `!.kiro/specs/`, while keeping `.kiro/settings/` ignored if it holds local MCP credentials.
+> replace `.kiro/` with `.kiro/*`, then add `!.kiro/steering/` and `!.kiro/specs/`. `.kiro/settings/` stays ignored because `.kiro/*` still matches it (git cannot re-include files under an excluded directory, so `!.kiro/` would track everything).
 
 Secrets & environment:
 

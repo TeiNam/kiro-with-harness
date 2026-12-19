@@ -3,6 +3,25 @@ name: article-writer
 description: Long-form content writing specialist. Write articles, guides, blog posts, tutorials, and newsletters in a distinctive voice. Use when drafting polished written content, matching brand voice, or turning notes into articles.
 model: claude-haiku-5.5
 tools: ["read", "write"]
+permissions: {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "./**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ]
+  }
 ---
 
 # Article Writer

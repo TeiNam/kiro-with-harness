@@ -20,7 +20,7 @@ workloads: [cloud, python-data]
 There is no single "AWS ETL tool" — there's a toolbox, and picking wrong means either paying for
 a Spark cluster to copy bytes, or hand-rolling stateful stream processing that Flink does for free.
 **Choose by four questions, then by transform type.** Service availability and zero-ETL
-source→target pairs change over time — verify current support per region (see `infra-version-currency`).
+source→target pairs change over time — verify current support per region in `@aws-documentation`.
 
 ## When to Activate
 
@@ -93,12 +93,12 @@ Default: **DMS CDC** for "replicate this DB elsewhere with little transform"; **
 - **Ignoring CDC delete semantics** — soft vs hard deletes, tombstones (Debezium), and merge-on-read at the target (Iceberg `MERGE`) must be designed, not assumed.
 - **Exactly-once assumptions** — most paths are at-least-once; dedup with an event/sequence id (idempotent target or Flink dedup).
 - **Schema drift** — register schemas (Glue Schema Registry / MSK) so a source column change doesn't silently break the sink.
-- **Stale service/version choices** — confirm current service names, Glue/Flink runtime versions, and zero-ETL availability (see `infra-version-currency`).
+- **Stale service/version choices** — confirm current service names, Glue/Flink runtime versions, and zero-ETL availability in `@aws-documentation` (`infra-version-currency` covers MSK Kafka versions and the pinning protocol).
 
 ## Related
 
 - `aws-lakehouse` — S3 Tables / Iceberg / Athena / Spark as the ETL target (MERGE for CDC upserts)
 - `log-data-offloading` — RDBMS log/time-series → S3/OpenSearch (a specific application of these pipelines)
-- `infra-version-currency` — verify current Glue/Flink versions, zero-ETL pairs, MSK Kafka versions
+- `infra-version-currency` — version-pinning protocol + MSK Kafka versions; for Glue/Flink runtimes and zero-ETL pairs check `@aws-documentation`
 - `aws-sdk-patterns` — boto3 calls to DMS/Glue/Kinesis/Firehose APIs
 - `aws-cloud` — IAM/VPC/cost foundation; devops agent for provisioning

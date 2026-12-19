@@ -38,7 +38,7 @@ doc.save("report.docx")
 
 ## Gotchas (encode these)
 
-- **Table widths: set DXA on the table AND each cell, never PERCENTAGE.** Percentage widths break in Google Docs; specify column widths in twips (`WidthType.DXA`) and make cell widths sum to the table width, or tables render inconsistently.
+- **Table widths: set every cell's width explicitly, never percentages.** Percentage widths break in Google Docs. python-docx: `table.autofit = False`, then assign `cell.width = Inches(x)` (or `Cm`/`Twips` from `docx.shared`) on every cell of each column. docx-js: `WidthType.DXA` on the table and each cell. Make the widths sum to the usable page width, or tables render inconsistently.
 - **Page size defaults matter.** If you need US Letter, set section `page_width = Inches(8.5)`, `page_height = Inches(11)` explicitly (some generators default to A4). Landscape = swap dimensions and set orientation.
 - **Styles must already exist.** `table.style = "..."` / `paragraph.style = "..."` fail unless the style is defined in the document or reference template. Inspect `doc.styles` first.
 - **Images need explicit size** (`width=Inches(...)`), or they import at their native pixel size.

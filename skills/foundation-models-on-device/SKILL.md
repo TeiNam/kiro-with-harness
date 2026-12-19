@@ -124,12 +124,13 @@ struct RecipeSearchTool: Tool {
         var numberOfResults: Int
     }
 
-    func call(arguments: Arguments) async throws -> ToolOutput {
+    // Output is any PromptRepresentable — typically String or a @Generable type
+    func call(arguments: Arguments) async throws -> String {
         let recipes = await searchRecipes(
             term: arguments.searchTerm,
             limit: arguments.numberOfResults
         )
-        return .string(recipes.map { "- \($0.name): \($0.description)" }.joined(separator: "\n"))
+        return recipes.map { "- \($0.name): \($0.description)" }.joined(separator: "\n")
     }
 }
 ```
@@ -170,9 +171,9 @@ let stream = session.streamResponse(
     generating: TripIdeas.self
 )
 
-for try await partial in stream {
-    // partial: TripIdeas.PartiallyGenerated (all properties Optional)
-    print(partial)
+for try await snapshot in stream {
+    // snapshot.content: TripIdeas.PartiallyGenerated (all properties Optional)
+    print(snapshot.content)
 }
 ```
 
@@ -194,8 +195,8 @@ var body: some View {
     .task {
         do {
             let stream = session.streamResponse(to: prompt, generating: TripIdeas.self)
-            for try await partial in stream {
-                partialResult = partial
+            for try await snapshot in stream {
+                partialResult = snapshot.content
             }
         } catch {
             errorMessage = error.localizedDescription

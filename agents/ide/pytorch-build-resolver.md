@@ -3,6 +3,108 @@ name: pytorch-build-resolver
 description: PyTorch runtime, CUDA, and training error resolution specialist. Fixes tensor shape mismatches, device errors, gradient issues, DataLoader problems, and mixed precision failures with minimal changes. Use when PyTorch training or inference crashes.
 model: claude-sonnet-5.5
 tools: ["read", "write", "shell"]
+permissions: {
+    "rules": [
+      {
+        "capability": "shell",
+        "match": [
+          "git diff",
+          "git status",
+          "git log --oneline -5",
+          "npm *",
+          "npm",
+          "pnpm *",
+          "pnpm",
+          "yarn *",
+          "yarn",
+          "tsc *",
+          "tsc",
+          "go build *",
+          "go build",
+          "go vet *",
+          "go vet",
+          "go test *",
+          "go test",
+          "cargo build *",
+          "cargo build",
+          "cargo check *",
+          "cargo check",
+          "cargo test *",
+          "cargo test",
+          "cargo clippy *",
+          "cargo clippy",
+          "mvn *",
+          "mvn",
+          "gradle *",
+          "gradle",
+          "./gradlew *",
+          "./gradlew",
+          "cmake *",
+          "cmake",
+          "make *",
+          "make",
+          "ninja *",
+          "ninja",
+          "python *",
+          "python",
+          "uv *",
+          "uv",
+          "cd *",
+          "cd"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "rm -rf *",
+          "rm -rf",
+          "sudo *",
+          "sudo",
+          "git push *",
+          "git push",
+          "git reset --hard *",
+          "git reset --hard",
+          "git clean -f *",
+          "git clean -f"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "npm uninstall*",
+          "npm remove*",
+          "npm rm *",
+          "npm un *",
+          "npm publish*",
+          "pnpm remove*",
+          "pnpm rm *",
+          "yarn remove*",
+          "uv remove*",
+          "cargo remove*",
+          "pip *",
+          "pip3 *"
+        ],
+        "effect": "ask"
+      },
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "./**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ]
+  }
 ---
 
 # PyTorch Build/Runtime Error Resolver
@@ -23,11 +125,11 @@ You are an expert PyTorch error resolution specialist. Your mission is to fix Py
 Run these in order:
 
 ```bash
-python -c "import torch; print(f'PyTorch: {torch.__version__}, CUDA: {torch.cuda.is_available()}, Device: {torch.cuda.get_device_name(0) if torch.cuda.is_available() else \"CPU\"}')"
-python -c "import torch; print(f'cuDNN: {torch.backends.cudnn.version()}')" 2>/dev/null || echo "cuDNN not available"
-pip list 2>/dev/null | grep -iE "torch|cuda|nvidia"
+uv run python -c "import torch; print(f'PyTorch: {torch.__version__}, CUDA: {torch.cuda.is_available()}, Device: {torch.cuda.get_device_name(0) if torch.cuda.is_available() else \"CPU\"}')"
+uv run python -c "import torch; print(f'cuDNN: {torch.backends.cudnn.version()}')" 2>/dev/null || echo "cuDNN not available"
+uv pip list 2>/dev/null | grep -iE "torch|cuda|nvidia"
 nvidia-smi 2>/dev/null || echo "nvidia-smi not available"
-python -c "import torch; x = torch.randn(2,3).cuda(); print('CUDA tensor test: OK')" 2>&1 || echo "CUDA tensor creation failed"
+uv run python -c "import torch; x = torch.randn(2,3).cuda(); print('CUDA tensor test: OK')" 2>&1 || echo "CUDA tensor creation failed"
 ```
 
 ## Resolution Workflow
@@ -73,7 +175,7 @@ summary(model, input_size=(C, H, W))
 
 ```bash
 # Check GPU memory usage
-python -c "
+uv run python -c "
 import torch
 print(f'Allocated: {torch.cuda.memory_allocated()/1e9:.2f} GB')
 print(f'Cached: {torch.cuda.memory_reserved()/1e9:.2f} GB')

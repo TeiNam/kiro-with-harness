@@ -1,8 +1,8 @@
 ---
 name: ai-regression-testing
-description: Regression testing strategies for AI-assisted development. Sandbox-mode API testing without database dependencies, automated bug-check workflows, and patterns to catch AI blind spots where the same model writes and reviews code.
+description: Regression testing for web API code written by AI coding agents — DB-free sandbox-mode route tests (Next.js App Router + Vitest + Supabase examples), automated bug-check workflows, and patterns that catch blind spots when the same model writes and reviews code. Not for evaluating ML/LLM model quality.
 origin: harness
-workloads: [ai, ai-agent]
+workloads: [frontend, node]
 ---
 
 # AI Regression Testing
@@ -267,8 +267,27 @@ return { data: { id, email, name, notification_settings } };
 **Test to catch it**:
 
 ```typescript
-it("sandbox and production return same fields", async () => {
-  // In test env, sandbox mode is forced ON
+import { afterEach, expect, it, vi } from "vitest";
+
+// Production path runs against a mocked DB client — adjust the module path to your project
+vi.mock("@/lib/supabase", () => ({
+  createClient: () => ({
+    from: () => ({
+      select: () => ({
+        single: async () => ({
+          data: { id: "u1", email: "a@b.c", name: "A", notification_settings: {} },
+          error: null,
+        }),
+      }),
+    }),
+  }),
+}));
+
+afterEach(() => vi.unstubAllEnvs());
+
+// Exercise BOTH paths — a sandbox-only test can't catch a shape mismatch
+it.each(["true", "false"])("SANDBOX_MODE=%s returns every required field", async (sandbox) => {
+  vi.stubEnv("SANDBOX_MODE", sandbox); // isSandboxMode() must read env at call time
   const res = await GET(createTestRequest("/api/user/profile"));
   const { json } = await parseResponse(res);
 
@@ -292,10 +311,11 @@ const { data } = await supabase
 return { data: { ...data, notification_settings: data.notification_settings } };
 // → notification_settings is always undefined
 
-// ✅ Use SELECT * or explicitly include new columns
+// PASS: Explicitly include the new column (avoid SELECT * — it leaks columns
+// you never meant to return and hides which fields the route depends on)
 const { data } = await supabase
   .from("users")
-  .select("*")
+  .select("id, email, name, notification_settings")
   .single();
 ```
 

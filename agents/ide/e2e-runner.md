@@ -3,6 +3,80 @@ name: e2e-runner
 description: End-to-end testing specialist using Vercel Agent Browser (preferred) with Playwright fallback. Use PROACTIVELY for generating, maintaining, and running E2E tests. Manages test journeys, quarantines flaky tests, uploads artifacts (screenshots, videos, traces), and ensures critical user flows work.
 model: claude-sonnet-5.5
 tools: ["read", "write", "shell"]
+permissions: {
+    "rules": [
+      {
+        "capability": "shell",
+        "match": [
+          "git diff",
+          "git status",
+          "npm test*",
+          "npm run test*",
+          "pnpm test*",
+          "yarn test*",
+          "pytest *",
+          "pytest",
+          "go test *",
+          "go test",
+          "cargo test *",
+          "cargo test",
+          "mvn test*",
+          "gradle test*",
+          "./gradlew test*",
+          "jest *",
+          "jest",
+          "vitest *",
+          "vitest",
+          "playwright *",
+          "playwright",
+          "npx knip*",
+          "npx depcheck*",
+          "npx ts-prune*",
+          "eslint *",
+          "eslint",
+          "pylint *",
+          "pylint",
+          "ruff *",
+          "ruff",
+          "cd *",
+          "cd",
+          "npx playwright test*",
+          "npx playwright show-report*",
+          "npx playwright --version*"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "rm -rf *",
+          "rm -rf",
+          "sudo *",
+          "sudo",
+          "git push *",
+          "git push",
+          "git reset --hard *",
+          "git reset --hard"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "./**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ]
+  }
 ---
 
 # E2E Test Runner

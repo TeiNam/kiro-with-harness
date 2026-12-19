@@ -47,7 +47,7 @@ x = MARGIN + col * CELL_W
 y = MARGIN + row * CELL_H
 ```
 
-- All nodes have only `(row, col)` integer coordinates. Do not write pixels directly.
+- All nodes have only `(row, col)` grid coordinates (integers, or a half-cell `.5` offset when centering — see below). Do not write pixels directly.
 - Nodes at the same level (same row or same col) must share identical formula values → automatic alignment.
 
 ### Left/Right Symmetry (Balance)
@@ -55,12 +55,12 @@ y = MARGIN + row * CELL_H
 When a level has N nodes, center them symmetrically based on the total canvas column count `MAX_COLS`:
 
 ```
-start_col = floor((MAX_COLS - N) / 2)
-Each node col = start_col + i   (i = 0..N-1)
+start_col = (MAX_COLS - N) / 2     # NOT floor — keep the .5 when (MAX_COLS - N) is odd
+Each node col = start_col + i      (i = 0..N-1)
 ```
 
 - Fix `MAX_COLS` as the maximum node count in any level across the entire diagram.
-- All levels center-align against the same `MAX_COLS`, so left/right balance is arithmetically correct.
+- All levels center-align against the same `MAX_COLS`. When `MAX_COLS - N` is odd, `start_col` ends in `.5` (a half-cell shift); `floor()` would drop it and skew that level left by half a cell. With the exact value, every level's center sits at `MARGIN + (MAX_COLS - 1) / 2 * CELL_W + node_w / 2`.
 
 ### Flow Direction
 
@@ -175,6 +175,8 @@ Half of all overlap happens because shape spacing does not account for label spa
 
 7. Clean up _drawio_check.png after completion (if unnecessary).
 ```
+
+**No drawio MCP registered?** Don't stop. Write the mxGraph XML straight to `<name>.drawio` (`<mxfile><diagram><mxGraphModel><root>…`) with coordinates from §1~5, run step 4 (coordinate verification) on the computed values, and for step 5 export a PNG with the draw.io desktop CLI if it is installed (`drawio -x -f png -o _drawio_check.png <name>.drawio`). If neither is available, deliver the file and say that image verification was not run.
 
 ### Verification Checklist (Required before output)
 

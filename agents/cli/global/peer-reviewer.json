@@ -12,17 +12,16 @@
       {
         "capability": "shell",
         "match": [
-          "claude *",
-          "claude",
           "command -v claude",
           "command -v codex",
           "codex review*",
-          "codex exec*",
           "git diff*",
           "git log*",
           "git status*",
           "cd *",
-          "cd"
+          "cd",
+          "claude -p --permission-mode plan*",
+          "codex exec --sandbox read-only*"
         ],
         "effect": "allow"
       },
@@ -46,7 +45,11 @@
           "codex *--full-auto*",
           "codex * -c*",
           "codex *--config*",
-          "codex *--enable*"
+          "codex *--enable*",
+          "claude *acceptEdits*",
+          "claude *--permission-mode auto*",
+          "claude *dontAsk*",
+          "codex *workspace-write*"
         ],
         "effect": "deny"
       },

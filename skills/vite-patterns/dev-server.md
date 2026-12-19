@@ -195,7 +195,7 @@ vite build && vite preview
 - **WebSocket failing through proxy**: missing `ws: true`. Or running behind a TLS-terminating proxy without `clientPort` set.
 - **HMR works locally but not in Docker**: `host: true` missing, or `clientPort` mismatch. Browser can't reach the HMR WebSocket.
 - **CORS errors during dev that don't happen in prod**: prod has same-origin via reverse proxy; dev needs the proxy config above.
-- **`vite preview` shows different behavior than `vite dev`**: dev uses esbuild transforms; preview serves the Rolldown-bundled output. CJS interop, plugin order, and tree-shaking all change.
+- **`vite preview` shows different behavior than `vite dev`**: dev transforms each module on demand (Oxc in v8, esbuild in v6/7); preview serves the Rolldown-bundled output. CJS interop, plugin order, and tree-shaking all change.
 
 ## Related
 

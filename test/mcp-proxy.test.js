@@ -24,7 +24,7 @@ const tiers = require(path.join(ROOT, 'scripts/lib/tiers'));
 process.env.KIRO_HARNESS_SKIP_PROXY_PROVISION = '1';
 
 const PROXY_BASE = 'http://localhost:9090';
-const DEVOPS_SERVERS = ['terraform', 'aws-documentation', 'cloudwatch', 'aws-ecs', 'aws-iam'];
+const DEVOPS_SERVERS = ['terraform', 'aws-documentation', 'cloudwatch', 'aws-ecs'];
 const FINOPS_SERVERS = ['aws-pricing', 'aws-billing-cost-management'];
 
 test('devops MCP 는 --mcp-proxy 와 무관하게 온디맨드 stdio 로 emit (HTTP 엔드포인트 없음)', () => {
@@ -38,7 +38,7 @@ test('devops MCP 는 --mcp-proxy 와 무관하게 온디맨드 stdio 로 emit (H
     }
     // terraform 만 docker(Go 바이너리), 나머지는 호스트 uvx
     assert.strictEqual(s.devops.terraform.command, 'docker');
-    assert.deepStrictEqual(s.devops.terraform.args, ['run', '-i', '--rm', 'hashicorp/terraform-mcp-server:1.0.0']);
+    assert.deepStrictEqual(s.devops.terraform.args, ['run', '-i', '--rm', 'hashicorp/terraform-mcp-server:1.4.1']);
     for (const n of DEVOPS_SERVERS.filter((x) => x !== 'terraform')) {
       assert.strictEqual(s.devops[n].command, 'uvx', `${n} 은 uvx`);
     }
@@ -87,10 +87,9 @@ test('devops 에이전트(CLI)의 mcpServers 는 카탈로그와 정합하다', 
     assert.deepStrictEqual(def.args, srv[n].args, `${n} args`);
     assert.deepStrictEqual(def.env || undefined, srv[n].env || undefined, `${n} env`);
   }
-  // aws-iam 은 보안 민감이라 기본 비활성, 나머지는 활성.
-  assert.strictEqual(agent.mcpServers['aws-iam'].disabled, true, 'aws-iam 기본 비활성');
+  // 기본 비활성 서버는 없다(aws-iam 은 upstream deprecated 로 제거됨).
   for (const n of Object.keys(agent.mcpServers)) {
-    if (n !== 'aws-iam') assert.strictEqual(agent.mcpServers[n].disabled, false, `${n} 활성`);
+    assert.strictEqual(agent.mcpServers[n].disabled, false, `${n} 활성`);
   }
 });
 
@@ -178,7 +177,7 @@ test('devops 백엔드 버전은 핀되어 있다(floating latest 금지)', () =
   // @latest 는 실행마다 재해석되어 콜드스타트를 되살린다 — 그게 원래 전면 실패의 원인이었다.
   const cat = JSON.parse(fs.readFileSync(path.join(ROOT, 'mcp-configs/mcp-servers.json'), 'utf8'));
   for (const [name, def] of Object.entries(cat.mcpServersDevops.servers)) {
-    const pinned = def.args.find((a) => /^awslabs/.test(a) || /^hashicorp\//.test(a));
+    const pinned = def.args.find((a) => /^(awslabs|mcp-proxy-for-aws)/.test(a) || /^hashicorp\//.test(a));
     assert.ok(pinned, `${name}: 패키지/이미지 인자 존재`);
     assert.ok(!/@latest$|:latest$/.test(pinned), `${name}: latest 금지(재현성) — ${pinned}`);
     assert.match(pinned, /[@:]\d+\.\d+\.\d+$/, `${name}: 정확한 버전 핀 필요 — ${pinned}`);
@@ -187,8 +186,8 @@ test('devops 백엔드 버전은 핀되어 있다(floating latest 금지)', () =
 
 test('devops 백엔드는 쓰기 권한을 켜지 않는다(read-biased 가드)', () => {
   // 뮤테이션은 devops 에이전트의 plan→승인→execute 흐름(aws CLI — V3 에는 use_aws 가 없다)이 담당한다.
-  // aws-iam 은 서버 기본값이 read-only 이므로 `--allow-write` 가 없어야 하고,
-  // aws-ecs 는 env 로 명시 차단한다. 둘 중 하나라도 뒤집히면 이 테스트가 실패한다.
+  // aws-ecs 는 AWS 호스티드 서버라 프록시의 --read-only 가 readOnlyHint 가 true 가 아닌 도구를 모두 뺀다.
+  // 그 플래그가 빠지거나 aws-iam(upstream deprecated)이 되살아나면 이 테스트가 실패한다.
   const cat = JSON.parse(fs.readFileSync(path.join(ROOT, 'mcp-configs/mcp-servers.json'), 'utf8'));
   for (const [name, def] of Object.entries(cat.mcpServersDevops.servers)) {
     const args = (def.args || []).join(' ');
@@ -197,7 +196,10 @@ test('devops 백엔드는 쓰기 권한을 켜지 않는다(read-biased 가드)'
       if (/^ALLOW_(WRITE|SENSITIVE_DATA)$/.test(k)) assert.strictEqual(v, 'false', `${name}: ${k} 는 false 여야 함`);
     }
   }
-  assert.strictEqual(cat.mcpServersDevops.servers['aws-ecs'].env.ALLOW_WRITE, 'false', 'aws-ecs 는 ALLOW_WRITE 를 명시 차단');
+  const ecs = cat.mcpServersDevops.servers['aws-ecs'];
+  assert.ok(ecs.args.includes('--read-only'), 'aws-ecs 는 --read-only 로 쓰기 도구 차단');
+  assert.ok(ecs.args.includes('https://ecs-mcp.${AWS_REGION}.api.aws/mcp'), 'aws-ecs 는 AWS 호스티드 엔드포인트(리전은 AWS_REGION)');
+  assert.ok(!cat.mcpServersDevops.servers['aws-iam'], 'aws-iam 은 제거됨(upstream deprecated)');
 });
 
 test('baseURL 후행 슬래시 정규화: 이중 슬래시 URL 생성 안 함', () => {
@@ -261,7 +263,7 @@ test('e2e: install.js ide (프록시 옵션 없음) → devops MCP 는 stdio 로
     assert.strictEqual(r.status, 0, `install exit 0 (${r.stderr})`);
     const { mcpServers } = JSON.parse(fs.readFileSync(path.join(tmp, '.kiro', 'settings', 'mcp.json'), 'utf8'));
     assert.strictEqual(mcpServers.cloudwatch.command, 'uvx');
-    assert.deepStrictEqual(mcpServers.cloudwatch.args, ['awslabs.cloudwatch-mcp-server@0.1.8']);
+    assert.deepStrictEqual(mcpServers.cloudwatch.args, ['awslabs.cloudwatch-mcp-server@0.3.2']);
     assert.ok(!mcpServers.fetch || !mcpServers.fetch.url, '범용 프록시는 opt-in 이라 URL 아님');
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });

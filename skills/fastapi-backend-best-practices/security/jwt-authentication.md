@@ -2,8 +2,10 @@
 
 ```python
 # src/core/security.py
-from datetime import datetime, timedelta
-from jose import jwt, JWTError
+from datetime import UTC, datetime, timedelta
+
+import jwt  # PyJWT
+from jwt.exceptions import InvalidTokenError
 from fastapi import HTTPException, status
 
 from src.config import get_settings
@@ -15,10 +17,10 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None) -> s
     to_encode = data.copy()
     
     if expires_delta:
-        expire = datetime.utcnow() + expires_delta
+        expire = datetime.now(UTC) + expires_delta
     else:
-        expire = datetime.utcnow() + timedelta(minutes=settings.access_token_expire_minutes)
-        
+        expire = datetime.now(UTC) + timedelta(minutes=settings.access_token_expire_minutes)
+
     to_encode.update({"exp": expire})
     encoded_jwt = jwt.encode(to_encode, settings.secret_key, algorithm="HS256")
     return encoded_jwt
@@ -30,7 +32,7 @@ def decode_access_token(token: str) -> dict:
     try:
         payload = jwt.decode(token, settings.secret_key, algorithms=["HS256"])
         return payload
-    except JWTError:
+    except InvalidTokenError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Could not validate credentials",

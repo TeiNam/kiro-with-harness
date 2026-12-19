@@ -93,9 +93,8 @@ test('CLI 계획: .kiro.hook 없음 + pre-write-guard 스크립트 + mcp.json �
   assert.ok(plan.ops.some((o) => o.destRel === 'hooks/pre-write-guard.sh'), 'pre-write-guard 훅 스크립트 설치');
   assert.ok(!plan.ops.some((o) => o.destRel === 'settings/mcp.json'), 'CLI 글로벌은 mcp.json 미생성(IDE 전용)');
   assert.ok(plan.ops.some((o) => o.destRel === 'steering/minimal-core.md'), 'minimal-core 는 서브에이전트의 유일한 보안·git·AWS 규칙 출처라 설치');
-  for (const dup of ['steering/AGENTS.md', 'steering/ponytail.md']) {
-    assert.ok(!plan.ops.some((o) => o.destRel === dup), `${dup} 는 프롬프트에 이미 있어 steering 으로 중복 설치하지 않는다`);
-  }
+  assert.ok(!plan.ops.some((o) => o.destRel === 'steering/AGENTS.md'), 'AGENTS.md 는 오케스트레이터 프롬프트에 이미 있어 steering 으로 중복 설치하지 않는다');
+  assert.ok(plan.ops.some((o) => o.destRel === 'steering/ponytail.md'), 'ponytail 은 kiro_default·Crew 세션에도 닿도록 steering 으로 설치');
   assert.ok(plan.postInstall.includes('kiro-cli agent set-default kiro-cli'), 'orchestrator 기본 지정');
 });
 

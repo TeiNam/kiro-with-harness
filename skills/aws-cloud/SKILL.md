@@ -13,7 +13,7 @@ Pick the lightest service that meets the SLA and the lowest-blast-radius IAM pol
 
 - Designing AWS infrastructure (IaC or console)
 - IAM policy review or scoping a new role
-- Picking between Lambda / Fargate / EC2 / App Runner
+- Picking between Lambda / Fargate / EC2 / ECS Express Mode
 - S3 access patterns (signed URLs, lifecycle, replication, classes)
 - RDS / Aurora connection pooling, IAM auth, failover
 - Diagnosing CloudWatch logs/metrics, X-Ray traces
@@ -78,8 +78,10 @@ def handler(event, context):
   1. Smaller package — drop unused deps, use Lambda layers for shared SDKs
   2. Increase memory (CPU scales with memory; often *cheaper* per request)
   3. **Provisioned concurrency** only for latency-critical paths
-  4. SnapStart for Java/Python (free, but breaks if code touches randomness/time at init)
-- **Container images** when the package > 50 MB zipped or you need a custom runtime. Slower cold start but no layer juggling.
+  4. SnapStart for Java/Python/.NET (no extra cost on Java; Python/.NET pay snapshot
+     caching + per-restore charges; breaks if code touches randomness/time at init)
+- **Container images** when the package > 50 MB zipped or you need a custom
+  runtime. Slower cold start but no layer juggling.
 - **Concurrency limits per function** prevent one runaway from starving others.
 - **Dead-letter queues** (SQS) for async invocations — silent failures otherwise.
 - **Lambda Powertools** (Python/TypeScript) for structured logging, tracing, metrics, idempotency — don't reinvent.
@@ -91,7 +93,7 @@ def handler(event, context):
 | 1–20 services, no k8s expertise on team | **ECS + Fargate** |
 | GPU / spot / very high density | **ECS on EC2** |
 | Multi-tenant, complex routing, k8s ecosystem | **EKS** |
-| Single container, HTTP-only, autoscale to zero | **App Runner** |
+| Single container, HTTP-only, minimal ops | **ECS Express Mode** (App Runner is closed to new customers) |
 
 Fargate task definition essentials:
 - `awsvpc` networking — task gets its own ENI, security group, no port mapping
@@ -109,7 +111,7 @@ Fargate task definition essentials:
   ```
 - **RDS Proxy** for Lambda → RDS (avoids connection storms). For ECS/EKS, a PgBouncer sidecar is usually cheaper.
 - **Multi-AZ** for any production workload. **Read replicas** are not failover — they have replication lag.
-- **Performance Insights** is the first stop for "the DB feels slow." Enable it; the long-term retention tier is worth the small cost.
+- **CloudWatch Database Insights** (replaced Performance Insights, EOL 2026-07-31) is the first stop for "the DB feels slow." Standard mode keeps 7 days free and 1–24 months paid; Advanced adds fleet views and per-query analysis.
 - **Aurora Serverless v2** for spiky / dev workloads. Don't use it for steady high-throughput — provisioned is cheaper at constant load.
 
 ## Networking: VPC Sanity
@@ -131,18 +133,29 @@ Fargate task definition essentials:
 
 - **Budgets with alarms** at 50/80/100% of monthly target — set on day one.
 - **Cost Anomaly Detection** is free and catches the surprises Budgets miss.
-- **Savings Plans** for steady compute (EC2 + Fargate + Lambda) — Compute Savings Plans flex across services.
-- **Reserved Instances** are obsolete for new commitments; use Savings Plans.
+- **Savings Plans** for steady compute (EC2 + Fargate + Lambda) — Compute Savings
+  Plans flex across services.
+- **Database Savings Plans** (up to 35%) for steady database spend — Aurora, RDS,
+  DynamoDB, ElastiCache, DocumentDB, Neptune, Keyspaces, Timestream, DMS,
+  OpenSearch; apply to the latest instance generations and serverless usage.
+- **Reserved Instances** only where Savings Plans don't reach — e.g. Redshift,
+  or older instance generations Database SPs don't cover.
 - **S3 Storage Lens** + **Trusted Advisor** monthly review.
 - Tag everything with `Environment`, `Service`, `Owner` from day one — adding tags later is a multi-week archaeology project.
 - Pair with the devops agent's `@aws-pricing` (pre-deploy estimate) and `@aws-billing-cost-management` (actuals) MCP servers.
 
 ## IaC: CDK vs Terraform
 
-- **CDK** when the team writes TypeScript/Python and stays AWS-only — generates CFN, integrates with the Constructs library.
-- **Terraform** when multi-cloud, or when you need readable plan diffs that aren't 4000 lines of CloudFormation. For greenfield Terraform, follow the `terraform-deployment` skill (pin latest stable, lock, remote state).
-- Either way: **state in S3 + lock**, **plan in CI**, **apply only from CI** with OIDC, never from a laptop.
-- Avoid **drift** by setting `prevent_destroy` / `removalPolicy=RETAIN` on stateful resources (RDS, S3, KMS keys).
+- **CDK** when the team writes TypeScript/Python and stays AWS-only — generates
+  CFN, integrates with Constructs library.
+- **Terraform** when multi-cloud, or when you need readable plan diffs that
+  aren't 4000 lines of CloudFormation. For greenfield Terraform, follow the
+  `terraform-deployment` skill (pin latest stable, lock, remote state).
+- Either way: **state in S3 with `use_lockfile = true`** (S3-native locking;
+  the DynamoDB `dynamodb_table` lock is deprecated), **plan in CI**, **apply only
+  from CI** with OIDC, never from a laptop.
+- Avoid **drift** by setting `prevent_destroy` / `removalPolicy=RETAIN` on
+  stateful resources (RDS, S3, KMS keys).
 
 ## Common Pitfalls
 
@@ -151,7 +164,7 @@ Fargate task definition essentials:
 - **`s3:*` in policies** — never. Scope to actual actions.
 - **Default VPCs** — delete them; only use VPCs you defined.
 - **Lambda inside VPC without endpoints** — pulls every Secrets Manager / DDB call through NAT. Add endpoints.
-- **Aurora Serverless v1** — deprecated; migrate to v2.
+- **Aurora Serverless v1** — end of support 2025-03-31; use Serverless v2.
 
 ## Related
 

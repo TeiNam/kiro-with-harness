@@ -70,7 +70,7 @@ export function useDebounce<T>(value: T, delay: number): T {
 
 ```tsx
 export function usePrevious<T>(value: T): T | undefined {
-  const ref = useRef<T>()
+  const ref = useRef<T | undefined>(undefined)   // @types/react 19: useRef requires an argument
   useEffect(() => { ref.current = value })
   return ref.current
 }

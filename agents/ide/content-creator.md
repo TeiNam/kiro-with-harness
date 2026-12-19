@@ -3,6 +3,25 @@ name: content-creator
 description: Platform-native content and social media specialist. Creates content for X, LinkedIn, newsletters, and video scripts. Adapts content per platform. Use for social posts, content calendars, and multi-platform campaigns.
 model: claude-haiku-5.5
 tools: ["read", "write"]
+permissions: {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "./**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ]
+  }
 ---
 
 # Content Creator

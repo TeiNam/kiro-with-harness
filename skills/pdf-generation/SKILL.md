@@ -42,6 +42,7 @@ SimpleDocTemplate("report.pdf", pagesize=letter).build(
 ```
 
 HTML route: `weasyprint.HTML(string=rendered_html).write_pdf("out.pdf")`.
+Untrusted input: render templates with Jinja2 `autoescape=True`. If any HTML/CSS comes from users, pass a custom `url_fetcher` that rejects `file://` and non-allowlisted hosts (the default fetcher reads local files), and run WeasyPrint with time and memory limits.
 Markdown route: `pandoc report.md -o report.pdf --pdf-engine=typst`.
 
 ## Gotchas (encode these)

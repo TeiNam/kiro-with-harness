@@ -33,9 +33,9 @@ picking the right loop shape for the work.
 
 | Primitive | Shape | Use when |
 |---|---|---|
-| **`/goal`** (CLI 2.7+) | One agent iterates until the goal is met (default 5, `--max N`), self-verifying before it stops | A single objective with checkable criteria — "make tests pass", "get the build green", "implement X to spec" |
-| **Subagent Review Loops** (CLI 2.5+) | A reviewer stage rejects work back to the implementer and repeats until it passes | Quality gate on generated work — implement → `code-reviewer`/`peer-reviewer` → fix → re-review |
-| **DAG delegation** | Independent stages run in parallel, results verified then converged | Work that fans out (research tracks, multi-file edits) — see `AGENTS.md` delegation rules |
+| **`/goal`** (CLI 2.7+; not in the IDE — there, put the same completion contract in the prompt) | One agent iterates until the goal is met (default 5, `--max N`), self-verifying before it stops | A single objective with checkable criteria — "make tests pass", "get the build green", "implement X to spec" |
+| **Subagent Review Loops** (CLI 2.5+, IDE) | A reviewer stage rejects work back to the implementer and repeats until it passes | Quality gate on generated work — implement → `code-reviewer`/`peer-reviewer` → fix → re-review |
+| **DAG delegation** | Independent stages run in parallel, results verified then converged | Work that fans out (research tracks, multi-file edits) — in the CLI see the `kiro-cli` orchestrator's delegation rules; in the IDE the main agent plans the same DAG |
 
 Combine them: a `/goal` loop can delegate exploration to a sub-agent and use a reviewer loop as its verification gate.
 
@@ -71,7 +71,7 @@ This mirrors TDD (`test-driven-development`, `verification-before-completion`): 
 
 - **`peer-reviewer` / `code-reviewer`** as the verification stage of a review loop (cross-model second opinion reduces single-model blind spots).
 - **`lessons-learned`** so repeated corrections inside loops become durable one-line lessons, not re-learned every run.
-- **`scripts/eval-models.js`** (this repository) when you need to *measure* a model or agent on fixed tasks over time, not just pass/fail once.
+- **`scripts/eval-models.js` in the kiro-with-harness repository** (not installed; run from a checkout) when you need to *measure* a model or agent on fixed tasks over time, not just pass/fail once.
 - **Plan first** for multi-step goals — a stepwise plan gives the loop discrete, checkable milestones.
 
 ## Anti-patterns
@@ -87,4 +87,4 @@ This mirrors TDD (`test-driven-development`, `verification-before-completion`): 
 - `verification-before-completion` — the verification discipline a loop's GREEN gate uses
 - `test-driven-development` — RED→GREEN as the canonical verifiable loop
 - `systematic-debugging` — root-cause first when the loop stops making progress
-- `AGENTS.md` (steering) — delegation / DAG / verify-then-converge rules
+- `kiro-cli` orchestrator prompt (`agents/cli/global/kiro-cli.json`, summarized in the harness repo's `agents/AGENTS.md`) — delegation / DAG / verify-then-converge rules

@@ -12,7 +12,7 @@ Loose coupling between services. Emits events and subscribers react to them.
 
 ```python
 # domain/events.py
-from datetime import datetime
+from datetime import UTC, datetime
 from pydantic import BaseModel, Field
 from uuid import UUID, uuid4
 
@@ -20,7 +20,7 @@ from uuid import UUID, uuid4
 class DomainEvent(BaseModel):
     """Base for all domain events."""
     event_id: UUID = Field(default_factory=uuid4)
-    occurred_at: datetime = Field(default_factory=datetime.utcnow)
+    occurred_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     event_type: str
 
 
@@ -93,11 +93,15 @@ event_bus.subscribe("order.placed", on_order_placed_analytics)
 
 ```python
 # shared/redis_event_bus.py
-import json
 from redis.asyncio import Redis
 import logging
 
 logger = logging.getLogger(__name__)
+
+# event_type → concrete event class, so handlers get the same model the in-memory bus passes
+EVENT_TYPES: dict[str, type[DomainEvent]] = {
+    cls.model_fields["event_type"].default: cls for cls in DomainEvent.__subclasses__()
+}
 
 
 class RedisEventBus:
@@ -126,11 +130,11 @@ class RedisEventBus:
                 continue
             channel = message["channel"].decode()
             event_type = channel.split(":", 1)[1]
-            data = json.loads(message["data"])
+            event = EVENT_TYPES.get(event_type, DomainEvent).model_validate_json(message["data"])
 
             for handler in self._handlers.get(event_type, []):
                 try:
-                    await handler(data)
+                    await handler(event)
                 except Exception:
-                    logger.exception("event_handler_error", event_type=event_type)
+                    logger.exception("event_handler_error", extra={"event_type": event_type})
 ```

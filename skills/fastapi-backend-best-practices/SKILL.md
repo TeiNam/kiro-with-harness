@@ -190,8 +190,9 @@ router = APIRouter(
 async def create_order(...): ...               # summary·response_model 은 라우트마다 필수
 ```
 
-- **`Depends` 가 아니라 `Security`** — `Depends` 는 검증은 하지만 OpenAPI 의 `security` 로
-  올라가지 않아 스펙과 Swagger 가 무인증처럼 보인다.
+- **`Depends` 가 아니라 `Security`** — 스펙의 `security` 는 의존성 트리 안의 보안 스킴
+  (`OAuth2PasswordBearer` 등)에서 나오므로 `Depends` 로도 올라간다. `Security` 를 쓰는 이유는
+  `scopes=[...]` 를 선언해 스펙에 스코프까지 드러내고, 인증 의존성임을 코드에서 한눈에 보이게 하기 위해서다.
 - **개별 라우트에만 인증을 붙이지 않는다** — 나중에 추가된 형제 라우트가 무인증으로 열린다.
 - 기본은 잠그고 공개만 뚫는다(`/auth/login`·`/health`). 반대로 하면 새 라우트가 기본 노출된다.
 - **이걸 잊지 않는 방법은 테스트다**: OpenAPI 스펙을 순회해 `summary`·`tags` 누락과
@@ -237,7 +238,7 @@ except Exception:
 Framework:  FastAPI, uvicorn
 Validation: Pydantic v2
 HTTP:       httpx (async)
-Cache:      Redis (aioredis)
+Cache:      Redis (redis.asyncio — aioredis 는 redis-py 로 흡수됨)
 Task:       Celery / ARQ / SAQ
 Testing:    pytest, pytest-asyncio, httpx
 Logging:    structlog

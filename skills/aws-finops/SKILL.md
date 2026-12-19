@@ -53,8 +53,8 @@ Savings Plan·RI 구매는 되돌릴 수 없다. 분석 결과(종류·금액·�
 ## Inform: 먼저 보이게 만든다
 
 ### 비용 데이터 소스 (가벼운 것 → 무거운 것)
-- **Cost Explorer** — 콘솔·API 로 필터·그룹핑·예측. 일상 분석의 기본. 히스토리 최대
-  13개월 + 예측 18개월, 일/월(유료로 시간) 단위. UI 는 무료지만 **API 는 요청당 $0.01**
+- **Cost Explorer** — 콘솔·API 로 필터·그룹핑·예측. 일상 분석의 기본. 히스토리 기본
+  13개월(multi-year data 를 켜면 월 단위 최대 38개월) + 예측 18개월, 일/월(유료로 시간) 단위. UI 는 무료지만 **API 는 요청당 $0.01**
   (페이지네이션 주의). 프로그래밍 접근은 `ce:GetCostAndUsage`.
 - **Data exports (CUR 2.0)** — 시간별·리소스별 최상세 원장. S3 로 내보내 Athena·
   QuickSight 로 쿼리. **단위 경제학·상세 배분엔 CUR 이 필수** (Cost Explorer 로는 한계).
@@ -93,9 +93,9 @@ Savings Plan·RI 구매는 되돌릴 수 없다. 분석 결과(종류·금액·�
 
 | | Savings Plans | Reserved Instances |
 |--|--------------|--------------------|
-| 유연성 | **Compute SP**: 높음(패밀리·리전·OS 바뀌어도 적용). **EC2 Instance SP**: 중간(리전 내 패밀리 고정) | 낮음(특정 조건 고정) |
-| 대상 | Compute SP(EC2·Fargate·Lambda), EC2 Instance SP(EC2 전용) | EC2·RDS·Redshift·ElastiCache·OpenSearch. DynamoDB 는 RI 가 아니라 별도 "reserved capacity" |
-| 권장 | **대부분의 경우 SP 우선** — 워크로드가 변해도 할인 유지 | RDS·Redshift 등 SP 미지원 서비스, 또는 변동 없는 고정 워크로드 |
+| 유연성 | **Compute SP**: 높음(패밀리·리전·OS 바뀌어도 적용). **EC2 Instance SP**: 중간(리전 내 패밀리 고정). **Database SP**: 높음(엔진·패밀리·크기·AZ·리전 바뀌어도 적용, 서버리스 포함) | 낮음(특정 조건 고정) |
+| 대상 | Compute SP(EC2·Fargate·Lambda), EC2 Instance SP(EC2 전용), **Database SP**(최대 35% — Aurora·RDS·DynamoDB·ElastiCache·DocumentDB·Neptune·Keyspaces·Timestream·DMS·OpenSearch, 최신 인스턴스 세대 기준) | EC2·RDS·Redshift·ElastiCache·OpenSearch. DynamoDB 는 RI 가 아니라 별도 "reserved capacity" |
+| 권장 | **대부분의 경우 SP 우선** — 워크로드가 변해도 할인 유지 | Redshift 처럼 SP 가 없는 서비스, Database SP 가 덮지 않는 구세대 인스턴스, 또는 변동 없는 고정 워크로드 |
 
 - **커버리지**(커밋으로 덮인 사용 비율)와 **유틸리제이션**(산 커밋을 실제로 쓴 비율)을
   둘 다 본다. 유틸이 낮으면 과잉 구매(돈 낭비), 커버리지가 낮으면 절감 기회 잔존.

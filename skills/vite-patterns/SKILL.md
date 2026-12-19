@@ -1,7 +1,7 @@
 ---
 name: vite-patterns
 description: >
-  Vite 6/7+ build tool patterns: config, plugins, HMR, env vars, dev proxy,
+  Vite 8+ build tool patterns (v6/7 differences noted): config, plugins, HMR, env vars, dev proxy,
   library mode, dependency pre-bundling, build optimization, security
   pitfalls. Trigger keywords: vite.config.ts, vite.config.js, defineConfig,
   loadEnv, import.meta.env, VITE_, vite-plugin-checker, vite-tsconfig-paths,
@@ -14,7 +14,7 @@ workloads: [frontend]
 
 # Vite Patterns
 
-Build tool and dev-server patterns for Vite 6/7+. Configuration, plugins, HMR, env vars, library mode, common pitfalls.
+Build tool and dev-server patterns for Vite 8+ (v6/7 differences noted). Configuration, plugins, HMR, env vars, library mode, common pitfalls.
 
 ## When to Activate
 
@@ -29,15 +29,15 @@ Build tool and dev-server patterns for Vite 6/7+. Configuration, plugins, HMR, e
 ## How Vite Works
 
 - **Dev** — serves source files as native ESM. Transforms happen on demand per request → fast cold start, precise HMR.
-- **Build** — Rolldown (v7+) or Rollup (v5–6) bundles for production with tree-shaking, code-splitting, and Oxc minification.
-- **Pre-bundling** — esbuild converts CJS/UMD deps to ESM once, caches under `node_modules/.vite`. Subsequent starts skip the work.
+- **Build** — Rolldown (v8+) bundles for production with tree-shaking, code-splitting, and Oxc minification. v6/7 use Rollup + esbuild minify (`build.rollupOptions`).
+- **Pre-bundling** — Rolldown (v8+; esbuild in v6/7) converts CJS/UMD deps to ESM once, caches under `node_modules/.vite`. Subsequent starts skip the work.
 - **Plugins** — share one interface across dev and build.
 - **Env vars** — `VITE_`-prefixed are statically inlined at build time; everything else is invisible to client code.
 
 ## Defaults
 
-- **Vite**: 6+ (Rolldown by default in v7+; Rollup before).
-- **Minify**: `oxc` (default) or `terser`. Don't use deprecated `esbuild`.
+- **Vite**: 8+ (Rolldown + Oxc). v6/7 use Rollup (`build.rollupOptions`) and esbuild.
+- **Minify**: `oxc` (v8 default) or `terser`. `esbuild` is deprecated in v8 (it was the v6/7 default).
 - **Sourcemaps in prod**: `false` unless uploaded to an error tracker.
 - **Type check**: Vite does NOT type-check. Add `vite-plugin-checker` *and* run `tsc --noEmit` in CI.
 - **Aliases**: derive from `tsconfig.json` via `vite-tsconfig-paths` — don't hand-roll `resolve.alias`.
@@ -72,7 +72,7 @@ Build tool and dev-server patterns for Vite 6/7+. Configuration, plugins, HMR, e
 | Backend proxy | `server.proxy['/api']: { target, changeOrigin: true }` |
 | Container / remote dev | `server.host: true` |
 | Pre-warm hot routes | `server.warmup.clientFiles: [...]` |
-| Group vendor chunks | `build.rolldownOptions.output.manualChunks` |
+| Group vendor chunks | `build.rolldownOptions.output.codeSplitting.groups` (v8; v6/7: `build.rollupOptions.output.manualChunks`) |
 | Library mode | `build.lib` + `rolldownOptions.external: [peer-deps]` |
 | Smoke-test build | `vite build && vite preview` (NOT prod) |
 | Profile slow dev | `vite --profile`, then load `.cpuprofile` in Speedscope |
@@ -86,4 +86,4 @@ Build tool and dev-server patterns for Vite 6/7+. Configuration, plugins, HMR, e
 
 - [vite.dev/guide](https://vite.dev/guide/) — official docs.
 
-**Remember**: Vite is fast in dev because it skips bundling. Surprises happen when dev (esbuild transform) and build (Rolldown bundle) disagree — always smoke-test with `vite build && vite preview` before deploying.
+**Remember**: Vite is fast in dev because it skips bundling. Surprises happen when dev (unbundled ESM) and build (Rolldown bundle) disagree — always smoke-test with `vite build && vite preview` before deploying.

@@ -4,11 +4,9 @@
 
 ```python
 # tests/conftest.py
-import asyncio
 from collections.abc import AsyncGenerator
 from unittest.mock import AsyncMock
 
-import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
@@ -16,12 +14,11 @@ from src.main import create_app
 from src.dependencies import get_db
 
 
-@pytest.fixture(scope="session")
-def event_loop():
-    """Session-scoped event loop."""
-    loop = asyncio.new_event_loop()
-    yield loop
-    loop.close()
+# pytest-asyncio 1.x ignores a custom `event_loop` fixture (removed).
+# To share one loop across the session, set the loop scope instead:
+#   @pytest_asyncio.fixture(scope="session", loop_scope="session")
+#   async def shared_resource(): ...
+# and mark tests that use it with @pytest.mark.asyncio(loop_scope="session").
 
 
 @pytest_asyncio.fixture
@@ -91,6 +88,7 @@ Refer to the mounted DB skill's testing guide and add them to `conftest.py`.
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"  # unset → PytestDeprecationWarning
 addopts = "-v --cov=src --cov-report=term-missing --cov-fail-under=80"
 ```
 

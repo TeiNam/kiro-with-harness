@@ -76,8 +76,8 @@ When indexing an array field, **each array element is stored as a separate index
 await db.contents.create_index("tags", name="idx_contents_tags")
 
 # Query: documents containing "mongodb" in tags array
-await db.contents.find({"tags": "mongodb"})              # Single tag
-await db.contents.find({"tags": {"$all": ["mongodb", "database"]}})  # Contains all
+await db.contents.find({"tags": "mongodb"}).to_list(100)              # Single tag
+await db.contents.find({"tags": {"$all": ["mongodb", "database"]}}).to_list(100)  # Contains all
 
 # Nested array fields also possible
 await db.users.create_index("addresses.city", name="idx_users_city")
@@ -109,9 +109,9 @@ await db.contents.create_index(
 
 # WARNING: Partial index activates only when query includes partialFilterExpression condition
 # Below query does not use idx_contents_published_at (status condition missing)
-await db.contents.find({"published_at": {"$gte": since}})  # FAIL: COLLSCAN
+await db.contents.find({"published_at": {"$gte": since}}).to_list(100)  # FAIL: COLLSCAN
 # Below query uses it
-await db.contents.find({"status": "published", "published_at": {"$gte": since}})  # PASS:
+await db.contents.find({"status": "published", "published_at": {"$gte": since}}).to_list(100)  # PASS:
 ```
 
 ### 5. TTL Index — Auto-Expiration
@@ -148,7 +148,7 @@ await db.contents.create_index(
 await db.contents.find(
     {"$text": {"$search": "MongoDB index"}},
     {"score": {"$meta": "textScore"}}   # Relevance score
-).sort([("score", {"$meta": "textScore"})])
+).sort([("score", {"$meta": "textScore"})]).to_list(100)
 ```
 
 > WARNING: Only one Text index per collection. Must combine multiple fields into one Text index.
@@ -179,7 +179,7 @@ await db.contents.create_index(
 await db.contents.find(
     {"user_id": user_id, "status": "published"},
     {"title": 1, "thumbnail_url": 1, "published_at": 1, "_id": 0}
-).sort("published_at", DESCENDING)
+).sort("published_at", DESCENDING).to_list(100)
 ```
 
 ---

@@ -28,18 +28,17 @@ DevOps 서버는 **아무것도 상주하지 않습니다**: 도구를 사용 �
 | aws-documentation | 0.58초 |
 | cloudwatch | 1.6초 |
 | aws-pricing | 2.0초 |
-| aws-iam | 2.1초 |
 | aws-billing-cost-management | 3.1초 |
-| aws-ecs | 4.9초 |
+| aws-ecs (호스팅, `mcp-proxy-for-aws`) | 로컬 프록시 기동 ~1초; 원격 handshake는 측정 안 함(자격증명 필요) |
 
 따라서 프록시는 불필요했습니다. 이를 제거하면서 `~/.aws`를 마운트한 인증 없는 `:9092` 엔드포인트도 사라졌고, SSO 토큰 새로고침(`aws sso login --profile <name>`)이 읽기전용 마운트에 막히지 않고 즉시 반영된다는 뜻입니다.
 
 > **Cold start.** 버전이 핀된 것의 첫 실행은 uv 캐시로 다운로드됩니다(최악의 경우 ~30초). 첫 devops 호출이 빠르기를 원하면 미리 warm up하세요:
 > ```bash
-> for p in awslabs.aws-documentation-mcp-server@1.1.30 awslabs.cloudwatch-mcp-server@0.1.8 \
->          awslabs.aws-pricing-mcp-server@1.0.34 awslabs.billing-cost-management-mcp-server@0.0.33 \
->          awslabs.iam-mcp-server@1.0.25; do uvx "$p" --help >/dev/null 2>&1; done
-> docker pull hashicorp/terraform-mcp-server:1.0.0
+> for p in awslabs.aws-documentation-mcp-server@1.2.8 awslabs.cloudwatch-mcp-server@0.3.2 \
+>          awslabs.aws-pricing-mcp-server@1.1.3 awslabs.billing-cost-management-mcp-server@0.0.49 \
+>          mcp-proxy-for-aws@2.0.1; do uvx "$p" --help >/dev/null 2>&1; done
+> docker pull hashicorp/terraform-mcp-server:1.4.1
 > ```
 
 ## 범용 프록시(`--mcp-proxy`, IDE 계층)
@@ -81,7 +80,7 @@ Kiro가 자체 제공하므로 하네스는 나열하지 않습니다: `memory`,
 | 서버 | 전송 | 워크로드 | 용도 |
 |------|------|----------|------|
 | cloudflare-docs | http | cloud | Cloudflare 문서 검색 |
-| mcpydoc | stdio (기본 비활성) | python | Python 패키지 문서 + 코드 분석 (venv 자동 감지) |
+| mcpydoc | stdio (기본 비활성) | python | Python 패키지 문서 + 코드 분석 (`uvx mcpydoc`, 프로젝트 venv 는 `uv run --with mcpydoc mcpydoc`) |
 
 ## DevOps / 인프라 (온디맨드 stdio, cloud 워크로드 — devops 에이전트 사용)
 
@@ -89,22 +88,25 @@ Kiro가 자체 제공하므로 하네스는 나열하지 않습니다: `memory`,
 
 | 서버 | 백엔드 | 용도 |
 |------|--------|------|
-| terraform | `docker run -i --rm hashicorp/terraform-mcp-server:1.0.0` | Terraform Registry: provider/module 문서 + 버전 |
-| aws-documentation | `uvx awslabs.aws-documentation-mcp-server@1.1.30` | AWS 문서 검색 + 추천 |
-| cloudwatch | `uvx awslabs.cloudwatch-mcp-server@0.1.8` | 메트릭, 알람, Logs Insights |
-| aws-ecs | `uvx --from awslabs-ecs-mcp-server@0.1.34 ecs-mcp-server` | ECS 검사 (`ALLOW_WRITE=false`) |
-| aws-iam | `uvx awslabs.iam-mcp-server@1.0.25` | IAM 사용자/역할/정책 (민감 — 읽기전용, 기본 비활성) |
+| terraform | `docker run -i --rm hashicorp/terraform-mcp-server:1.4.1` | Terraform Registry: provider/module 문서 + 버전 |
+| aws-documentation | `uvx awslabs.aws-documentation-mcp-server@1.2.8` | AWS 문서 검색 + 추천 |
+| cloudwatch | `uvx awslabs.cloudwatch-mcp-server@0.3.2` | 메트릭, 알람, Logs Insights |
+| aws-ecs | `uvx mcp-proxy-for-aws@2.0.1 https://ecs-mcp.${AWS_REGION}.api.aws/mcp --service ecs-mcp --region ${AWS_REGION} --read-only` | AWS가 호스팅하는 Amazon ECS MCP Server(프리뷰)로 ECS 검사와 장애 분석, 읽기 전용 도구만 |
 
 ## FinOps / 비용 (온디맨드 stdio, finops 워크로드)
 
 | 서버 | 백엔드 | 용도 |
 |------|--------|------|
-| aws-pricing | `uvx awslabs.aws-pricing-mcp-server@1.0.34` | 배포 전 비용 추정 (Price List API) |
-| aws-billing-cost-management | `uvx awslabs.billing-cost-management-mcp-server@0.0.33` | 실제 지출, 예산, Cost Explorer, 최적화 |
+| aws-pricing | `uvx awslabs.aws-pricing-mcp-server@1.1.3` | 배포 전 비용 추정 (Price List API) |
+| aws-billing-cost-management | `uvx awslabs.billing-cost-management-mcp-server@0.0.49` | 실제 지출, 예산, Cost Explorer, 최적화 |
 
 > **자격증명.** 이들은 호스트 프로세스로 실행되므로 `~/.aws`를 직접 읽고, `AWS_PROFILE` / `AWS_REGION`은 셸에서 옵니다. `aws sso login --profile <name>`이 즉시 반영됩니다. terraform, aws-documentation, aws-pricing은 자격증명이 불필요합니다.
 >
-> **쓰기 정책.** 세트는 읽기 편향입니다: aws-ecs는 `ALLOW_WRITE=false`로 실행되고, `awslabs.iam-mcp-server`는 `--allow-write` 없으면 읽기전용(기본값 — `uvx awslabs.iam-mcp-server@1.0.25 --help`로 확인)이므로 그 플래그를 절대 추가하지 마세요. 변경은 devops 에이전트의 plan → approval → execute 흐름에 속하며, 자동 승인 MCP 도구에 속하지 않습니다. `test/mcp-proxy.test.js`가 쓰기 플래그를 감지하면 빌드를 실패시킵니다.
+> **Hosted ECS.** `aws-ecs`는 AWS가 호스팅하는 Amazon ECS MCP Server에 연결하며, 이 서버는 프리뷰 단계입니다. 로컬 `mcp-proxy-for-aws` 프로세스가 로컬 자격증명으로 요청에 SigV4 서명을 합니다. 리전은 엔드포인트 URL의 일부이므로 `AWS_REGION`을 반드시 설정하세요. 호출자에게는 `ecs-mcp:UseMcp`와 `ecs-mcp:InvokeReadOnlyTools` IAM 액션, 그리고 ECS, CloudWatch Logs, ELB, EC2, ECR에 대한 읽기 권한이 필요합니다([AWS 시작 가이드](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-mcp-getting-started.html)). 이것이 대체한 로컬 `awslabs-ecs-mcp-server`는 upstream에서 레거시이며 fastmcp 4.x에서 크래시가 났습니다.
+>
+> **IAM.** IAM용 MCP 서버는 없습니다. `awslabs.iam-mcp-server`는 upstream에서 deprecated되었고 제거되었습니다. IAM 조회는 `aws` CLI로 합니다: `aws iam get-*` / `list-*`는 devops 에이전트에 사전 승인되어 있고, IAM 변경 명령은 실행 전에 확인을 받습니다.
+>
+> **쓰기 정책.** 세트는 읽기 편향입니다: aws-ecs는 프록시를 거쳐 `--read-only`로 실행되며, 이 플래그는 `readOnlyHint`가 true가 아닌 도구를 모두 제외하므로 절대 제거하지 마세요. 변경은 devops 에이전트의 plan → approval → execute 흐름에 속하며, 자동 승인 MCP 도구에 속하지 않습니다. `test/mcp-proxy.test.js`는 쓰기 플래그가 나타나거나 `--read-only`가 빠지면 빌드를 실패시킵니다.
 >
 > **버전 갱신.** 버전은 재현성을 위해 핀됩니다 — 떠다니는 `@latest`는 매번 시작할 때마다 다시 resolve되므로, 바로 이것이 콜드스타트 실패를 야기했습니다. 올리려면 `mcp-configs/mcp-servers.json`의 `mcpServersDevops.servers`를 수정한 뒤 `agents/cli/global/devops.json`에 미러하고 설치기를 다시 실행하세요. 두 파일이 일치하도록 보장하는 테스트가 있습니다.
 

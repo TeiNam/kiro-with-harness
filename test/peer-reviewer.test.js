@@ -24,8 +24,8 @@ const PEER_REVIEWER_PATH = path.join(ROOT, 'agents', 'cli', 'global', 'peer-revi
 
 // 모델 정책 SSOT 에서 파생한 기대값(peer-reviewer = deep-reasoning 천장 티어).
 const EXPECTED_MODEL = require('../scripts/lib/model-policy').identifierForRole('peer-reviewer');
-// V3 permissions(glob) — claude 호출은 묻지 않고 실행한다.
-const EXPECTED_ALLOWED_PATTERN = 'claude *';
+// V3 permissions(glob) — 읽기 전용(plan 모드) claude 호출만 묻지 않고 실행한다. 다른 모드는 부모 정책으로 묻는다.
+const EXPECTED_ALLOWED_PATTERN = 'claude -p --permission-mode plan*';
 // shell deny 가 반드시 유지해야 하는 안전 목록(rm/sudo/파괴적 git).
 const REQUIRED_DENIED = [
   'rm *',

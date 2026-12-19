@@ -35,7 +35,7 @@ Call the **resolve-library-id** MCP tool with:
 - **libraryName**: The library or product name taken from the user's question (e.g. `Next.js`, `Prisma`, `Supabase`).
 - **query**: The user's full question. This improves relevance ranking of results.
 
-You must obtain a Context7-compatible library ID (format `/org/project` or `/org/project/version`) before querying docs. Do not call query-docs without a valid library ID from this step.
+You must obtain a Context7-compatible library ID (format `/org/project`) before querying docs. Do not call query-docs without a valid library ID from this step.
 
 ### Step 2: Select the Best Match
 
@@ -44,7 +44,7 @@ From the resolution results, choose one result using:
 - **Name match**: Prefer exact or closest match to what the user asked for.
 - **Benchmark score**: Higher scores indicate better documentation quality (100 is highest).
 - **Source reputation**: Prefer High or Medium reputation when available.
-- **Version**: If the user specified a version (e.g. "React 19", "Next.js 15"), prefer a version-specific library ID if listed (e.g. `/org/project/v1.2.0`).
+- **Version**: If the user specified a version (e.g. "React 19", "Next.js 15"), keep the plain `/org/project` ID and pass the version in the `version` parameter (Step 3) instead of building an ID suffix.
 
 ### Step 3: Fetch the Documentation
 
@@ -52,6 +52,8 @@ Call the **query-docs** MCP tool with:
 
 - **libraryId**: The selected Context7 library ID from Step 2 (e.g. `/vercel/next.js`).
 - **query**: The user's specific question or task. Be specific to get relevant snippets.
+- **version** (optional): The version the user or project names (e.g. `15`, `^15.4.3` from `package.json`). Pass it here, not as a libraryId suffix; omit it for the latest docs.
+- **language** (optional): The programming language, so examples in that language rank first.
 
 Limit: do not call query-docs (or resolve-library-id) more than 3 times per question. If the answer is unclear after 3 calls, state the uncertainty and use the best information you have rather than guessing.
 
@@ -86,6 +88,6 @@ Limit: do not call query-docs (or resolve-library-id) more than 3 times per ques
 ## Best Practices
 
 - **Be specific**: Use the user's full question as the query where possible for better relevance.
-- **Version awareness**: When users mention versions, use version-specific library IDs from the resolve step when available.
+- **Version awareness**: When users or the project's manifest name a version, pass it in the `version` parameter of query-docs.
 - **Prefer official sources**: When multiple matches exist, prefer official or primary packages over community forks.
 - **No sensitive data**: Redact API keys, passwords, tokens, and other secrets from any query sent to Context7. Treat the user's question as potentially containing secrets before passing it to resolve-library-id or query-docs.

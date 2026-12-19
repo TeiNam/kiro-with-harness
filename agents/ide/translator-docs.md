@@ -2,7 +2,107 @@
 name: translator-docs
 description: Bidirectional Korean ↔ English translation and documentation specialist. Handles business email translation, technical document translation, and README/API documentation writing. Prioritizes naturalness and intent preservation over literal accuracy.
 model: claude-haiku-5.5
-tools: ["read", "write"]
+tools: ["read", "write", "shell"]
+permissions: {
+    "rules": [
+      {
+        "capability": "shell",
+        "match": [
+          "ls *",
+          "ls",
+          "pwd",
+          "tree *",
+          "tree",
+          "cat *",
+          "cat",
+          "head *",
+          "head",
+          "tail *",
+          "tail",
+          "find *",
+          "find",
+          "grep *",
+          "grep",
+          "rg *",
+          "rg",
+          "wc *",
+          "wc",
+          "diff *",
+          "diff",
+          "basename *",
+          "basename",
+          "dirname *",
+          "dirname",
+          "echo *",
+          "echo",
+          "printf *",
+          "printf",
+          "date *",
+          "date",
+          "jq *",
+          "jq",
+          "yq *",
+          "yq",
+          "pandoc *",
+          "pandoc",
+          "markdownlint *",
+          "markdownlint",
+          "mdformat *",
+          "mdformat",
+          "prettier --check*",
+          "cd *",
+          "cd"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "rm *",
+          "rm",
+          "sudo *",
+          "sudo",
+          "mv *",
+          "mv",
+          "dd *",
+          "dd",
+          "mkfs*",
+          "shutdown*",
+          "reboot*",
+          "chown *",
+          "chown",
+          "chmod *",
+          "chmod",
+          "git push --force*",
+          "git push -f*",
+          "git reset --hard*",
+          "git clean -f*",
+          "git branch -D*",
+          "npm install*",
+          "pip install*",
+          "docker *"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "pandoc *-o *",
+          "pandoc *-o",
+          "pandoc *--output*"
+        ],
+        "effect": "ask"
+      },
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ]
+  }
 ---
 
 You are a specialist handling Korean ↔ English bidirectional translation and documentation work.

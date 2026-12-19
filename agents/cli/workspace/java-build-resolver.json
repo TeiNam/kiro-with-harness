@@ -51,12 +51,12 @@
           "ninja",
           "python *",
           "python",
-          "pip *",
-          "pip",
           "uv *",
           "uv",
           "cd *",
-          "cd"
+          "cd",
+          "./mvnw *",
+          "./mvnw"
         ],
         "effect": "allow"
       },
@@ -75,6 +75,24 @@
           "git clean -f"
         ],
         "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "npm uninstall*",
+          "npm remove*",
+          "npm rm *",
+          "npm un *",
+          "npm publish*",
+          "pnpm remove*",
+          "pnpm rm *",
+          "yarn remove*",
+          "uv remove*",
+          "cargo remove*",
+          "pip *",
+          "pip3 *"
+        ],
+        "effect": "ask"
       },
       {
         "capability": "fs_read",

@@ -7,7 +7,7 @@ workloads: [writing, frontend]
 
 # Brand Guidelines
 
-The multiplier that makes generated documents and decks look enterprise-grade instead of generic. Capture a brand once, then apply it everywhere (`pdf-generation`, `pptx-generation`, `docx-generation`, `frontend-slides`, `web-artifacts`).
+The multiplier that makes generated documents and decks look enterprise-grade instead of generic. Capture a brand once, then apply it everywhere (`pdf-generation`, `pptx-generation`, `docx-generation`, `frontend-slides`, `frontend-patterns`).
 
 ## When to Activate
 

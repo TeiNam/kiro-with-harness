@@ -23,7 +23,7 @@ Build analytics tables on S3 with Apache Iceberg. Pick the storage model first (
 **engine** (Athena for SQL, Spark for heavy transforms). Architecture/IAM basics live in
 `aws-cloud`; DB-side modeling in the DB guideline skills; this skill is the lakehouse layer.
 
-> Verified against AWS S3 Tables / Athena / EMR docs and Apache Iceberg 1.11 (2026-06). Pin
+> Verified against AWS S3 Tables / Athena / EMR docs and Apache Iceberg 1.12 (2026-09). Pin
 > exact library versions (iceberg-spark-runtime, s3-tables-catalog) from Maven/AWS Labs before building.
 
 ## When to Activate
@@ -64,8 +64,8 @@ aws s3tables list-tables --table-bucket-arn <arn>
 ```
 
 - **Auto maintenance** (no optimizer config): compaction (`binpack` default; `sort`/`z-order` available), snapshot expiration, unreferenced-file removal, Intelligent-Tiering.
-- **analytics integration**: console-created buckets auto-integrate; **CLI/SDK/REST-created buckets need manual integration** (Lake Formation registers the bucket, adds the `s3tablescatalog` catalog to Glue). Then Athena/Redshift/EMR/QuickSight discover tables automatically.
-- IAM: `AmazonS3TablesFullAccess` + Lake Formation grants for fine-grained access.
+- **analytics integration**: console-created buckets auto-integrate; **CLI/SDK/REST-created buckets need manual integration** — `aws glue create-catalog` with a federated `s3tablescatalog` (needs `glue:CreateCatalog` + `glue:PassConnection`). IAM access control is the default; Lake Formation is optional for fine-grained grants. Then Athena/Redshift/EMR/QuickSight discover tables.
+- IAM: scope `s3tables:*` actions to specific table-bucket/table ARNs (`AmazonS3TablesFullAccess` only for admins/sandboxes); add Lake Formation grants only if you chose LF integration.
 - Quotas (adjustable): 10 table buckets/region, 10k namespaces & 10k tables per bucket.
 - **Cost pitfalls** (beyond storage $0.0265/GB-mo): **object monitoring $0.025/1,000 objects-mo** and **compaction $0.002/1,000 objects + $0.005/GB** scale with object *count* → many tiny files = higher cost AND slower queries. Auto-compaction mitigates, but batch writes to avoid small-file storms.
 - Native REST endpoint limits: no CTAS, single-level namespace only, no views, `metadata.json` capped at 50MB (managed by maintenance).
@@ -74,11 +74,11 @@ aws s3tables list-tables --table-bucket-arn <arn>
 
 - **Catalog choice** (pick one per table): **REST** (modern standard — Glue Iceberg REST, S3 Tables, Nessie); **Glue Data Catalog** (most common on AWS, table optimizer for compaction); **Hive/JDBC**; avoid **Hadoop catalog** on S3 (no atomic rename → unsafe concurrent writes).
 - **Schema evolution** (add/drop/rename/reorder, ID-based, no rewrite), **partition evolution** + **hidden partitioning** (no Hive-style partition columns in queries), **snapshots / time travel** (ACID, snapshot isolation).
-- **Iceberg V3** (1.11, production-ready 2026): **deletion vectors** (Puffin, replace V2 positional deletes → less write amplification), **row lineage** (`_row_id`). **Single-direction upgrade.**
+- **Iceberg V3** (core features from Iceberg 1.10 engines such as EMR 7.12; full V3 types need 1.11+): **deletion vectors** (Puffin, replace V2 positional deletes → less write amplification), **row lineage** (`_row_id`). **Single-direction upgrade.**
 
 ### ⚠ V3 ↔ Athena incompatibility (decide up front)
 
-**Athena (Trino) does NOT support Iceberg V3.** V3 tables are writable/queryable only from **EMR 7.12+, Glue ETL, SageMaker, and S3 Tables / Glue catalogs**. In a mixed environment, **keep tables at V2** unless every engine that touches them supports V3. Upgrade is one-way:
+**Athena (Trino) does NOT support Iceberg V3.** Nor do Trino on EMR, Data Firehose, or streaming tables. V3 works from **EMR Spark 7.12+, Glue 5.1+, S3 Tables / Glue Data Catalog REST, and Redshift (partial)**. In a mixed environment, **keep tables at V2** unless every engine that touches them supports V3. Upgrade is one-way:
 
 ```sql
 ALTER TABLE ns.t SET TBLPROPERTIES (
@@ -105,14 +105,14 @@ ALTER TABLE ns.t SET TBLPROPERTIES (
 
 ## Processing with Spark (EMR / Glue / EMR Serverless)
 
-Use Spark for backfills, copy-on-write, and complex transforms. **V3 (deletion vectors/row lineage) needs EMR 7.12+** or Glue ETL.
+Use Spark for backfills, copy-on-write, and complex transforms. **V3 (deletion vectors/row lineage) needs EMR 7.12+** or Glue 5.1+.
 
 Connect Spark to **S3 Tables** — three options:
 
 ```bash
 # (a) S3 Tables Catalog client JAR (simple read/write to one bucket)
 spark-sql \
- --packages org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:1.6.1,software.amazon.s3tables:s3-tables-catalog-for-iceberg-runtime:0.1.4 \
+ --packages org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:1.12.0,software.amazon.s3tables:s3-tables-catalog-for-iceberg-runtime:0.1.8 \
  --conf spark.sql.catalog.s3t=org.apache.iceberg.spark.SparkCatalog \
  --conf spark.sql.catalog.s3t.catalog-impl=software.amazon.s3tables.iceberg.S3TablesCatalog \
  --conf spark.sql.catalog.s3t.warehouse=arn:aws:s3tables:us-east-1:111122223333:bucket/my-table-bucket \

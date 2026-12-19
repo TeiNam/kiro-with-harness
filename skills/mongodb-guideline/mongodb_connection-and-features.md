@@ -87,7 +87,7 @@ Using raw driver without ODM, so schema validation performed directly in app.
 ```python
 # Python: Input validation with Pydantic
 from pydantic import BaseModel, EmailStr
-from datetime import datetime
+from datetime import UTC, datetime
 from bson import ObjectId
 
 class UserCreate(BaseModel):
@@ -95,7 +95,7 @@ class UserCreate(BaseModel):
     display_name: str
 
 def to_user_doc(data: UserCreate) -> dict:
-    now = datetime.utcnow()
+    now = datetime.now(UTC)
     return {
         "email": data.email,
         "display_name": data.display_name,
@@ -124,17 +124,28 @@ function toUserDoc(data) {
 
 ```python
 # Multi-document transaction (requires replica set or sharded cluster)
+from datetime import UTC
+
+
+class InsufficientCreditsError(Exception):
+    pass
+
+
 async def transfer_credits(from_user_id: ObjectId, to_user_id: ObjectId, amount: int):
-    async with await client.start_session() as session:
-        async with session.start_transaction():
-            await db.users.update_one(
+    now = datetime.now(UTC)
+    async with client.start_session() as session:
+        async with await session.start_transaction():
+            debited = await db.users.update_one(
                 {"_id": from_user_id, "credits": {"$gte": amount}},
-                {"$inc": {"credits": -amount}, "$set": {"updated_at": datetime.utcnow()}},
+                {"$inc": {"credits": -amount}, "$set": {"updated_at": now}},
                 session=session
             )
+            # 잔액 부족(매칭 0건)이면 입금 전에 중단 — 예외가 트랜잭션을 롤백한다
+            if debited.modified_count != 1:
+                raise InsufficientCreditsError(from_user_id)
             await db.users.update_one(
                 {"_id": to_user_id},
-                {"$inc": {"credits": amount}, "$set": {"updated_at": datetime.utcnow()}},
+                {"$inc": {"credits": amount}, "$set": {"updated_at": now}},
                 session=session
             )
             # Auto commit on normal with block exit, auto rollback on exception
@@ -149,7 +160,8 @@ async def transfer_credits(from_user_id: ObjectId, to_user_id: ObjectId, amount:
 async def watch_chat_histories(user_id: ObjectId):
     pipeline = [{"$match": {"fullDocument.user_id": user_id}}]
 
-    async with db.chat_histories.watch(
+    # PyMongo Async 의 watch() 는 코루틴: await 한 뒤 스트림 컨텍스트에 들어간다
+    async with await db.chat_histories.watch(
         pipeline,
         full_document="updateLookup"
     ) as stream:
@@ -201,7 +213,7 @@ await db.users.update_one(
 await db.users.update_one(
     {"_id": user_id},
     {"$push": {"recent_logins": {
-        "$each": [datetime.utcnow()],
+        "$each": [datetime.now(UTC)],
         "$slice": -10  # Keep only recent 10
     }}}
 )
@@ -214,8 +226,8 @@ await db.users.update_one(
 await db.user_settings.update_one(
     {"user_id": user_id, "setting_key": key},
     {
-        "$set": {"setting_value": value, "updated_at": datetime.utcnow()},
-        "$setOnInsert": {"created_at": datetime.utcnow()}
+        "$set": {"setting_value": value, "updated_at": datetime.now(UTC)},
+        "$setOnInsert": {"created_at": datetime.now(UTC)}
     },
     upsert=True
 )
@@ -233,7 +245,7 @@ await db.user_settings.find_one({
 # Update nested field
 await db.user_settings.update_one(
     {"user_id": user_id},
-    {"$set": {"setting_data.theme": "light", "updated_at": datetime.utcnow()}}
+    {"$set": {"setting_data.theme": "light", "updated_at": datetime.now(UTC)}}
 )
 ```
 

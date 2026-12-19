@@ -1,13 +1,17 @@
 ---
 name: deep-research
-description: Multi-source deep research using firecrawl and exa MCPs. Searches the web, synthesizes findings, and delivers cited reports with source attribution. Use when the user wants thorough research on any topic with evidence and citations.
+description: Multi-source deep research using the exa, brave-search, and fetch MCPs. Searches the web, synthesizes findings, and delivers cited reports with source attribution. Use when the user wants thorough research on any topic with evidence and citations.
 origin: harness
 workloads: [research]
 ---
 
 # Deep Research
 
-Produce thorough, cited research reports from multiple web sources using firecrawl and exa MCP tools.
+> **Drift-prone skill.** Exa/Brave/fetch MCP tool names, quotas, and result
+> shapes change. Verify the configured MCP tools and current API docs before
+> promising coverage or quoting live source counts.
+
+Produce thorough, cited research reports from multiple web sources using the exa, brave-search, and fetch MCP tools.
 
 ## When to Activate
 
@@ -19,11 +23,13 @@ Produce thorough, cited research reports from multiple web sources using firecra
 
 ## MCP Requirements
 
-At least one of:
-- **firecrawl** — `firecrawl_search`, `firecrawl_scrape`, `firecrawl_crawl`
-- **exa** — `web_search_exa`, `web_search_advanced_exa`, `crawling_exa`
+This harness registers these in `mcp-proxy/config.json` — use at least one search tool plus a reader:
+- **exa** — `web_search_exa` (search), `web_fetch_exa` (read URLs)
+- **brave-search** — `brave_web_search`, `brave_news_search`
+- **fetch** — `fetch` (read a single URL as markdown)
 
-Both together give the best coverage. Configure in your project's MCP settings.
+Kiro's built-in `web_search` / `web_fetch` (the `web` tool tag) also work when no MCP is configured.
+firecrawl (`firecrawl_search`, `firecrawl_scrape`) is not registered here; use it only if it is installed in the session.
 
 ## Workflow
 
@@ -49,15 +55,15 @@ Break the topic into 3-5 research sub-questions. Example:
 
 For EACH sub-question, search using available MCP tools:
 
-**With firecrawl:**
-```
-firecrawl_search(query: "<sub-question keywords>", limit: 8)
-```
-
 **With exa:**
 ```
-web_search_exa(query: "<sub-question keywords>", numResults: 8)
-web_search_advanced_exa(query: "<keywords>", numResults: 5, startPublishedDate: "2025-01-01")
+web_search_exa(query: "<description of the ideal page>", objective: "<what should rank first, facts to pull>", numResults: 8)
+```
+
+**With brave-search:**
+```
+brave_web_search(query: "<sub-question keywords>", count: 10, freshness: "py")
+brave_news_search(query: "<keywords>", count: 10, freshness: "pm")
 ```
 
 **Search strategy:**
@@ -70,14 +76,14 @@ web_search_advanced_exa(query: "<keywords>", numResults: 5, startPublishedDate: 
 
 For the most promising URLs, fetch full content:
 
-**With firecrawl:**
-```
-firecrawl_scrape(url: "<url>")
-```
-
 **With exa:**
 ```
-crawling_exa(url: "<url>", tokensNum: 5000)
+web_fetch_exa(urls: ["<url1>", "<url2>"], maxCharacters: 8000)
+```
+
+**With fetch:**
+```
+fetch(url: "<url>", max_length: 8000)
 ```
 
 Read 3-5 key sources in full for depth. Do not rely only on search snippets.
