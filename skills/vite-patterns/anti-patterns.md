@@ -54,7 +54,22 @@ manualChunks(id) {
   }
 }
 
-// GOOD — group by category
+// GOOD (v8+) — group by category with Rolldown codeSplitting
+// (object-form manualChunks is removed in v8; the function form is deprecated)
+build: {
+  rolldownOptions: {
+    output: {
+      codeSplitting: {
+        groups: [
+          { name: 'react-vendor', test: /node_modules[\\/](react|react-dom)[\\/]/ },
+          { name: 'ui-vendor',    test: /node_modules[\\/]@radix-ui[\\/]/ },
+        ],
+      },
+    },
+  },
+}
+
+// GOOD (v6/7) — build.rollupOptions.output.manualChunks
 manualChunks: {
   'react-vendor': ['react', 'react-dom'],
   'ui-vendor':    ['@radix-ui/react-dialog', '@radix-ui/react-popover'],
@@ -83,10 +98,10 @@ build: {
 
 ```ts
 // BAD
-build: { minify: 'esbuild' }   // deprecated
+build: { minify: 'esbuild' }   // deprecated in v8 (was the v6/7 default)
 
 // GOOD
-build: { minify: 'oxc' }       // default in v7+, fast + smaller
+build: { minify: 'oxc' }       // default in v8+, fast + smaller
 // or
 build: { minify: 'terser' }     // smallest output, slower
 ```

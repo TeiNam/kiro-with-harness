@@ -22,7 +22,7 @@ workloads: [dynamodb]
 - Implementing TTL or DynamoDB Streams
 
 ## DynamoDB Defaults
-- AWS SDK: `boto3` 4.x (sync) / `aioboto3` 12.x (async)
+- AWS SDK: `boto3` 1.x (sync, 1.45+ as of 2026-12) / `aioboto3` 15.x (async)
 - Billing mode: `PAY_PER_REQUEST` (default for unpredictable traffic)
 - Table class: `STANDARD`
 - Encryption: AWS managed key (default)
@@ -61,8 +61,8 @@ workloads: [dynamodb]
 ## Prohibited Items
 - `Scan` operation: Forbidden (reads entire table, worst cost/performance)
 - `FilterExpression` on non-key attributes without Query: Same cost as Scan
-- Sequential numeric PK (1, 2, 3...): Hot partition risk
-- Unbounded List attribute: Risk exceeding 16KB item limit
+- Low-cardinality or skewed-access PK (status, today's date, one celebrity key): Hot partition risk
+- Unbounded List attribute: Risk exceeding 400KB item limit
 - Schema-less design: Never create tables without defining access patterns first
 
 ## Reference Files

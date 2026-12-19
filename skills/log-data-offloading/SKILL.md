@@ -5,7 +5,7 @@ description: >
   (cheap retention + analytics via Iceberg/Athena) or Amazon OpenSearch (full-text search +
   observability dashboards + alerting). Covers the S3-vs-OpenSearch decision, RDBMS-side
   time partitioning and fast purge (DROP PARTITION, not DELETE), offload pipelines (AWS DMS
-  full-load+CDC, Kinesis Data Firehose, Debezium/MSK, scheduled export), OpenSearch ingestion
+  full-load+CDC, Amazon Data Firehose (formerly Kinesis Data Firehose), Debezium/MSK, scheduled export), OpenSearch ingestion
   (Firehose, OpenSearch Ingestion/Data Prepper, Fluent Bit), index rollover & retention (ISM),
   UltraWarm/Cold tiers, and hot-warm-cold tiered architecture. Use when an RDBMS log/event/audit
   table is bloating, slow, or expensive and you want to move it to S3 or OpenSearch.
@@ -69,7 +69,7 @@ Land logs as **Parquet in Iceberg tables** partitioned by date, then query with 
 Pipelines (pick by freshness need):
 
 - **AWS DMS (full load + CDC)** — point at the RDBMS, target **S3 in Parquet**. Does a one-time full load then streams ongoing changes (CDC). Best for migrating an existing table and keeping it synced. Output partitioned by date for Athena/Iceberg.
-- **Kinesis Data Firehose → S3** — for app-emitted log streams. Enable **record format conversion to Parquet** + **dynamic partitioning** (by `ts`/tenant) so files land query-ready; Glue catalogs them.
+- **Amazon Data Firehose → S3** — for app-emitted log streams. Enable **record format conversion to Parquet** + **dynamic partitioning** (by `ts`/tenant) so files land query-ready; Glue catalogs them.
 - **Debezium + MSK (Kafka)** — log-based CDC when you need a stream other consumers also read (e.g. S3 *and* OpenSearch from one pipeline).
 - **Scheduled batch export** — simplest: nightly job exports the about-to-be-dropped partition to Parquet on S3 (e.g. via `aws s3` + a Spark/DuckDB convert), then `DROP PARTITION`. Good when near-real-time isn't needed.
 
@@ -79,8 +79,8 @@ After landing: compact small files (S3 Tables auto-compacts; self-managed → Gl
 
 Ingestion paths (pick one):
 
-- **Kinesis Data Firehose → OpenSearch** — managed, buffers and bulk-indexes; can **also fork to S3** for backup in the same delivery stream. Lowest-ops for streaming.
-- **Amazon OpenSearch Ingestion (managed Data Prepper)** — pipeline-as-config with filtering, enrichment, and parsing before indexing; supports DMS/Kafka/HTTP sources.
+- **Amazon Data Firehose → OpenSearch** — managed, buffers and bulk-indexes; can **also fork to S3** for backup in the same delivery stream. Lowest-ops for streaming.
+- **Amazon OpenSearch Ingestion (managed Data Prepper)** — pipeline-as-config with filtering, enrichment, and parsing before indexing; supports RDS/Aurora, DynamoDB, S3, Kafka/MSK, Kinesis Data Streams, and HTTP/OTel (Fluent Bit) sources.
 - **Fluent Bit / Logstash** — agent-side shipping when logs originate on hosts/containers.
 - **DMS → OpenSearch** — for replicating an existing RDBMS table directly.
 

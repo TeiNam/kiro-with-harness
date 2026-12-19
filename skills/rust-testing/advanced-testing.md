@@ -141,7 +141,7 @@ pub fn parse_config(input: &str) -> Result<Config, ParseError> {
 ```toml
 # Cargo.toml
 [dev-dependencies]
-criterion = { version = "0.5", features = ["html_reports"] }
+criterion = { version = "0.8", features = ["html_reports"] }
 
 [[bench]]
 name = "benchmark"
@@ -150,7 +150,8 @@ harness = false
 
 ```rust
 // benches/benchmark.rs
-use criterion::{black_box, criterion_group, criterion_main, Criterion};
+use criterion::{criterion_group, criterion_main, Criterion};
+use std::hint::black_box;
 
 fn fibonacci(n: u64) -> u64 {
     match n {

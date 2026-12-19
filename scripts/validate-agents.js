@@ -275,7 +275,8 @@ function validateIdeAgent(filePath) {
     const tags = fm.tools.replace(/^\[|\]$/g, '').split(',').map((s) => s.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
     if (tags.length === 0) issues.push({ level: 'ERROR', msg: 'tools is empty' });
     for (const t of tags) {
-      if (!IDE_TOOL_TAGS.has(t)) {
+      // `@server` / `@server/tool` 은 MCP 서버 선택자다(configuration-reference "tools").
+      if (!IDE_TOOL_TAGS.has(t) && !/^@[\w.-]+(\/[\w.*-]+)?$/.test(t)) {
         issues.push({ level: 'ERROR', msg: `invalid tool tag '${t}' (allowed: ${[...IDE_TOOL_TAGS].join(', ')})` });
       }
     }

@@ -119,8 +119,9 @@ router = APIRouter(
 )
 ```
 
-- **`Security()` 를 쓴다.** `Depends()` 로도 검증은 되지만 OpenAPI 의
-  `security` 요구사항으로 올라가지 않아, 스펙과 Swagger UI 에서 무인증처럼 보인다.
+- **`Security()` 를 쓴다.** 스펙의 `security` 요구사항은 의존성 트리 안의 보안 스킴에서
+  나오므로 `Depends()` 로도 올라간다. `Security()` 는 스코프를 선언할 수 있는 유일한 수단이고
+  (`scopes=[...]`), 인증 의존성임을 코드에서 드러낸다 — 그래서 인증은 일관되게 `Security` 로 쓴다.
 - 사용자 객체가 필요한 라우트는 함수 인자로 한 번 더 받는다:
   `user: User = Security(get_current_user)` — 의존성 캐시로 중복 실행되지 않는다.
 - **공개 라우트를 예외로 만들지, 보호 라우트를 예외로 만들지 정한다.** 기본은 잠그고
@@ -179,6 +180,6 @@ def test_non_public_routes_require_auth(spec):
 - [ ] 실패 경로가 `responses` 에 문서화돼 있다(최소 4xx 하나)
 - [ ] 내부·헬스 라우트는 `include_in_schema=False`
 - [ ] 보호 라우터는 **라우터 레벨** `dependencies=[Security(...)]` 로 잠겨 있다
-- [ ] `Depends` 가 아니라 `Security` 를 써서 스펙에 `security` 가 올라간다
+- [ ] 인증 의존성은 `Depends` 가 아니라 `Security` 로 선언하고, 필요한 스코프를 `scopes=` 로 드러낸다
 - [ ] `OAuth2PasswordBearer(tokenUrl=...)` 의 경로가 실제 로그인 엔드포인트와 같다
 - [ ] `tests/test_openapi_contract.py` 두 테스트가 통과한다

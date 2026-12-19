@@ -37,10 +37,13 @@ The SDK resolves credentials in a fixed order. Configure the environment, not th
 
 1. Explicit constructor params (avoid — only for tests)
 2. Environment vars (`AWS_ACCESS_KEY_ID`, `AWS_SESSION_TOKEN`, …)
-3. Shared config/credentials files (`~/.aws/credentials`, `~/.aws/config` profiles)
-4. SSO cache (`aws sso login`)
-5. Container creds (ECS task role via `AWS_CONTAINER_CREDENTIALS_RELATIVE_URI`)
-6. EC2/EKS instance metadata (IMDSv2) / IRSA web-identity token
+3. Assume-role provider (`role_arn` in the profile)
+4. Web identity (`AssumeRoleWithWebIdentity` — IRSA / GitHub OIDC via `AWS_ROLE_ARN` + `AWS_WEB_IDENTITY_TOKEN_FILE`)
+5. IAM Identity Center / SSO (`aws sso login`)
+6. Shared credentials file (`~/.aws/credentials`)
+7. Shared config file (`~/.aws/config`)
+8. Container creds (ECS task role via `AWS_CONTAINER_CREDENTIALS_RELATIVE_URI`; EKS Pod Identity via `AWS_CONTAINER_CREDENTIALS_FULL_URI` + `AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE`)
+9. EC2 instance metadata (IMDSv2)
 
 ```python
 import boto3
@@ -50,7 +53,7 @@ s3 = session.client("s3")
 ```
 
 - **Local dev**: `aws configure sso` once, then `aws sso login --profile prod`. Reference the profile via `AWS_PROFILE=prod` or `Session(profile_name=...)`.
-- **CI**: GitHub OIDC → `role-to-assume` (no static keys). The SDK picks up the web-identity token automatically.
+- **CI**: GitHub OIDC → `aws-actions/configure-aws-credentials` with `role-to-assume` (no static keys). The action exchanges the OIDC token for temporary credentials and exports them as env vars, which the SDK picks up.
 - **Workloads**: ECS task role / EKS IRSA / Lambda execution role — zero config, the chain finds them.
 - Never call `sts.get_session_token` to "make creds" for app code; rely on the role the runtime already has.
 
@@ -66,7 +69,7 @@ table = session.resource("dynamodb").Table("orders")  # OO convenience
 
 ## Retries & Timeouts (always set these)
 
-SDK default is `legacy` retry mode with generous socket timeouts — bad for Lambda. Set a `Config`:
+SDK default is `standard` retry mode (3 total attempts) with 60 s connect/read timeouts — too long for Lambda. Set a `Config`:
 
 ```python
 from botocore.config import Config
@@ -81,7 +84,7 @@ cfg = Config(
 s3 = session.client("s3", config=cfg)
 ```
 
-- **Retry modes**: `legacy` (default, 4 attempts, limited errors) → `standard` (more error codes, token bucket) → `adaptive` (standard + client-side throttle backoff). Use `adaptive` for high-throughput callers hitting `ThrottlingException`.
+- **Retry modes**: `legacy` (old default, 5 attempts, limited errors) → `standard` (current default, 3 total attempts, more error codes, retry quota) → `adaptive` (experimental: standard + client-side rate limiting). Consider `adaptive` only for high-throughput callers hitting `ThrottlingException`. In `Config`, `max_attempts` counts retries (the first call excluded); `total_max_attempts` counts every call.
 - **Timeouts**: in Lambda, `read_timeout` must be < the function timeout, or you get killed mid-retry. Budget: `connect 1–3s`, `read` per-call SLA.
 - Reuse one client across invocations/requests — creating a client per call re-resolves credentials and TLS handshakes.
 
@@ -155,7 +158,7 @@ import { S3Client, GetObjectCommand } from "@aws-sdk/client-s3";
 
 const s3 = new S3Client({
   region: "ap-northeast-2",
-  maxAttempts: 5,                       // retries
+  maxAttempts: 5,                       // total attempts incl. the first call (unlike botocore max_attempts)
   requestHandler: { requestTimeout: 10_000, connectionTimeout: 3_000 },
 });
 
@@ -210,4 +213,4 @@ export AWS_PAGER=""        # or pass --no-cli-pager per command
 - `aws-bedrock` — Bedrock Converse/InvokeModel SDK calls specifically
 - `dynamodb-guideline` — DynamoDB data modeling + boto3/aioboto3 access patterns
 - `terraform-deployment` — provisioning the resources these SDK calls talk to
-- devops agent + `@aws-core` / `@aws-documentation` MCP servers — live AWS operations
+- devops agent (aws CLI for API calls) + `@aws-documentation` MCP server — live AWS operations

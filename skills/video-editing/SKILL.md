@@ -44,7 +44,7 @@ Each layer has a specific job. Do not skip layers. Do not try to make one tool d
 Collect the source material:
 - **Screen Studio**: polished screen recordings for app demos, coding sessions, browser workflows
 - **Raw camera footage**: vlog footage, interviews, event recordings
-- **Desktop capture via VideoDB**: session recording with real-time context (see `videodb` skill)
+- **Desktop capture via VideoDB**: session recording with real-time context
 
 Output: raw files ready for organization.
 
@@ -83,7 +83,8 @@ ffmpeg -i raw.mp4 -ss 00:12:30 -to 00:15:45 -c copy segment_01.mp4
 #!/bin/bash
 # cuts.txt: start,end,label
 while IFS=, read -r start end label; do
-  ffmpeg -i raw.mp4 -ss "$start" -to "$end" -c copy "segments/${label}.mp4"
+  # -nostdin: otherwise ffmpeg reads the rest of cuts.txt from stdin and the loop skips lines
+  ffmpeg -nostdin -i raw.mp4 -ss "$start" -to "$end" -c copy "segments/${label}.mp4"
 done < cuts.txt
 ```
 
@@ -128,16 +129,16 @@ Remotion turns editing problems into composable code. Use it for things that tra
 ### Basic Remotion composition
 
 ```tsx
-import { AbsoluteFill, Sequence, Video, useCurrentFrame } from "remotion";
+// Video comes from @remotion/media (npx remotion add @remotion/media)
+import { Video } from "@remotion/media";
+import { AbsoluteFill, Sequence, staticFile } from "remotion";
 
 export const VlogComposition: React.FC = () => {
-  const frame = useCurrentFrame();
-
   return (
     <AbsoluteFill>
       {/* Main footage */}
       <Sequence from={0} durationInFrames={300}>
-        <Video src="/segments/intro.mp4" />
+        <Video src={staticFile("segments/intro.mp4")} />
       </Sequence>
 
       {/* Title overlay */}
@@ -158,7 +159,7 @@ export const VlogComposition: React.FC = () => {
 
       {/* Next segment */}
       <Sequence from={300} durationInFrames={450}>
-        <Video src="/segments/demo.mp4" />
+        <Video src={staticFile("segments/demo.mp4")} />
       </Sequence>
     </AbsoluteFill>
   );
@@ -203,7 +204,7 @@ with open("voiceover.mp3", "wb") as f:
 
 ### Music and SFX with fal.ai
 
-Use the `fal-ai-media` skill for:
+Use fal.ai for:
 - Background music generation
 - Sound effects (ThinkSound model for video-to-audio)
 - Transition sounds
@@ -314,6 +315,4 @@ identify the 5 most engaging 30-second clips for social media."
 
 ## Related Skills
 
-- `fal-ai-media` — AI image, video, and audio generation
-- `videodb` — Server-side video processing, indexing, and streaming
 - `content-engine` — Platform-native content distribution

@@ -20,12 +20,12 @@ Build Model Context Protocol servers that expose tools, resources, and prompts t
 - **stdio** — default for local, single-user servers launched by the client (Kiro spawns the process). Simplest; no network surface.
 - **streamable HTTP** — for remote/shared servers or when multiple clients connect. Requires auth and network hardening.
 
-## Minimal Server (Python, official `mcp` SDK — FastMCP)
+## Minimal Server (Python, official `mcp` SDK v2 — MCPServer)
 
 ```python
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer   # v1 was mcp.server.fastmcp.FastMCP (removed in 2.0)
 
-mcp = FastMCP("weather")
+mcp = MCPServer("weather")
 
 @mcp.tool()
 def get_forecast(city: str) -> str:
@@ -38,7 +38,7 @@ if __name__ == "__main__":
     mcp.run()   # stdio transport by default
 ```
 
-TypeScript equivalent: `@modelcontextprotocol/sdk` with `McpServer` + `server.tool(name, schema, handler)` and `StdioServerTransport`.
+TypeScript equivalent (SDK v2): `@modelcontextprotocol/server` — `new McpServer({ name, version })` + `server.registerTool(name, { description, inputSchema: z.object({...}) }, handler)`, served with `serveStdio()` from `@modelcontextprotocol/server/stdio`. (v1 `@modelcontextprotocol/sdk`: `registerTool` + `StdioServerTransport`.)
 
 ## Primitives
 
@@ -50,7 +50,7 @@ TypeScript equivalent: `@modelcontextprotocol/sdk` with `McpServer` + `server.to
 
 Add to `mcp.json` (`~/.kiro/settings/mcp.json` global, or `.kiro/settings/mcp.json` per project):
 ```json
-{ "mcpServers": { "weather": { "command": "python", "args": ["server.py"], "disabled": false } } }
+{ "mcpServers": { "weather": { "command": "uv", "args": ["run", "--with", "mcp>=2", "server.py"], "disabled": false } } }
 ```
 
 ## Gotchas (encode these)
@@ -64,4 +64,4 @@ Add to `mcp.json` (`~/.kiro/settings/mcp.json` global, or `.kiro/settings/mcp.js
 
 ## Reference
 
-See existing `mcp-server-patterns` for deeper patterns, and `mcp-configs/mcp-servers.json` for the harness's curated catalog format.
+See existing `mcp-server-patterns` for deeper patterns, and the kiro-with-harness repository's `mcp-configs/mcp-servers.json` (not installed into `~/.kiro`) for the curated catalog format.

@@ -57,7 +57,7 @@ workloads: [writing]
 워크스페이스 설치면 `.kiro/skills/humanize-korean` 이다.
 
 ```bash
-SKILL_ROOT="$(cd -P "$HOME/.kiro/skills/humanize-korean" && pwd)"   # 워크스페이스 설치면 .kiro/skills/humanize-korean
+SKILL_ROOT="$(for d in .kiro/skills/humanize-korean "$HOME/.kiro/skills/humanize-korean"; do [ -d "$d" ] && { cd -P "$d" && pwd; break; }; done)"   # 워크스페이스(IDE 설치) → 전역(CLI 설치)
 ls "$SKILL_ROOT/scripts/prepare_monolith_input.py"
 ```
 

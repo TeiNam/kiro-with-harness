@@ -200,11 +200,12 @@ INSTALL iceberg; LOAD iceberg;
 SELECT * FROM iceberg_scan('s3://bucket/iceberg-table/');
 ```
 
-For S3 in production, prefer the `aws` extension with the credential chain:
+For S3 in production, use a secret with the credential chain (`load_aws_credentials()`
+was removed):
 
 ```sql
 INSTALL aws; LOAD aws;
-CALL load_aws_credentials();   -- picks up env / shared-credentials / IAM role
+CREATE SECRET (TYPE s3, PROVIDER credential_chain);   -- env / shared-credentials / IAM role
 ```
 
 ## Performance Knobs
@@ -236,31 +237,42 @@ import duckdb
 
 con = duckdb.connect("warehouse.duckdb")
 
-# Parameterized — never string-format SQL
-con.execute("SELECT * FROM users WHERE id = ?", [user_id])
+# Parameterized — never string-format SQL. Fetch the result: an unfetched
+# execute() result blocks further work on the connection (DuckDB 2.x)
+row = con.execute("SELECT * FROM users WHERE id = ?", [user_id]).fetchone()
 
 # Relations: lazy, chainable, deferred until materialised
 rel = con.table("sales").filter("year = 2026").project("region, amount")
 df = rel.aggregate("region, sum(amount) AS total").df()
 
 # Streaming results for queries larger than memory
-for batch in con.execute("SELECT * FROM huge_table").fetch_record_batch(10_000):
+for batch in con.sql("SELECT * FROM huge_table").to_arrow_reader(10_000):
     process(batch)
 ```
 
-`fetch_record_batch` gives Arrow batches (zero-copy); `fetchnumpy` / `fetchdf` / `pl()` are convenience accessors when the result fits in RAM.
+`to_arrow_reader` gives Arrow batches (zero-copy; replaces the deprecated
+`fetch_record_batch`); `fetchnumpy` /
+`fetchdf` / `pl()` are convenience accessors when the result fits in RAM.
 
 ## Node.js Driver
 
 ```javascript
-import { Database } from 'duckdb-async';
+// npm i @duckdb/node-api  (official "Node Neo" client; duckdb-async wraps the legacy `duckdb` package, which stopped at 1.4.x)
+import { DuckDBInstance } from '@duckdb/node-api';
 
-const db = await Database.create('warehouse.duckdb');
-const rows = await db.all('SELECT region, sum(amount) AS total FROM sales GROUP BY region');
-await db.close();
+const instance = await DuckDBInstance.create('warehouse.duckdb');
+const connection = await instance.connect();
+const reader = await connection.runAndReadAll(
+  'SELECT region, sum(amount) AS total FROM sales WHERE year = $year GROUP BY region',
+  { year: 2026 }
+);
+const rows = reader.getRowObjectsJS();
+connection.closeSync();
+instance.closeSync();
 ```
 
-`duckdb-async` wraps the sync driver in promises. For streaming, `db.stream(sql)` returns an async iterator over batches.
+The API is promise-native. For streaming, `await connection.stream(sql)` then
+`for await (const rows of result.yieldRowsJs())` iterates over chunks.
 
 ## Testing & Reproducibility
 

@@ -45,7 +45,7 @@ uv run --with mypy mypy .   # inside the project: mypy needs the project's deps 
 [project]
 name = "mypackage"
 version = "1.0.0"
-requires-python = ">=3.9"
+requires-python = ">=3.12"
 dependencies = [
     "requests>=2.31.0",
     "pydantic>=2.0.0",
@@ -61,7 +61,7 @@ dev = [
 
 [tool.ruff]
 line-length = 88
-target-version = "py39"
+target-version = "py312"
 
 [tool.ruff.lint]
 select = [
@@ -80,7 +80,7 @@ ignore = ["E501"]  # line length — formatter handles
 quote-style = "double"
 
 [tool.mypy]
-python_version = "3.9"
+python_version = "3.12"
 strict = true
 # or finer-grained:
 # warn_return_any = true
@@ -122,7 +122,7 @@ Useful rule sets to enable (`select`):
 
 ```toml
 [tool.mypy]
-python_version = "3.9"
+python_version = "3.12"
 
 # Start here
 warn_redundant_casts = true
@@ -158,13 +158,13 @@ Configure markers in `pyproject.toml` (see template above) and use `--strict-mar
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.4.0
+    rev: v0.17.8
     hooks:
       - id: ruff
         args: [--fix]
       - id: ruff-format
   - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v1.8.0
+    rev: v2.5.0
     hooks:
       - id: mypy
         additional_dependencies: [pydantic, types-requests]
@@ -187,13 +187,12 @@ Recommendation for new projects in 2026: **`uv`** — installs Python, manages v
 # Static analysis on your code
 bandit -r src/
 
-# Audit pinned dependencies for CVEs
-pip-audit
-# or
-safety check
+# Audit the project's locked dependencies for CVEs (same form as above —
+# bare `uvx pip-audit` would audit pip-audit's own tool env)
+uv export --format requirements-txt --no-hashes > /tmp/req.txt && uvx pip-audit -r /tmp/req.txt
 ```
 
-Wire one of these into CI on every PR.
+Wire both into CI on every PR.
 
 ## Related
 

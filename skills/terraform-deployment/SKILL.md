@@ -18,7 +18,7 @@ Stand up a new Terraform project on **current, pinned** versions and ship the fi
 
 ## Core Principles
 
-1. **Pin the latest stable, then lock** — never float (`>= x`) and never inherit versions from memory. Resolve the current stable release at setup time and pin with a pessimistic constraint.
+1. **Pin the latest stable, then lock** — never float (`>= x`) and never inherit versions from memory. Resolve the current stable release at setup time and pin with a pessimistic constraint (`~> X.Y` floats minor/patch within major X; `~> X.Y.Z` floats patch only).
 2. **Commit the lock file** — `.terraform.lock.hcl` is committed so every machine and CI resolves identical provider builds.
 3. **Plan before apply, always** — `fmt → validate → plan → review → apply`. No `-auto-approve` on a first deploy.
 4. **Remote state from day one** — configure a remote backend with locking before the first apply; never start on local state for shared infrastructure.
@@ -38,13 +38,13 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> <RESOLVED_MAJOR.MINOR>"          # pessimistic: allow patch, lock major.minor
+      version = "~> <RESOLVED_MAJOR.MINOR>"          # pessimistic: minor+patch within MAJOR; the lock file pins the exact build
     }
   }
 }
 ```
 
-- Use `~>` (pessimistic) so patch updates are allowed but major/minor bumps stay deliberate.
+- Use `~> MAJOR.MINOR` to allow minor/patch updates but block the next major; use `~> MAJOR.MINOR.PATCH` for patch-only. Either way `.terraform.lock.hcl` pins the exact version until `init -upgrade`.
 - Pin the CLI via `required_version` and, in CI, via a `.terraform-version` file (tfenv / `mise`).
 
 ## Step 3 — Lock providers across platforms

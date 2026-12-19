@@ -28,18 +28,17 @@ Pinning the versions and moving to host `uvx` removes the pull entirely. Measure
 | aws-documentation | 0.58s |
 | cloudwatch | 1.6s |
 | aws-pricing | 2.0s |
-| aws-iam | 2.1s |
 | aws-billing-cost-management | 3.1s |
-| aws-ecs | 4.9s |
+| aws-ecs (hosted, `mcp-proxy-for-aws`) | ~1s to local proxy start; remote handshake not measured (needs credentials) |
 
 So the proxy was unnecessary. Dropping it also removed an unauthenticated `:9092` endpoint that had `~/.aws` mounted into it, and it means SSO token refreshes (`aws sso login --profile <name>`) take effect immediately instead of being blocked by a read-only mount.
 
 > **Cold start.** The first run of a pinned version downloads it into the uv cache (~30s worst case). Warm it up ahead of time if you want the first devops call to be fast:
 > ```bash
-> for p in awslabs.aws-documentation-mcp-server@1.1.30 awslabs.cloudwatch-mcp-server@0.1.8 \
->          awslabs.aws-pricing-mcp-server@1.0.34 awslabs.billing-cost-management-mcp-server@0.0.33 \
->          awslabs.iam-mcp-server@1.0.25; do uvx "$p" --help >/dev/null 2>&1; done
-> docker pull hashicorp/terraform-mcp-server:1.0.0
+> for p in awslabs.aws-documentation-mcp-server@1.2.8 awslabs.cloudwatch-mcp-server@0.3.2 \
+>          awslabs.aws-pricing-mcp-server@1.1.3 awslabs.billing-cost-management-mcp-server@0.0.49 \
+>          mcp-proxy-for-aws@2.0.1; do uvx "$p" --help >/dev/null 2>&1; done
+> docker pull hashicorp/terraform-mcp-server:1.4.1
 > ```
 
 ## General proxy (`--mcp-proxy`, IDE tier)
@@ -81,7 +80,7 @@ These are provided by Kiro itself, so the harness does not list them: `memory`, 
 | Server | Transport | Workload | Purpose |
 |--------|-----------|----------|---------|
 | cloudflare-docs | http | cloud | Cloudflare documentation search |
-| mcpydoc | stdio (disabled by default) | python | Python package docs + code analysis (auto-detects venv) |
+| mcpydoc | stdio (disabled by default) | python | Python package docs + code analysis (`uvx mcpydoc`; for a project venv use `uv run --with mcpydoc mcpydoc`) |
 
 ## DevOps / Infrastructure (on-demand stdio, cloud workload — used by the devops agent)
 
@@ -89,22 +88,25 @@ Backends are the **official AWS `awslabs` servers** at pinned versions. Earlier 
 
 | Server | Backend | Purpose |
 |--------|---------|---------|
-| terraform | `docker run -i --rm hashicorp/terraform-mcp-server:1.0.0` | Terraform Registry: provider/module docs + versions |
-| aws-documentation | `uvx awslabs.aws-documentation-mcp-server@1.1.30` | AWS docs search + recommendations |
-| cloudwatch | `uvx awslabs.cloudwatch-mcp-server@0.1.8` | Metrics, alarms, Logs Insights |
-| aws-ecs | `uvx --from awslabs-ecs-mcp-server@0.1.34 ecs-mcp-server` | ECS inspection (`ALLOW_WRITE=false`) |
-| aws-iam | `uvx awslabs.iam-mcp-server@1.0.25` | IAM users/roles/policies (sensitive — read-only, disabled by default) |
+| terraform | `docker run -i --rm hashicorp/terraform-mcp-server:1.4.1` | Terraform Registry: provider/module docs + versions |
+| aws-documentation | `uvx awslabs.aws-documentation-mcp-server@1.2.8` | AWS docs search + recommendations |
+| cloudwatch | `uvx awslabs.cloudwatch-mcp-server@0.3.2` | Metrics, alarms, Logs Insights |
+| aws-ecs | `uvx mcp-proxy-for-aws@2.0.1 https://ecs-mcp.${AWS_REGION}.api.aws/mcp --service ecs-mcp --region ${AWS_REGION} --read-only` | ECS inspection and troubleshooting on the AWS-hosted Amazon ECS MCP Server (preview), read-only tools only |
 
 ## FinOps / Cost (on-demand stdio, finops workload)
 
 | Server | Backend | Purpose |
 |--------|---------|---------|
-| aws-pricing | `uvx awslabs.aws-pricing-mcp-server@1.0.34` | Pre-deploy cost estimation (Price List API) |
-| aws-billing-cost-management | `uvx awslabs.billing-cost-management-mcp-server@0.0.33` | Actual spend, budgets, Cost Explorer, optimization |
+| aws-pricing | `uvx awslabs.aws-pricing-mcp-server@1.1.3` | Pre-deploy cost estimation (Price List API) |
+| aws-billing-cost-management | `uvx awslabs.billing-cost-management-mcp-server@0.0.49` | Actual spend, budgets, Cost Explorer, optimization |
 
 > **Credentials.** These run as host processes, so they read `~/.aws` directly and `AWS_PROFILE` / `AWS_REGION` come from your shell. `aws sso login --profile <name>` takes effect immediately. terraform, aws-documentation, and aws-pricing need no credentials.
 >
-> **Write policy.** The set is read-biased on purpose: aws-ecs runs with `ALLOW_WRITE=false`, and `awslabs.iam-mcp-server` is read-only unless started with `--allow-write` (its own default — verify with `uvx awslabs.iam-mcp-server@1.0.25 --help`), so that flag must never be added. Mutations belong to the devops agent's plan → approval → execute flow, not to an auto-approved MCP tool; `test/mcp-proxy.test.js` fails the build if a write flag appears.
+> **Hosted ECS.** `aws-ecs` connects to the AWS-hosted Amazon ECS MCP Server, which is in preview. The local `mcp-proxy-for-aws` process signs requests with SigV4 using your local credentials. `AWS_REGION` must be set, because the region is part of the endpoint URL. The caller needs the `ecs-mcp:UseMcp` and `ecs-mcp:InvokeReadOnlyTools` IAM actions plus read access to ECS, CloudWatch Logs, ELB, EC2, and ECR (see the [AWS getting-started guide](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-mcp-getting-started.html)). The local `awslabs-ecs-mcp-server` it replaces is legacy upstream and crashed on fastmcp 4.x.
+>
+> **IAM.** There is no IAM MCP server. `awslabs.iam-mcp-server` is deprecated upstream and was removed. Read IAM with the `aws` CLI: `aws iam get-*` / `list-*` are pre-approved for the devops agent, and IAM mutations ask.
+>
+> **Write policy.** The set is read-biased on purpose: aws-ecs runs through the proxy with `--read-only`, which drops every tool whose `readOnlyHint` is not true, so that flag must never be removed. Mutations belong to the devops agent's plan → approval → execute flow, not to an auto-approved MCP tool; `test/mcp-proxy.test.js` fails the build if a write flag appears or `--read-only` is missing.
 >
 > **Version updates.** Versions are pinned for reproducibility — a floating `@latest` re-resolves on every start, which is what made the cold-start failure possible. To bump, edit `mcpServersDevops.servers` in `mcp-configs/mcp-servers.json`, mirror it into `agents/cli/global/devops.json`, and re-run the install. A test asserts the two stay identical.
 

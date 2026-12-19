@@ -41,8 +41,8 @@ sh.shardCollection("myapp.messages", {"user_id": 1})
 
 ```python
 # Advantage: All data for one user on same shard → single shard completion without $lookup
-await db.messages.find({"user_id": user_id})       # PASS: single shard query
-await db.messages.find({"user_id": user_id, "conversation_id": conv_id})  # PASS: single shard
+await db.messages.find({"user_id": user_id}).to_list(100)       # PASS: single shard query
+await db.messages.find({"user_id": user_id, "conversation_id": conv_id}).to_list(100)  # PASS: single shard
 
 # Disadvantage: Hotspot possible if writes surge for specific user (whale user problem)
 # → If write distribution important, consider compound shard key (user_id, _id)
@@ -82,7 +82,7 @@ sh.shardCollection("myapp.documents", {"tenant_id": 1, "_id": 1})
 
 # Advantage: All queries per tenant complete within single shard
 # Disadvantage: Size imbalance between tenants → can compensate with Zone sharding
-await db.documents.find({"tenant_id": tenant_id})  # PASS: single shard
+await db.documents.find({"tenant_id": tenant_id}).to_list(100)  # PASS: single shard
 ```
 
 ---
@@ -113,16 +113,16 @@ Queries not including shard key **must be identified and minimized in advance**.
 
 ```python
 # FAIL: Query without shard key (user_id) → scan all shards
-await db.messages.find({"conversation_id": conv_id})  # scatter-gather
+await db.messages.find({"conversation_id": conv_id}).to_list(100)  # scatter-gather
 
 # PASS: Include shard key → single shard completion
-await db.messages.find({"user_id": user_id, "conversation_id": conv_id})
+await db.messages.find({"user_id": user_id, "conversation_id": conv_id}).to_list(100)
 
 # If conversation_id alone query needed?
 # → Embed user_id in conversation_id and pass user_id together when querying
 # Query user_id from conversations collection first, then query messages
 conv = await db.conversations.find_one({"_id": conv_id}, {"user_id": 1})
-messages = await db.messages.find({"user_id": conv["user_id"], "conversation_id": conv_id})
+messages = await db.messages.find({"user_id": conv["user_id"], "conversation_id": conv_id}).to_list(100)
 ```
 
 ---

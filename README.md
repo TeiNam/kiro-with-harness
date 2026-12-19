@@ -71,7 +71,7 @@ Installs V3-native JSON agents (tag-based `tools` + capability `permissions`), t
 **Global** (`~/.kiro/agents`, `~/.kiro/skills/`):
 - Orchestration agents: kiro-cli, architect, deep-researcher, devops, peer-reviewer
 - Review agents: code-reviewer, security-reviewer, translator-docs
-- Steering: minimal-core (compact core rules). The collaboration guide lives in the orchestrator prompt, and ponytail is included in every agent prompt, so neither is installed separately
+- Steering: minimal-core (compact core rules) + ponytail. The collaboration guide lives in the orchestrator prompt, so it is not installed separately
 - Skills: progressive `skill://` load by orchestrator
 
 **Workspace** (`.kiro/agents/`):
@@ -210,7 +210,7 @@ Per-event agent automations (review-on-stop, capture-lessons, changelog-on-commi
 
 ### Steering
 
-**CLI tier**: global steering is minimal-core (a compact always-on digest that includes the AWS/Terraform gate). Custom agents inherit `~/.kiro/steering` as a default resource. If you also add the collaboration guide (the content of `agents/AGENTS.md`, which the prompt already contains) and ponytail as steering, they load twice in every session (two files, 6.4k characters). Agents reference skills via `skill://`.
+**CLI tier**: global steering is minimal-core (a compact always-on digest that includes the AWS/Terraform gate) plus ponytail, the same core set as the IDE tier. Custom agents inherit `~/.kiro/steering` as a default resource. Every harness agent prompt already carries a ponytail summary, so harness sessions see it twice (1.7k characters). The full steering copy is kept because it is the only way ponytail reaches sessions without a harness prompt (`kiro_default`, Crew). The collaboration guide (the content of `agents/AGENTS.md`, 8.3k characters) is not installed as steering, because the orchestrator prompt already contains it. Agents reference skills via `skill://`.
 
 **IDE tier** (`.kiro/steering/`):
 - Always-on (v2 minimal): minimal-core (compact digest — working style, security, git pipeline, AWS/Terraform gate) + ponytail
@@ -236,13 +236,13 @@ Per-event agent automations (review-on-stop, capture-lessons, changelog-on-commi
 
 Curated MCP server catalog installed to `.kiro/settings/mcp.json` (or `~/.kiro/settings/mcp.json` for CLI global).
 
-**Cloud workload** includes: terraform, aws-documentation, cloudwatch, aws-ecs, aws-iam (DevOps); aws-pricing, aws-billing-cost-management (FinOps). These run as **on-demand stdio processes** — see below.
+**Cloud workload** includes: terraform, aws-documentation, cloudwatch, aws-ecs (DevOps); aws-pricing, aws-billing-cost-management (FinOps). These run as **on-demand stdio processes** — see below. aws-ecs is the AWS-hosted Amazon ECS MCP Server (preview), reached through a local `mcp-proxy-for-aws` process with `--read-only`; it needs `AWS_REGION` set in the shell.
 
 Full catalog (general / DevOps / FinOps / opt-in incl. brave-search, sentry, time) and config notes: `docs/en/mcp-reference.md`.
 
-**DevOps MCP is on-demand, not resident.** The terraform + AWS servers run as stdio processes the client starts when a tool is actually used, and they exit with the session — nothing shows up in `docker ps` when you are not using them, and there is no HTTP endpoint to secure. Backends are the official AWS `awslabs` servers via host `uvx` at pinned versions, plus terraform via `docker run -i --rm` on a pinned image. Requires `uv` on the host (`brew install uv`); Docker is needed only for terraform.
+**DevOps MCP is on-demand, not resident.** The terraform + AWS servers run as stdio processes the client starts when a tool is actually used, and they exit with the session — nothing shows up in `docker ps` when you are not using them, and there is no HTTP endpoint to secure. Backends are the official AWS `awslabs` servers via host `uvx` at pinned versions, the AWS-hosted ECS server through `mcp-proxy-for-aws` (also pinned, via `uvx`), plus terraform via `docker run -i --rm` on a pinned image. Requires `uv` on the host (`brew install uv`); Docker is needed only for terraform.
 
-This replaced an earlier resident proxy on `:9092`, which existed only to dodge a cold start rather than fix one. The original failure was that **every** devops MCP server died at once: each was a client-spawned `docker run` on an unpinned image, and the first pull took 14–20s — past the MCP initialization timeout. Pinning versions and moving to host `uvx` removes the pull, so warm-cache handshake is **0.5–4.9s** per server and no proxy is needed. There is deliberately no general-purpose AWS API server either: `awslabs.core-mcp-server` was yanked upstream, and its replacement would add a second mutation path next to the `aws` CLI (Kiro CLI V3 has no built-in `use_aws`).
+This replaced an earlier resident proxy on `:9092`, which existed only to dodge a cold start rather than fix one. The original failure was that **every** devops MCP server died at once: each was a client-spawned `docker run` on an unpinned image, and the first pull took 14–20s — past the MCP initialization timeout. Pinning versions and moving to host `uvx` removes the pull, so warm-cache handshake is **0.5–3.1s** per local server and no proxy is needed. There is deliberately no general-purpose AWS API server either: `awslabs.core-mcp-server` was yanked upstream, and its replacement would add a second mutation path next to the `aws` CLI (Kiro CLI V3 has no built-in `use_aws`).
 
 **General proxy (`--mcp-proxy`, IDE tier).** The general servers can optionally be centralized in one local [mcp-proxy](mcp-proxy/README.md) container so multiple clients don't each spawn duplicates, turning `mcp.json` entries into `{"type":"http","url":"http://localhost:9090/<server>/mcp"}`. The installer auto-provisions it: it checks `docker ps`, runs `docker compose up -d mcp-proxy` when absent, skips when already running, and generates a **workload-filtered `config.generated.json`** so the proxy serves only the backends your active workloads need. It binds to `127.0.0.1` only and is unauthenticated, so don't widen the binding. No Docker → it tells you to install Docker and re-run; daemon down → start it and re-run; `--dry-run` and failures degrade gracefully. Details: [`mcp-proxy/README.md`](mcp-proxy/README.md), [MCP reference](docs/en/mcp-reference.md).
 

@@ -180,8 +180,8 @@
       "mode": "native",
       "label": "Ponytail — lazy senior dev 모드",
       "claudeInstall": "claude plugin install ponytail@ponytail",
-      "kiroEquivalent": "`rules/common/ponytail.md` → 모든 에이전트 프롬프트에 요약본으로 주입(`scripts/apply-ponytail.js`). IDE 설치는 `.kiro/steering/ponytail.md`(항상로딩)도 넣는다",
-      "reason": "하네스가 이미 이 규칙을 모든 에이전트 프롬프트(요약본)와 IDE steering 으로 담고 있다. 플러그인으로 또 넣으면 같은 규칙이 두 번 로드된다. CLI 는 프롬프트 주입과 겹쳐 v5.0.0 부터 steering 으로 넣지 않는다."
+      "kiroEquivalent": "`rules/common/ponytail.md` → 모든 에이전트 프롬프트에 요약본으로 주입(`scripts/apply-ponytail.js`). 전문은 always-on steering 으로도 설치한다 — CLI 글로벌 `~/.kiro/steering/ponytail.md`, IDE `.kiro/steering/ponytail.md`",
+      "reason": "하네스가 이미 이 규칙을 모든 에이전트 프롬프트(요약본)와 CLI·IDE steering(전문)으로 담고 있다. 플러그인으로 또 넣으면 같은 규칙이 한 번 더 로드된다."
     },
     {
       "id": "codex",

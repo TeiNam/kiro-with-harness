@@ -13,8 +13,8 @@ uvicorn src.main:app \
     --log-level info \
     --access-log
 
-# Worker count guide: CPU cores × 2 + 1
-# 4 cores → 9 workers (requires memory check)
+# Worker count guide: ≈ CPU cores (async workers — one event loop each)
+# 4 cores → 4 workers (requires memory check). "cores × 2 + 1" is gunicorn's sync-worker rule.
 ```
 
 ### Programmatic Configuration
@@ -27,8 +27,9 @@ import uvicorn
 
 
 def get_workers() -> int:
-    """Calculate worker count based on CPU."""
-    return min(multiprocessing.cpu_count() * 2 + 1, 9)
+    """Calculate worker count based on CPU (async workers ≈ cores)."""
+    # cpu_count() sees host cores, not the container CPU limit — pin explicitly in containers
+    return multiprocessing.cpu_count()
 
 
 if __name__ == "__main__":

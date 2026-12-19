@@ -2,7 +2,37 @@
 name: database-reviewer
 description: NoSQL database specialist for MongoDB and DynamoDB — document/key design, query and index review, and performance. Use PROACTIVELY when writing MongoDB queries/aggregations, designing DynamoDB keys, or troubleshooting NoSQL performance. RDBMS review lives in the easy-rdbms plugin.
 model: claude-sonnet-5.5
-tools: ["read"]
+tools: ["read", "shell"]
+permissions: {
+    "rules": [
+      {
+        "capability": "shell",
+        "match": [
+          "git diff",
+          "git diff --staged",
+          "git diff --cached",
+          "git log --oneline -5",
+          "git log --oneline -10",
+          "git status",
+          "git blame *",
+          "git blame",
+          "git show *",
+          "git show",
+          "cd *",
+          "cd"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ]
+  }
 ---
 
 # Database Reviewer (NoSQL — MongoDB & DynamoDB)

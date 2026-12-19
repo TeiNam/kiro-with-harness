@@ -71,7 +71,7 @@ V3-native JSON 에이전트(tag 기반 `tools` + 능력 기반 `permissions`), 2
 **글로벌** (`~/.kiro/agents`, `~/.kiro/skills/`):
 - 오케스트레이션 에이전트: kiro-cli, architect, deep-researcher, devops, peer-reviewer
 - 리뷰 에이전트: code-reviewer, security-reviewer, translator-docs
-- 스티어링: minimal-core (압축 코어 규칙). 협업 규약은 오케스트레이터 프롬프트에, ponytail 은 모든 에이전트 프롬프트에 들어 있어 따로 설치하지 않습니다
+- 스티어링: minimal-core (압축 코어 규칙) + ponytail. 협업 규약은 오케스트레이터 프롬프트에 들어 있어 따로 설치하지 않습니다
 - 스킬: 오케스트레이터의 점진적 `skill://` 로드
 
 **워크스페이스** (`.kiro/agents/`):
@@ -210,7 +210,7 @@ Markdown 에이전트와 별도 훅 파일, 그리고 스킬 디렉터리를 설
 
 ### 스티어링
 
-**CLI 계층**: 글로벌 스티어링 = minimal-core(컴팩트 항시 digest incl. AWS/Terraform 게이트) 하나입니다. 커스텀 에이전트는 `~/.kiro/steering` 을 기본 리소스로 상속하므로, 프롬프트에 이미 있는 협업 규약(`agents/AGENTS.md` 내용)과 ponytail 을 steering 으로 또 넣으면 세션마다 두 번 실립니다(두 파일 6.4k자). 에이전트는 `skill://`을 통해 스킬을 참조합니다.
+**CLI 계층**: 글로벌 스티어링은 minimal-core(AWS/Terraform 게이트를 포함한 컴팩트 항시 digest)와 ponytail입니다. IDE 계층과 같은 코어 세트입니다. 커스텀 에이전트는 `~/.kiro/steering` 을 기본 리소스로 상속합니다. 하네스 에이전트 프롬프트에는 이미 ponytail 요약본이 들어 있으므로, 하네스 세션에서는 ponytail 이 두 번 실립니다(1.7k자). 전체 steering 사본을 유지하는 이유는 `kiro_default`나 Crew처럼 하네스 프롬프트가 없는 세션에 ponytail 을 전달하는 유일한 경로이기 때문입니다. 협업 규약(`agents/AGENTS.md` 내용, 8.3k자)은 오케스트레이터 프롬프트에 이미 들어 있으므로 steering 으로 설치하지 않습니다. 에이전트는 `skill://`을 통해 스킬을 참조합니다.
 
 **IDE 계층** (`.kiro/steering/`):
 - Always-on (v2 minimal): minimal-core (컴팩트 digest — working style·security·git pipeline·AWS/Terraform 게이트) + ponytail
@@ -236,13 +236,13 @@ Markdown 에이전트와 별도 훅 파일, 그리고 스킬 디렉터리를 설
 
 `.kiro/settings/mcp.json`(또는 CLI 글로벌의 경우 `~/.kiro/settings/mcp.json`)에 설치되는 큐레이션된 MCP 서버 카탈로그.
 
-**클라우드 워크로드**에는 다음이 포함됩니다: terraform, aws-documentation, cloudwatch, aws-ecs, aws-iam (DevOps); aws-pricing, aws-billing-cost-management (FinOps). 이들은 **온디맨드 stdio 프로세스**로 실행됩니다 — 아래를 참고하세요.
+**클라우드 워크로드**에는 다음이 포함됩니다: terraform, aws-documentation, cloudwatch, aws-ecs (DevOps); aws-pricing, aws-billing-cost-management (FinOps). 이들은 **온디맨드 stdio 프로세스**로 실행됩니다 — 아래를 참고하세요. aws-ecs는 AWS가 호스팅하는 Amazon ECS MCP Server(프리뷰)이며, `--read-only`를 붙인 로컬 `mcp-proxy-for-aws` 프로세스를 거쳐 연결됩니다. 셸에 `AWS_REGION`이 설정되어 있어야 합니다.
 
 전체 카탈로그(general / DevOps / FinOps / opt-in: brave-search·sentry·time 포함)와 설정 안내: `docs/kr/mcp-reference.md`.
 
-**DevOps MCP는 상주하지 않습니다(온디맨드).** terraform + AWS 서버들은 도구가 실제 사용될 때 클라이언트가 시작하는 stdio 프로세스로 실행되며, 세션과 함께 종료됩니다 — 도구를 사용 중이 아닐 때는 `docker ps`에 아무것도 뜨지 않으며, 보안해야 할 HTTP 엔드포인트도 없습니다. 백엔드는 호스트의 `uvx`로 버전 핀된 공식 AWS `awslabs` 서버이고, terraform은 버전 핀된 이미지로 `docker run -i --rm`으로 실행됩니다. 호스트에 `uv` 필요(`brew install uv`); Docker는 terraform에만 필요합니다.
+**DevOps MCP는 상주하지 않습니다(온디맨드).** terraform + AWS 서버들은 도구가 실제 사용될 때 클라이언트가 시작하는 stdio 프로세스로 실행되며, 세션과 함께 종료됩니다 — 도구를 사용 중이 아닐 때는 `docker ps`에 아무것도 뜨지 않으며, 보안해야 할 HTTP 엔드포인트도 없습니다. 백엔드는 호스트의 `uvx`로 버전 핀된 공식 AWS `awslabs` 서버이고, AWS가 호스팅하는 ECS 서버는 `mcp-proxy-for-aws`(역시 버전 핀, `uvx`로 실행)를 통해 연결되며, terraform은 버전 핀된 이미지로 `docker run -i --rm`으로 실행됩니다. 호스트에 `uv` 필요(`brew install uv`); Docker는 terraform에만 필요합니다.
 
-이는 `:9092`의 상주 프록시를 대체합니다. 그 프록시는 콜드스타트를 '우회'하기 위해 존재했지, 원인을 고친 것이 아니었습니다. 원래 실패는 이렇습니다: 각 서버가 버전 핀 없는 `docker run`이었고, **첫 이미지 pull이 14~20초 걸려** MCP 초기화 타임아웃을 초과했으므로 **devops MCP 전부가 한 번에 실패**했습니다. 버전을 핀하고 호스트 `uvx`로 옮기면 pull이 사라지므로, warm-cache handshake는 **서버당 0.5~4.9초**로 프록시가 필요 없습니다. 또한 범용 AWS API server도 일부러 없습니다: `awslabs.core-mcp-server`(구 `aws-core` 항목)는 upstream에서 yanked되었고, 그 제안된 대체품 `awslabs.aws-api-mcp-server`는 `aws` CLI 옆에 두 번째 mutation 경로를 추가할 것입니다. Kiro CLI V3에는 built-in `use_aws` 도구가 없으므로, `aws` CLI를 사용하세요 — 그것의 mutating subcommand는 실행 전 물어보며, 이는 mutation을 devops 에이전트의 plan → approval → execute flow 안에 유지합니다.
+이는 `:9092`의 상주 프록시를 대체합니다. 그 프록시는 콜드스타트를 '우회'하기 위해 존재했지, 원인을 고친 것이 아니었습니다. 원래 실패는 이렇습니다: 각 서버가 버전 핀 없는 `docker run`이었고, **첫 이미지 pull이 14~20초 걸려** MCP 초기화 타임아웃을 초과했으므로 **devops MCP 전부가 한 번에 실패**했습니다. 버전을 핀하고 호스트 `uvx`로 옮기면 pull이 사라지므로, warm-cache handshake는 **로컬 서버당 0.5~3.1초**로 프록시가 필요 없습니다. 또한 범용 AWS API server도 일부러 없습니다: `awslabs.core-mcp-server`(구 `aws-core` 항목)는 upstream에서 yanked되었고, 그 제안된 대체품 `awslabs.aws-api-mcp-server`는 `aws` CLI 옆에 두 번째 mutation 경로를 추가할 것입니다. Kiro CLI V3에는 built-in `use_aws` 도구가 없으므로, `aws` CLI를 사용하세요 — 그것의 mutating subcommand는 실행 전 물어보며, 이는 mutation을 devops 에이전트의 plan → approval → execute flow 안에 유지합니다.
 
 **범용 프록시(`--mcp-proxy`, IDE 계층).** 범용 서버들을 선택적으로 하나의 로컬 [mcp-proxy](mcp-proxy/README.md) 컨테이너에 집중화할 수 있으므로, 클라이언트가 각각 중복을 띄우지 않습니다. `mcp.json` 항목은 `{"type":"http","url":"http://localhost:9090/<server>/mcp"}`로 변환됩니다. 설치기가 자동 보장합니다: `docker ps`로 확인해 컨테이너가 없으면 `docker compose up -d mcp-proxy`를 실행하고, 이미 떠 있으면 스킵합니다. 활성 워크로드에 맞는 백엔드만 담은 **`config.generated.json`**도 생성하므로 프록시가 "필요한 것만" 서빙합니다. `127.0.0.1`로만 바인드되며 인증 없으므로 바인딩을 확대하지 마세요. Docker 미설치면 Docker 설치 후 재실행 안내, 데몬 미실행이면 시작 후 재실행 안내, `--dry-run`과 실패는 graceful하게 넘어갑니다. 자세한 것: [`mcp-proxy/README.md`](mcp-proxy/README.md), [MCP 레퍼런스](docs/kr/mcp-reference.md).
 

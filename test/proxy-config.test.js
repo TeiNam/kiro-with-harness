@@ -35,7 +35,7 @@ test('writing: brave-search/exa/drawio 추가, cloud 전용은 제외', () => {
 test('cloud: 범용 프록시는 AWS/Terraform 을 담지 않는다(devops 프록시 :9092 담당)', () => {
   const { selectedNames } = buildProxyConfig({ root: ROOT, activeGroups: ['core', 'cloud'] });
   // AWS 자격증명을 쥔 백엔드는 devops-mcp-proxy 컨테이너에만 두어 범용 백엔드와 격리한다.
-  for (const n of ['aws-documentation', 'terraform', 'cloudwatch', 'aws-ecs', 'aws-iam', 'aws-pricing', 'aws-billing-cost-management']) {
+  for (const n of ['aws-documentation', 'terraform', 'cloudwatch', 'aws-ecs', 'aws-pricing', 'aws-billing-cost-management']) {
     assert.ok(!selectedNames.includes(n), `${n} 은 범용 프록시(:9090) 제외`);
   }
   assert.ok(!selectedNames.includes('brave-search') && !selectedNames.includes('exa'), 'writing 전용 제외');

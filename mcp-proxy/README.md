@@ -84,8 +84,8 @@ devops/AWS MCP 는 프록시를 안 거치므로 stdio 로 직접 확인한다:
 
 ```bash
 req='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"probe","version":"1"}}}'
-printf '%s\n' "$req" | uvx awslabs.cloudwatch-mcp-server@0.1.8 2>/dev/null | head -1
-printf '%s\n' "$req" | docker run -i --rm hashicorp/terraform-mcp-server:1.0.0 2>/dev/null | head -1
+printf '%s\n' "$req" | uvx awslabs.cloudwatch-mcp-server@0.3.2 2>/dev/null | head -1
+printf '%s\n' "$req" | docker run -i --rm hashicorp/terraform-mcp-server:1.4.1 2>/dev/null | head -1
 ```
 
 ## 하네스 연동 (`--mcp-proxy`)
@@ -110,7 +110,7 @@ node install.js ide --workload=cloud,writing --mcp-proxy
 - **Kiro 내장** — `github`, `context7`, `playwright`, `memory`, `sequential-thinking`. Kiro가 자체 제공하므로
   Kiro 구성에는 프록시 URL로도 넣지 않는다. (프록시 자체는 Claude Code/Obsidian 등 비-Kiro 클라이언트를 위해
   github/context7 백엔드를 계속 제공한다.)
-- **devops/AWS 서버** — terraform, aws-documentation, cloudwatch, aws-ecs, aws-iam, aws-pricing,
+- **devops/AWS 서버** — terraform, aws-documentation, cloudwatch, aws-ecs, aws-pricing,
   aws-billing-cost-management. 온디맨드 stdio(호스트 `uvx` / `docker run -i --rm`)로 돌아 상주 컨테이너가
   없다. 정의는 `mcp-configs/mcp-servers.json` 의 `mcpServersDevops`.
 - **범용 AWS API 서버** — 없다. 구 `aws-core`(= `awslabs.core-mcp-server`)는 upstream 에서
@@ -139,7 +139,7 @@ curl -s https://pypi.org/pypi/awslabs.cloudwatch-mcp-server/json | python3 -c 'i
 ```
 
 `mcpServersDevops.servers` 와 `agents/cli/global/devops.json` 을 함께 고친 뒤 재설치한다(테스트가 두 곳의
-일치를 검사한다). `aws-iam` 에 `--allow-write` 를 추가하면 안 된다 — 서버 기본값이 read-only 이며, 쓰기는
+일치를 검사한다). `aws-ecs` 의 `--read-only` 를 빼면 안 된다 — 호스티드 ECS 서버의 쓰기 도구를 막는 장치이며, 쓰기는
 devops 에이전트의 승인 흐름(`aws` CLI)이 담당한다.
 
 ## 트러블슈팅

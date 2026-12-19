@@ -3,6 +3,49 @@
 이 프로젝트의 주요 변경 사항을 **날짜별(YYYY-MM-DD)** 로 기록합니다.
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르되, 버전 대신 날짜 섹션으로 정리합니다.
 
+## 2026-12-19 — v5.1.0
+
+### Added
+
+- **IDE 에이전트를 CLI 판과 같은 권한·도구로 (`scripts/sync-ide-agents.js`).** IDE 1.0 과 CLI V3 는 같은 에이전트 형식인데, IDE 판 31개에는 `permissions` 가 하나도 없어 CLI 의 deny(`rm -rf`, force push, `terraform … -auto-approve` 등)와 ask 가 IDE 에서 빠져 있었다. 리뷰어 9종은 `tools: ["read"]` 라 프롬프트가 시키는 `git diff`·린트를 못 돌렸고, devops 는 MCP 도구를 하나도 볼 수 없었다. 스크립트가 CLI JSON 을 단일 출처로 IDE frontmatter 의 `tools`(CLI 전용 `knowledge` 제외)·`permissions`·`includeMcpJson` 을 쓴다. 본문은 그대로 둔다. 없던 `build-error-resolver.md` 도 만들었다. Markdown 에이전트를 Kiro 에 실제로 올려 권한이 적용되는 것을 확인했다(커밋·래퍼는 거부, `-auto-approve` 는 차단). 어긋나면 `test/ide-agents-sync.test.js` 가 실패한다.
+  - IDE 에서는 서브에이전트 자신의 allow 가 부모 세션(사용자 `permissions.yaml`)이 허용할 때만 효력이 있다 — deny·ask 는 그대로 적용된다(subagents 문서).
+
+### Changed
+
+- **CLI 글로벌 steering 에 ponytail 복원.** v5.0.0 에서 에이전트 프롬프트 요약본과 겹친다는 이유로 뺐지만, 하네스 프롬프트가 없는 `kiro_default`·Crew 세션에는 ponytail 이 전혀 닿지 않았다. 이제 IDE 와 같은 core 세트(minimal-core + ponytail)를 `~/.kiro/steering` 에 설치한다. 하네스 세션에서 겹치는 양은 1.7k자다. 협업 규약(AGENTS.md, 8.3k자)은 계속 오케스트레이터 프롬프트에만 둔다.
+- **`aws-ecs` MCP 를 AWS 호스티드 Amazon ECS MCP Server(preview)로.** 로컬 `mcp-proxy-for-aws@2.0.1` 이 SigV4 로 서명해 `https://ecs-mcp.${AWS_REGION}.api.aws/mcp` 에 붙고, `--read-only` 로 readOnlyHint 가 true 가 아닌 도구를 뺀다. 셸에 `AWS_REGION` 이 있어야 하고, 호출자에게 `ecs-mcp:UseMcp`·`ecs-mcp:InvokeReadOnlyTools` 권한이 필요하다. Kiro CLI 가 MCP `args` 의 `${AWS_REGION}` 도 치환하는 것을 probe 로 확인했고, 자격 증명이 없는 이 머신에서는 프록시가 서명 단계("No AWS credentials available")까지 가는 것만 확인했다. `--read-only` 가 빠지면 `test/mcp-proxy.test.js` 가 실패한다.
+- **IDE devops.** MCP 는 워크스페이스 `.kiro/settings/mcp.json`(프록시 포함)을 `includeMcpJson` 으로 쓰고 tools 에 서버 선택자를 넣었다. 본문의 "허용·차단 명령" 목록(강제력이 없던 설명)을 frontmatter 권한 안내로 바꾸고, Terraform 을 `plan -out` → 승인 → `apply tfplan` 으로, 한국어 응답 지시를 CLI 판과 맞췄다.
+- **IDE 에서도 맞도록 스킬 3종.** humanize-korean 은 SKILL_ROOT 를 워크스페이스(IDE 설치) → 전역(CLI 설치) 순으로 찾는다. agentic-loops 는 `/goal` 이 CLI 전용임을, 서브에이전트 리뷰 루프·DAG 는 IDE 에서도 된다는 것을 적었다. fable-mode 에 IDE 의 모델 드롭다운·Effort 슬라이더와 판정 1콜 방법을 더했다.
+- **mcpydoc MCP** 를 `python -m mcpydoc`(전역 pip 설치 전제) 에서 `uvx mcpydoc` 로 — 하네스 규칙상 Python 은 uv. 기동 확인(도구 4개).
+
+### Security
+
+- **에이전트 권한 규칙 점검 (Kiro CLI 3.12 V3 실측 기준).** 헤드리스 probe 로 확인한 V3 동작: `;`·`&&`·`|` 로 이은 명령은 나눠서 각각 평가하고, deny > ask > allow 이며, 서브에이전트 규칙에 없는 호출은 부모(kiro-cli) 정책을 따른다. 그리고 `env`·`xargs`·`timeout`·`nice`·`time`·`bash -c`·`sh -c` 로 감싼 명령은 래퍼 이름으로만 매칭돼 안쪽 명령의 deny 를 피한다.
+  - 오케스트레이터 allow 에서 래퍼·원격 실행(`env`·`xargs`·`timeout`·`time`·`watch`·`ssh`·`scp`·`rsync`)을 뺐다. 이 허용이 devops 등 서브에이전트로 흘러가 `env aws ... terminate-instances` 같은 명령이 묻지 않고 실행될 수 있었다. `find -delete`/`-exec`, `yq -i`, `terraform providers lock|mirror`, `git diff --output` 은 ask 다(전 세션 적용).
+  - devops: 래퍼·인터프리터·원격 실행·파일 변경 명령을 devops 안에서 묻고(git 읽기만 예외), `aws * get-*` 류가 인자 문자열(`--stream-name get-events`)에도 맞는 문제로 변경 동사(pause/resize/merge/transact/rollback …)를 ask 에 더했다. 자격 증명·비밀을 내주는 조회(`ecr get-authorization-token`, `eks get-token`, `kubectl get secret`, `kubectl config view --raw`, `terraform output` 등)도 ask. 접두 고정 deny 를 `terraform -chdir=x apply -auto-approve`, `kubectl -n x delete ns` 같은 변형까지 넓혔다. 프롬프트가 쓰라는 읽기 명령(`aws --version`, `docker buildx imagetools inspect`, `kubectl version` 등)을 허용에 더했다.
+  - peer-reviewer: `claude *`·`codex exec*` 전체 허용을 `claude -p --permission-mode plan*`·`codex exec --sandbox read-only*` 로 좁히고 쓰기 가능 모드(`acceptEdits`·`auto`·`dontAsk`·`workspace-write`)는 deny.
+  - 읽기 전용 역할(architect·code-reviewer·deep-researcher·security-reviewer)의 `curl`(`-o` 로 파일 쓰기)·`env`(비밀 출력), translator-docs 의 `pandoc -o` 는 ask.
+  - refactor-cleaner·빌드 리졸버 7종: 미커밋 변경 폐기(`git restore`·`git stash`), 의존성 제거·게시(`npm uninstall`·`uv remove`·`cargo remove` …), 컨테이너 실행은 ask. `pip` 는 허용에서 빼고 ask(하네스 규칙: Python 은 uv).
+
+### Fixed
+
+- **devops MCP 서버.** `aws-ecs`(로컬 `awslabs-ecs-mcp-server`)가 기동하자마자 죽고 있었다 — 의존하는 `fastmcp` 4.x 에 `add_tool_transformation` 이 없다(0.1.34·0.1.40 모두 실측). 상위가 로컬 서버를 legacy 로 두고 호스티드를 권하므로 AWS 호스티드 서버로 옮겼다(아래 Changed). 나머지 핀은 최신 stable 로 올렸다(terraform-mcp-server 1.4.1, aws-documentation 1.2.8, cloudwatch 0.3.2, aws-pricing 1.1.3, billing-cost-management 0.0.49) — 모두 initialize → tools/list 실측.
+- **devops 프롬프트(CLI·IDE).** 승인 주체를 "main agent" 에서 사용자로, Terraform 은 `plan -out=tfplan` → 승인 → `apply tfplan`(`-auto-approve` 는 deny 라 승인 뒤 적용 경로가 없었다), EKS 버전은 `describe-cluster-versions`, 이미지 digest 는 `buildx imagetools inspect`. IDE 판의 `aws *-describe-*` 오타도 고쳤다.
+- **에이전트 프롬프트.** go-build-resolver 의 모듈 진단 명령(`go mod verify|why|graph`, `go list`, `go env`)과 java-build-resolver 의 `./mvnw`, e2e-runner 의 `npx playwright test` 가 허용에 없어 매번 묻던 것. pytorch·build-error-resolver 의 `python -c`·`pip list` → `uv run python`·`uv pip list`. `go get package@v1.2.3` 예시 → `@latest`.
+- **AWS 스킬 2차 감사(deep-researcher 2건, 공식 문서 대조).** aws-bedrock: geo 접두사(`apac.*` 없음), bare in-Region ID(eu-west-2·ap-northeast-2), Sonnet 5.5 도 forced `toolChoice` 거부, `requestMetadata` 는 CloudTrail 이 아니라 호출 로그, profile ID 는 자동 승격되지 않는다. aws-cloud: App Runner 신규 고객 종료 → ECS Express Mode, Performance Insights EOL(2026-07-31) → CloudWatch Database Insights, Aurora Serverless v1 지원 종료. aws-finops: Cost Explorer 히스토리 최대 38개월. dynamodb-guideline: 없는 예외 `ResourceInExistsException`, LSI 예제의 빠진 `AttributeDefinitions`, 저수준 client 에 원시값, 순차 PK 가 핫 파티션이라는 오해, SDK 위에 겹친 재시도, TTL "48시간". aws-sdk-patterns: EKS Pod Identity 는 container credential provider, JS v3 `maxAttempts` 는 전체 시도 수, GitHub OIDC 는 환경변수로 넘어온다. aws-lakehouse: S3 Tables 분석 통합(`glue create-catalog`, IAM 기본)·`AmazonS3TablesFullAccess` 남용·Iceberg V3 지원 엔진 범위.
+
+- **스킬 감사 — Claude 하네스 v0.30.4~v0.31.3(#115·#117·#119·#121·#123) 동기화.** 공유 스킬 35종 60개 파일을 3-way 병합(기준 57af916)으로 받았다. 예: mongodb 이체 예제가 잔액 부족에도 입금하던 것, PyMongo Async `watch()`·`to_list()`, clickhouse 리텐션·퍼널 쿼리, duckdb `CREATE SECRET`·`to_arrow_reader`, aws-bedrock `cachePoint` 별도 블록·inference profile ID·tool loop 한 번에 응답, httpx `ASGITransport`·pytest-asyncio 1.x, FastAPI PyJWT·pwdlib·`datetime.now(UTC)`, pandas 3 Copy-on-Write, Vite 8(Rolldown·Oxc), Prisma 7, Playwright `waitForResponse` 순서, frontend-slides 내보내기 서버 127.0.0.1 바인딩. Claude 판이 Kiro 에 없는 스킬·에이전트(post-writer, newsletter-voice, brand-voice, quality-gate, mle-reviewer, performance-optimizer, remotion-video-creation 등)를 가리키는 곳은 Kiro 판을 두거나 그 참조만 뺐다. deep-research 의 MCP 설정 경로는 Kiro 의 `mcp-proxy/config.json` 이다.
+- **스킬 감사 — Kiro 전용 스킬 16종.** 같은 기준(틀린 예제 코드, 현재인 척하는 낡은 사실, 예제의 보안 문제, 없는 대상 참조, 자기모순)으로 점검해 15종의 결함을 고쳤다(humanize-writing 은 결함 없음).
+  - 실행되지 않던 예제: mcp-builder 의 `FastMCP`(mcp 2.0 에서 `MCPServer` 로 바뀌고 옛 경로 제거 — 2.4.0 실측)와 TS `server.tool()`(SDK v2 `registerTool`), pptx-generation 의 "Title Only" 레이아웃 `placeholders[1]`(KeyError), xlsx-generation 의 `Workbook(path, constant_memory=True)`(TypeError — 옵션은 dict), docx-generation 의 python-docx 에 없는 `WidthType.DXA`.
+  - 틀린 설명: terraform-deployment·infra-version-currency 가 `~> X.Y` 를 "patch 만 허용"이라 했다(minor 도 오른다), aws-sdk-patterns 의 boto3 기본 재시도(legacy → standard)·자격 증명 탐색 순서, `docker manifest inspect` 의 `.config.digest`(manifest digest 가 아니다), MSK 버전 조회에 DEPRECATED 포함, EKS 버전을 add-on API 로 추정(`describe-cluster-versions` 가 있다).
+  - 낡은 사실: Kinesis Data Firehose → Amazon Data Firehose, Iceberg JAR 1.6.1 → 1.12.0(V3 deletion vector 는 1.8+), S3 Tables catalog 0.1.4 → 0.1.8, OpenSearch Ingestion 소스 목록.
+  - 보안: pdf-generation 의 WeasyPrint 가 사용자 입력 HTML 을 기본 fetcher 로 렌더링(로컬 파일 유출·SSRF) — autoescape 와 `url_fetcher` 제한 안내.
+  - 없는 대상·자기모순: `web-artifacts`·`@aws-core` 참조, agentic-loops 의 "AGENTS.md steering"(v5.0.0 부터 설치하지 않는다), production-audit 출력 예시가 자기 69점 상한 규칙과 모순, gitignore-generator 의 `!.kiro/` 예외(부모를 제외하면 하위를 되살릴 수 없다 → `.kiro/*`).
+
+### Removed
+
+- **`aws-iam` MCP 서버.** `awslabs.iam-mcp-server` 는 상위에서 deprecated 됐고 기본 비활성이었다. IAM 조회는 `aws` CLI 로 한다(devops 에서 `aws iam get-*`/`list-*` 는 사전 승인, 변경은 ask). README 의 cloud 워크로드 목록 등 문서에서도 뺐다.
+
 ## 2026-12-18 — v5.0.3
 
 ### Fixed

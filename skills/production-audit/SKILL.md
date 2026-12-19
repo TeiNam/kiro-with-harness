@@ -122,7 +122,7 @@ Cap the score at `84` if CI is not green or the launch-critical path was not tes
 Lead with one sentence:
 
 ```text
-Production audit: 76/100, launchable with caveats, with webhook idempotency and rollback docs as the two risks to fix before public launch.
+Production audit: 76/100, launchable with caveats, with missing dependency health checks and no mobile E2E coverage as the two risks to fix before public launch.
 ```
 
 Then list:

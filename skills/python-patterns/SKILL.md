@@ -19,7 +19,7 @@ Idiomatic Python patterns for robust, efficient, maintainable applications. Cove
 
 ## When to Activate
 
-- Writing new Python code (≥3.9)
+- Writing new Python code (≥3.12)
 - Reviewing or refactoring Python code
 - Designing Python packages / module boundaries
 - Picking the right concurrency primitive (threads vs processes vs asyncio)
@@ -27,7 +27,7 @@ Idiomatic Python patterns for robust, efficient, maintainable applications. Cove
 
 ## Python Defaults
 
-- **Version**: Python ≥ 3.9 (use `list[str]`, `dict[str, X]`, `X | None` syntax). Drop `typing.List/Dict/Optional` unless supporting 3.8.
+- **Version**: Python ≥ 3.12 for new code (3.9 and 3.10 are EOL). Use `list[str]`, `dict[str, X]` (3.9+) and `X | None` (3.10+) syntax; drop `typing.List/Dict/Optional`.
 - **Style**: PEP 8, 88-col (black/ruff default).
 - **Tooling**: ruff (lint+format) → mypy (type) → pytest (test). All configured in `pyproject.toml`.
 - **Strings**: f-strings only. No `%`-formatting, no `.format()`.

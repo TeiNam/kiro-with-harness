@@ -28,7 +28,7 @@ services:
   # Terraform MCP (Go 바이너리라 프록시 컨테이너 안에서 못 돌리므로 별도 서비스로 streamable-http 실행)
   # 프록시는 내부 네트워크에서 http://terraform-mcp:8080/mcp 로 접근 (호스트에 포트 미발행)
   terraform-mcp:
-    image: hashicorp/terraform-mcp-server:1.0.0
+    image: hashicorp/terraform-mcp-server:1.4.1
     container_name: terraform-mcp
     restart: unless-stopped
     environment:

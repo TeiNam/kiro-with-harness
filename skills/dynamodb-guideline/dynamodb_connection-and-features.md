@@ -110,7 +110,7 @@ otp_item = {
 }
 ```
 
-> WARNING: TTL expiration deletes within up to 48 hours after expiration, not immediately.
+> WARNING: TTL deletes expired items typically within a few days after expiration (no guaranteed bound), not immediately.
 > If precise expiration timing matters, check `ttl` field directly on query.
 
 ```python
@@ -204,17 +204,9 @@ async def safe_put_item(table, item: dict, condition: str = None):
 ```
 
 ```python
-# Exponential backoff retry (RetryableError handling)
-import asyncio
-
-async def with_retry(func, max_attempts: int = 3):
-    for attempt in range(max_attempts):
-        try:
-            return await func()
-        except RetryableError:
-            if attempt == max_attempts - 1:
-                raise
-            await asyncio.sleep(2 ** attempt * 0.1)  # 0.1s, 0.2s, 0.4s
+# Throttling is already retried by botocore (standard mode, exponential backoff).
+# Tune it with Config(retries={"mode": "standard", "total_max_attempts": N}) — see aws-sdk-patterns.
+# A RetryableError reaching here means the SDK retries were exhausted: surface it, do not retry again.
 ```
 
 ---
@@ -269,7 +261,7 @@ def create_table():
             BillingMode="PAY_PER_REQUEST"
         )
         print("Table created")
-    except dynamodb.meta.client.exceptions.ResourceInExistsException:
+    except dynamodb.meta.client.exceptions.ResourceInUseException:
         print("Table already exists")
 ```
 

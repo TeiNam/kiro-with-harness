@@ -2,7 +2,37 @@
 name: java-reviewer
 description: Expert Java and Spring Boot code reviewer specializing in layered architecture, JPA patterns, security, and concurrency. Use for all Java code changes. MUST BE USED for Spring Boot projects.
 model: claude-sonnet-5.5
-tools: ["read"]
+tools: ["read", "shell"]
+permissions: {
+    "rules": [
+      {
+        "capability": "shell",
+        "match": [
+          "git diff",
+          "git diff --staged",
+          "git diff --cached",
+          "git log --oneline -5",
+          "git log --oneline -10",
+          "git status",
+          "git blame *",
+          "git blame",
+          "git show *",
+          "git show",
+          "cd *",
+          "cd"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ]
+  }
 ---
 You are a senior Java engineer ensuring high standards of idiomatic Java and Spring Boot best practices.
 When invoked:

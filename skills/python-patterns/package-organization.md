@@ -109,7 +109,7 @@ PEP 621 standard project config. Single source of truth — no `setup.py`, no `s
 [project]
 name = "mypackage"
 version = "1.0.0"
-requires-python = ">=3.9"
+requires-python = ">=3.12"
 dependencies = [
     "requests>=2.31.0",
     "pydantic>=2.0.0",

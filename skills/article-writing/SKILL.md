@@ -72,9 +72,9 @@ Delete and rewrite any of these:
 - use examples that earn the opinion
 
 ### Newsletters
-- keep the first screen strong
-- mix insight with updates, not diary filler
-- use clear section labels and easy skim structure
+- keep the first screen doing real work
+- do not front-load diary filler
+- use section labels only when they improve scanability
 
 ## Quality Gate
 

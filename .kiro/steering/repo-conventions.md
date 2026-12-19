@@ -50,3 +50,12 @@ node scripts/apply-ponytail.js          # 재주입(멱등)
 ```
 
 새 에이전트를 추가하면 기본적으로 **주입 대상**이다. 상세·전수·정밀 절차가 산출물의 본질인 역할이면 `scripts/apply-ponytail.js` 의 `EXEMPT` 에 사유와 함께 등록한다.
+
+## CLI 에이전트 권한을 바꾸면 IDE 판도 맞춘다
+
+권한·도구의 단일 출처는 CLI JSON(`agents/cli/{global,workspace}/*.json`)이다. IDE 판(`agents/ide/*.md`)의 `tools`·`permissions`·`includeMcpJson` 은 스크립트로 만든다(본문은 건드리지 않는다). 어긋나면 `test/ide-agents-sync.test.js` 가 실패한다.
+
+```bash
+node scripts/sync-ide-agents.js          # 적용 (IDE 판이 없는 에이전트는 새로 만든다)
+node scripts/sync-ide-agents.js --check  # 어긋난 파일만 보고
+```

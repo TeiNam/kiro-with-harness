@@ -80,7 +80,7 @@ npx -y ui-ux-pro-max-cli init --ai kiro
 | 플러그인 | 대응 |
 |---|---|
 | **rust-analyzer-lsp**, **swift-lsp** | `code` 툴의 LSP 연산(`find_references` / `goto_definition` / `get_hover` / `get_diagnostics` / `rename_symbol`). 두 플러그인은 LSP 서버를 선언하는 설정일 뿐이다. 바이너리(`rust-analyzer`, `sourcekit-lsp`)는 Kiro 쪽에서도 필요하다. |
-| **ponytail** | `rules/common/ponytail.md` → 모든 에이전트 프롬프트에 요약본으로 주입(`scripts/apply-ponytail.js`). IDE 설치는 `.kiro/steering/ponytail.md`(항상 로딩)도 넣는다. CLI 는 프롬프트 주입과 겹쳐 steering 으로 넣지 않는다. |
+| **ponytail** | `rules/common/ponytail.md` → 모든 에이전트 프롬프트에 요약본으로 주입(`scripts/apply-ponytail.js`). 전문은 always-on steering 으로도 설치한다(CLI 글로벌 `~/.kiro/steering/ponytail.md`, IDE `.kiro/steering/ponytail.md`). |
 | **codex** | `peer-reviewer` 에이전트 + `--review-backend cross` 설치 시 `bash .kiro/hooks/cross-review.sh`. Kiro 안의 GPT 세션(`gpt-5.6-sol`, Enterprise 의 `gpt-6.2-astra`)도 다른 패밀리의 시각이고, 하네스 맥락을 그대로 가진다. |
 | **humanize-korean** (im-not-ai) | 하네스 `skills/humanize-korean`(Kiro CLI 이식판). 상위 루트 `plugin.json` 은 Copilot 용이라 Power 로 설치하지 않는다. |
 

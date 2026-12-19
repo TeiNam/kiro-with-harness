@@ -8,7 +8,7 @@ workloads: [node]
 # Prisma Patterns
 
 Production patterns and non-obvious traps for Prisma ORM in TypeScript backends.
-Tested against Prisma 5.x and 6.x. Some behaviors differ from Prisma 4.
+Written for Prisma 7.x (current stable); Prisma 6 differences are noted where they matter. Some behaviors differ from Prisma 4.
 
 Check the Prisma version before applying version-specific patterns:
 
@@ -16,7 +16,9 @@ Check the Prisma version before applying version-specific patterns:
 npx prisma --version
 ```
 
-Prisma 5 introduced `relationJoins`, which can load relations via JOIN rather than separate queries depending on query strategy and configuration. The `omit` field modifier and `prisma.$extends` Client Extensions API were also added. Note: `relationJoins` can cause row explosion on large 1:N relations or deep nested `include` — benchmark both approaches when relations may return many rows per parent.
+Prisma 7 changes the setup: the `prisma-client` generator requires an `output` path and you import `PrismaClient` from that generated folder (not `@prisma/client`), every client needs a driver adapter (`@prisma/adapter-pg` for Postgres), and the datasource URL lives in `prisma.config.ts`, not in `schema.prisma`.
+
+`relationJoins` (added in 5.7, **still a preview feature in v7**) loads relations with a database-level JOIN instead of separate queries — but only when enabled via `previewFeatures = ["relationJoins"]` on PostgreSQL, CockroachDB, or MySQL. Once enabled, `relationLoadStrategy: 'join'` is the default and `'query'` opts back out per query. Without the flag, `include` issues one query per relation level. Note: JOIN loading can cause row explosion on large 1:N relations or deep nested `include` — benchmark both strategies when relations may return many rows per parent.
 
 ## When to Activate
 
@@ -70,7 +72,7 @@ model User {
 | Returns | All scalar fields + specified relations | Only specified fields |
 | Use when | You need most fields plus a relation | Hot paths, large tables, avoiding over-fetch |
 | Performance | May over-fetch on wide tables | Minimal payload, faster on large datasets |
-| Prisma 5 note | Uses JOIN by default (`relationJoins`) | Same |
+| Relation loading | Separate queries; JOIN only with the `relationJoins` preview enabled | Same |
 
 ```ts
 // include — all columns + relation
@@ -124,22 +126,47 @@ const post = await prisma.$transaction(async (tx) => {
 
 Each `PrismaClient` instance opens its own connection pool. Instantiate once.
 
+```prisma
+// prisma/schema.prisma (Prisma 7) — the URL moves to prisma.config.ts
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+```
+
 ```ts
-// lib/prisma.ts
-import { PrismaClient } from '@prisma/client';
+// prisma.config.ts (Prisma 7)
+import 'dotenv/config';
+import { defineConfig, env } from 'prisma/config';
+
+export default defineConfig({
+  schema: 'prisma/schema.prisma',
+  datasource: { url: env('DATABASE_URL') },
+});
+```
+
+```ts
+// src/lib/prisma.ts (Prisma 7 — driver adapter is required)
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../generated/prisma/client';
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
 export const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({
+    adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
     log: process.env.NODE_ENV === 'development' ? ['query', 'error'] : ['error'],
   });
 
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;
 ```
 
-The `globalThis` pattern prevents duplicate instances during hot reload (Next.js, nodemon, ts-node-dev).
+The `globalThis` pattern prevents duplicate instances during hot reload (Next.js, nodemon, ts-node-dev). Prisma 6 imports from `@prisma/client` and needs no adapter.
 
 ### N+1 Problem
 
@@ -156,7 +183,7 @@ for (const user of users) {
 const users = await prisma.user.findMany({ include: { posts: true } });
 ```
 
-With Prisma 5+ `relationJoins`, the `include` form uses a single JOIN. On large 1:N sets this may increase result set size — benchmark both approaches if the relation can return many rows per parent.
+Without `relationJoins`, `include` runs one batched query per relation level (still not N+1). With the `relationJoins` preview enabled it becomes a single JOIN — on large 1:N sets this may increase result set size, so benchmark both strategies if the relation can return many rows per parent.
 
 ## Code Examples
 
@@ -196,7 +223,7 @@ await prisma.user.update({ where: { id }, data: { deletedAt: null } }); // resto
 ### Error Handling
 
 ```ts
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../generated/prisma/client'; // Prisma 6: '@prisma/client'
 
 try {
   await prisma.user.create({ data: { email } });
@@ -216,20 +243,29 @@ Catch at the service boundary and translate to domain errors. Never expose raw P
 
 ### Connection Pool — Serverless
 
-Embed connection params directly in `DATABASE_URL` — string concatenation breaks if the URL already has query parameters (e.g. `?schema=public`):
+**Prisma 7** — the driver adapter owns the pool, so `?connection_limit=` / `?pool_timeout=` in the URL no longer apply. Set pool options on the adapter (they are `pg.Pool` options):
+
+```ts
+// Vercel, AWS Lambda, and similar serverless runtimes: cap pool to 1 per instance
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../generated/prisma/client';
+
+const adapter = new PrismaPg({
+  connectionString: process.env.DATABASE_URL, // point at the external pooler (PgBouncer, Supabase pooler) if any
+  max: 1,                                     // replaces connection_limit (pg default is 10)
+  connectionTimeoutMillis: 20_000,            // replaces pool_timeout — pg default 0 means wait forever
+});
+export const prisma = new PrismaClient({ adapter });
+```
+
+**Prisma 6** — embed connection params directly in `DATABASE_URL` — string concatenation breaks if the URL already has query parameters (e.g. `?schema=public`):
 
 ```bash
-# .env — preferred: embed params in the URL
+# .env — Prisma 6 only
 DATABASE_URL="postgresql://user:pass@host/db?connection_limit=1&pool_timeout=20"
 
 # With an external pooler (PgBouncer, Supabase pooler)
 DATABASE_URL="postgresql://user:pass@host/db?pgbouncer=true&connection_limit=1"
-```
-
-```ts
-// Vercel, AWS Lambda, and similar serverless runtimes: cap pool to 1 per instance
-// connection_limit and pool_timeout are controlled via DATABASE_URL
-const prisma = new PrismaClient();
 ```
 
 ## Anti-Patterns
@@ -284,12 +320,19 @@ npx prisma migrate dev --name add_column
 # Safe everywhere except local solo dev
 npx prisma migrate deploy
 
-# Check drift without applying
+# Check drift without applying — Prisma 7 (shadow DB = shadowDatabaseUrl in prisma.config.ts)
+npx prisma migrate diff \
+  --from-migrations ./prisma/migrations \
+  --to-schema ./prisma/schema.prisma
+
+# Prisma 6
 npx prisma migrate diff \
   --from-migrations ./prisma/migrations \
   --to-schema-datamodel ./prisma/schema.prisma \
   --shadow-database-url "$SHADOW_DATABASE_URL"
 ```
+
+`shadowDatabaseUrl` must point at a disposable database, never the real one — before Prisma 7.10.1, `migrate diff --from-migrations` silently wiped the schema in that setup (7.10.1+ refuses with `P3025`).
 
 ### Manually editing a migration file breaks future deploys
 
@@ -366,7 +409,7 @@ await prisma.post.deleteMany({ where: { authorId: userId } });
 | Map entities to response DTOs | Prevents leaking internal fields |
 | Catch `PrismaClientKnownRequestError` at service boundary | Translate to domain errors |
 | Prefer `*OrThrow` methods over manual null checks | Throws P2025 automatically; use `findFirstOrThrow` when filtering non-unique fields |
-| `connection_limit=1` + external pooler in serverless | Prevents connection exhaustion |
+| Pool of 1 (`max: 1` on the v7 adapter, `connection_limit=1` on v6) + external pooler in serverless | Prevents connection exhaustion |
 | Always provide `where` on `deleteMany` | Prevents accidental table wipe |
 | Set `updatedAt: new Date()` manually in `updateMany` | `@updatedAt` skips bulk writes |
 

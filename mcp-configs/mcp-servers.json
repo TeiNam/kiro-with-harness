@@ -51,13 +51,12 @@
       ]
     },
     "mcpydoc": {
-      "command": "python",
+      "command": "uvx",
       "args": [
-        "-m",
         "mcpydoc"
       ],
       "env": {},
-      "description": "Python package documentation and code analysis server (auto-detects venv). Install: pip install mcpydoc. Alt: use command='uvx', args=['mcpydoc'] for zero-install.",
+      "description": "Python package documentation and code analysis server. Runs through uvx (no install). For a project venv, use command='uv', args=['run', '--with', 'mcpydoc', 'mcpydoc'] so it sees the project's packages.",
       "autoApprove": [
         "search_symbols"
       ],
@@ -69,11 +68,11 @@
   },
   "mcpServersDevops": {
     "_comment": "DevOps/FinOps MCP servers for the devops agent. These run as on-demand stdio processes started by the client: the official AWS awslabs servers via host `uvx` (pinned versions), and terraform via `docker run -i --rm` on a pinned image. Nothing stays resident — a process exists only while the devops agent is using it. Requires `uv` on the host (https://docs.astral.sh/uv/getting-started/installation/, or `brew install uv`); terraform additionally needs Docker.",
-    "_why_stdio": "An earlier revision routed these through a resident mcp-proxy container on :9092. That existed only to dodge a cold-start problem: the old backends were `docker run` per call on unpinned acuvity/* images, and the first image pull took 14-20s — past the MCP initialization timeout, so every devops MCP server failed at once. Pinning the images and moving to host uvx removes the pull entirely: measured warm-cache handshake is 0.5-4.9s per server (terraform 0.5s, aws-ecs 4.9s worst case). The proxy is therefore unnecessary, and dropping it also removes an unauthenticated :9092 endpoint that had ~/.aws mounted into it.",
+    "_why_stdio": "An earlier revision routed these through a resident mcp-proxy container on :9092. That existed only to dodge a cold-start problem: the old backends were `docker run` per call on unpinned acuvity/* images, and the first image pull took 14-20s — past the MCP initialization timeout, so every devops MCP server failed at once. Pinning the images and moving to host uvx removes the pull entirely: measured warm-cache handshake is 0.5-3.1s per local server (terraform 0.5s, aws-billing-cost-management 3.1s worst case). The proxy is therefore unnecessary, and dropping it also removes an unauthenticated :9092 endpoint that had ~/.aws mounted into it.",
     "_credentials": "stdio servers run as host processes, so they read ~/.aws directly — no mount, and `aws sso login --profile <name>` takes effect immediately. AWS_PROFILE/AWS_REGION come from the shell environment. terraform, aws-documentation and aws-pricing need no credentials.",
-    "_write_policy": "Read-biased by design: aws-ecs runs with ALLOW_WRITE=false and aws-iam is read-only unless started with --allow-write (its own default), which must never be added. Mutations go through the devops agent's plan->approve->execute flow using the aws CLI (shell permission prompts), not through MCP.",
+    "_write_policy": "Read-biased by design: aws-ecs is the AWS-hosted ECS MCP server reached through mcp-proxy-for-aws with --read-only, which drops every tool whose readOnlyHint is not true. Mutations go through the devops agent's plan->approve->execute flow using the aws CLI (shell permission prompts), not through MCP. The IAM MCP server (awslabs.iam-mcp-server) was removed: it is deprecated upstream, and IAM reads go through the aws CLI (iam get-*/list-* are pre-approved, mutations ask).",
     "_removed_aws_core": "aws-core is gone: awslabs.core-mcp-server was yanked upstream (reason: 'load individual MCPs'). Its candidate replacement awslabs.aws-api-mcp-server would add a second mutation path next to the aws CLI. Kiro CLI V3 has no built-in use_aws tool, so general AWS API calls use the aws CLI, whose mutating subcommands ask before running.",
-    "_cold_start": "The very first run of a pinned version downloads it into the uv cache (~30s worst case). Warm it up ahead of time with: for p in awslabs.aws-documentation-mcp-server@1.1.30 awslabs.cloudwatch-mcp-server@0.1.8 awslabs.aws-pricing-mcp-server@1.0.34 awslabs.billing-cost-management-mcp-server@0.0.33 awslabs.iam-mcp-server@1.0.25; do uvx --help >/dev/null; uvx \"$p\" --help >/dev/null 2>&1; done",
+    "_cold_start": "The very first run of a pinned version downloads it into the uv cache (~30s worst case). Warm it up ahead of time with: for p in awslabs.aws-documentation-mcp-server@1.2.8 awslabs.cloudwatch-mcp-server@0.3.2 awslabs.aws-pricing-mcp-server@1.1.3 awslabs.billing-cost-management-mcp-server@0.0.49 mcp-proxy-for-aws@2.0.1; do uvx \"$p\" --help >/dev/null 2>&1; done",
     "servers": {
       "terraform": {
         "command": "docker",
@@ -81,7 +80,7 @@
           "run",
           "-i",
           "--rm",
-          "hashicorp/terraform-mcp-server:1.0.0"
+          "hashicorp/terraform-mcp-server:1.4.1"
         ],
         "description": "Terraform Registry integration — provider docs, module specs, version/registry metadata for IaC (HashiCorp official, GA)",
         "category": "devops",
@@ -92,7 +91,7 @@
       "aws-documentation": {
         "command": "uvx",
         "args": [
-          "awslabs.aws-documentation-mcp-server@1.1.30"
+          "awslabs.aws-documentation-mcp-server@1.2.8"
         ],
         "env": {
           "FASTMCP_LOG_LEVEL": "ERROR",
@@ -107,7 +106,7 @@
       "cloudwatch": {
         "command": "uvx",
         "args": [
-          "awslabs.cloudwatch-mcp-server@0.1.8"
+          "awslabs.cloudwatch-mcp-server@0.3.2"
         ],
         "env": {
           "FASTMCP_LOG_LEVEL": "ERROR",
@@ -123,44 +122,27 @@
       "aws-ecs": {
         "command": "uvx",
         "args": [
-          "--from",
-          "awslabs-ecs-mcp-server@0.1.34",
-          "ecs-mcp-server"
+          "mcp-proxy-for-aws@2.0.1",
+          "https://ecs-mcp.${AWS_REGION}.api.aws/mcp",
+          "--service",
+          "ecs-mcp",
+          "--region",
+          "${AWS_REGION}",
+          "--read-only"
         ],
         "env": {
-          "FASTMCP_LOG_LEVEL": "ERROR",
-          "AWS_REGION": "${AWS_REGION}",
-          "AWS_PROFILE": "${AWS_PROFILE}",
-          "ALLOW_WRITE": "false",
-          "ALLOW_SENSITIVE_DATA": "false"
+          "AWS_PROFILE": "${AWS_PROFILE}"
         },
-        "description": "ECS containerization, deployment, troubleshooting, and infrastructure management",
+        "description": "Amazon ECS MCP Server (AWS-hosted, preview) through MCP Proxy for AWS (SigV4) — read-only tools only (--read-only). IAM needs ecs-mcp:UseMcp + ecs-mcp:InvokeReadOnlyTools plus ECS/Logs/ELB/EC2/ECR read",
         "category": "devops",
         "workloads": [
           "cloud"
         ]
       },
-      "aws-iam": {
-        "command": "uvx",
-        "args": [
-          "awslabs.iam-mcp-server@1.0.25"
-        ],
-        "env": {
-          "FASTMCP_LOG_LEVEL": "ERROR",
-          "AWS_REGION": "${AWS_REGION}",
-          "AWS_PROFILE": "${AWS_PROFILE}"
-        },
-        "description": "IAM users, roles, groups, and policy management with security best practices (sensitive — enable per task)",
-        "category": "devops",
-        "workloads": [
-          "cloud"
-        ],
-        "disabled": true
-      },
       "aws-pricing": {
         "command": "uvx",
         "args": [
-          "awslabs.aws-pricing-mcp-server@1.0.34"
+          "awslabs.aws-pricing-mcp-server@1.1.3"
         ],
         "env": {
           "FASTMCP_LOG_LEVEL": "ERROR",
@@ -176,7 +158,7 @@
       "aws-billing-cost-management": {
         "command": "uvx",
         "args": [
-          "awslabs.billing-cost-management-mcp-server@0.0.33"
+          "awslabs.billing-cost-management-mcp-server@0.0.49"
         ],
         "env": {
           "FASTMCP_LOG_LEVEL": "ERROR",
@@ -189,7 +171,8 @@
           "finops"
         ]
       }
-    }
+    },
+    "_hosted_ecs": "aws-ecs needs AWS_REGION set in the shell: the region is part of the endpoint URL (https://ecs-mcp.<region>.api.aws/mcp) and the SigV4 signing region. The local awslabs-ecs-mcp-server is legacy upstream (hosted is recommended) and crashed on fastmcp 4.x."
   },
   "_disabled": {
     "_comment": "Copy needed servers to mcpServers. Replace YOUR_*_HERE placeholders with real values. (필요 시 mcpServers로 복사. API 키는 실제 값으로 교체)",

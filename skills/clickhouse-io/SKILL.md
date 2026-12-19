@@ -73,7 +73,7 @@ CREATE TABLE market_stats_hourly (
     hour DateTime,
     market_id String,
     total_volume AggregateFunction(sum, UInt64),
-    total_trades AggregateFunction(count, UInt32),
+    total_trades AggregateFunction(count),  -- countState() 결과 타입과 일치해야 함
     unique_users AggregateFunction(uniq, String)
 ) ENGINE = AggregatingMergeTree()
 PARTITION BY toYYYYMM(hour)
@@ -298,12 +298,19 @@ SELECT
     countIf(days_since_signup = 30) AS day_30
 FROM (
     SELECT
-        user_id,
-        min(toDate(timestamp)) AS signup_date,
-        toDate(timestamp) AS activity_date,
-        dateDiff('day', signup_date, activity_date) AS days_since_signup
-    FROM events
-    GROUP BY user_id, activity_date
+        a.user_id,
+        s.signup_date,
+        dateDiff('day', s.signup_date, a.activity_date) AS days_since_signup
+    FROM (
+        SELECT DISTINCT user_id, toDate(timestamp) AS activity_date
+        FROM events
+    ) AS a
+    INNER JOIN (
+        -- 사용자별 첫 활동일을 따로 구해야 day_N 이 0 으로 고정되지 않는다
+        SELECT user_id, min(toDate(timestamp)) AS signup_date
+        FROM events
+        GROUP BY user_id
+    ) AS s USING (user_id)
 )
 GROUP BY signup_date
 ORDER BY signup_date DESC;
@@ -312,22 +319,26 @@ ORDER BY signup_date DESC;
 ### Funnel Analysis
 
 ```sql
--- Conversion funnel
+-- Conversion funnel (today, ordered steps per user within 1 hour)
 SELECT
-    countIf(step = 'viewed_market') AS viewed,
-    countIf(step = 'clicked_trade') AS clicked,
-    countIf(step = 'completed_trade') AS completed,
+    countIf(level >= 1) AS viewed,
+    countIf(level >= 2) AS clicked,
+    countIf(level >= 3) AS completed,
     round(clicked / viewed * 100, 2) AS view_to_click_rate,
     round(completed / clicked * 100, 2) AS click_to_completion_rate
 FROM (
     SELECT
         user_id,
-        session_id,
-        event_type AS step
+        windowFunnel(3600)(
+            timestamp,
+            event_type = 'viewed_market',
+            event_type = 'clicked_trade',
+            event_type = 'completed_trade'
+        ) AS level
     FROM events
-    WHERE event_date = today()
-)
-GROUP BY session_id;
+    WHERE toDate(timestamp) = today()
+    GROUP BY user_id
+);
 ```
 
 ### Cohort Analysis
@@ -384,19 +395,22 @@ import { Client } from 'pg'
 
 const pgClient = new Client({ connectionString: process.env.DATABASE_URL })
 
-pgClient.query('LISTEN market_updates')
+await pgClient.connect()
+await pgClient.query('LISTEN market_updates')
 
 pgClient.on('notification', async (msg) => {
   const update = JSON.parse(msg.payload)
 
-  await clickhouse.insert('market_updates', [
-    {
+  await clickhouse.insert({
+    table: 'market_updates',
+    values: [{
       market_id: update.id,
       event_type: update.operation,  // INSERT, UPDATE, DELETE
-      timestamp: new Date(),
+      timestamp: new Date().toISOString(),
       data: JSON.stringify(update.new_data)
-    }
-  ])
+    }],
+    format: 'JSONEachRow'
+  })
 })
 ```
 
@@ -409,7 +423,7 @@ pgClient.on('notification', async (msg) => {
 
 ### 2. Ordering Key
 - Put most frequently filtered columns first
-- Consider cardinality (high cardinality first)
+- Among those, order by cardinality ascending (low cardinality first, e.g. `(market_id, user_id, timestamp)`)
 - Order impacts compression
 
 ### 3. Data Types
@@ -419,7 +433,7 @@ pgClient.on('notification', async (msg) => {
 
 ### 4. Avoid
 - SELECT * (specify columns)
-- FINAL (merge data before query instead)
+- FINAL on hot paths (dedupe with `argMax`/`GROUP BY` instead; don't schedule `OPTIMIZE ... FINAL` to force merges)
 - Too many JOINs (denormalize for analytics)
 - Small frequent inserts (batch instead)
 

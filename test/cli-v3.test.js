@@ -188,3 +188,16 @@ test('e2e: --cli-version=2 는 지원 종료 안내와 함께 거부되고, 그 
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('래퍼·원격 실행은 무승인 허용하지 않는다 — 안쪽 명령의 deny/ask 를 피하고, 서브에이전트에도 부모 허용으로 샌다', () => {
+  // V3 는 `env touch x` 를 래퍼 이름(env)으로만 매칭한다(2026-12-19 실측). 서브에이전트 규칙에 없는 호출은 부모 정책을 따른다.
+  const WRAPPERS = ['env *', 'env', 'xargs *', 'timeout *', 'time *', 'watch *', 'ssh *', 'scp *', 'rsync *'];
+  const loadJson = (n) => JSON.parse(fs.readFileSync(path.join(ROOT, 'agents', 'cli', 'global', n), 'utf8'));
+  const shell = (agent, effect) => agent.permissions.rules.filter((r) => r.capability === 'shell' && r.effect === effect).flatMap((r) => r.match || []);
+  const orch = loadJson('kiro-cli.json');
+  assert.deepStrictEqual(shell(orch, 'allow').filter((p) => WRAPPERS.includes(p)), [], '오케스트레이터 allow 에 래퍼 없음');
+  const devops = loadJson('devops.json');
+  for (const p of ['env *', 'xargs *', 'bash *', 'python3 *', 'node *', 'curl *']) assert.ok(shell(devops, 'ask').includes(p), `devops ask: ${p}`);
+  const peer = loadJson('peer-reviewer.json');
+  assert.ok(!shell(peer, 'allow').some((p) => p === 'claude *' || p === 'codex exec*'), 'peer-reviewer 는 읽기 전용 모드만 허용');
+});

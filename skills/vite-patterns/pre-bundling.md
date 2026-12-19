@@ -8,14 +8,14 @@
 - Glob Patterns for Deep Imports
 - Excluding Local Workspaces
 - Forcing Re-optimization on `package.json` Change
-- `optimizeDeps.esbuildOptions` — Custom esbuild Plugins
+- `optimizeDeps.rolldownOptions` — Custom Pre-Bundle Options
 - Diagnostic Logs
 - Avoid Auto-Forcing Common Deps
 - Don't Pre-Bundle Source Maps
 - Pitfalls
 - Related
 
-Vite uses esbuild to convert CJS/UMD deps to ESM and reduce request count. The cache lives at `node_modules/.vite/` and is the source of most "phantom" issues after dependency changes.
+Vite uses Rolldown (v8+; esbuild in v6/7) to convert CJS/UMD deps to ESM and reduce request count. The cache lives at `node_modules/.vite/` and is the source of most "phantom" issues after dependency changes.
 
 ## Why It Exists
 
@@ -43,8 +43,9 @@ optimizeDeps: {
   exclude: [
     'local-esm-package',           // must be valid ESM if excluded
   ],
-  esbuildOptions: {
-    // Custom esbuild plugins for pre-bundling
+  rolldownOptions: {
+    // v8+: custom Rolldown options/plugins for pre-bundling
+    // (v6/7: esbuildOptions — deprecated in v8, auto-converted)
   },
 }
 ```
@@ -121,9 +122,23 @@ Vite already detects `package.json` changes and re-bundles. If you've patched `n
 rm -rf node_modules/.vite
 ```
 
-## `optimizeDeps.esbuildOptions` — Custom esbuild Plugins
+## `optimizeDeps.rolldownOptions` — Custom Pre-Bundle Options
 
-Rare, but needed when a dependency has unusual asset imports (`.svg`, `.css` from JS):
+Rare, but needed when a dependency has unusual asset imports (`.svg`, `.css` from JS).
+
+**Vite 8+** — dep optimization runs on Rolldown. `optimizeDeps.esbuildOptions` is deprecated (Vite auto-converts it, e.g. `define` → `rolldownOptions.transform.define`); migrate to `optimizeDeps.rolldownOptions`:
+
+```ts
+optimizeDeps: {
+  rolldownOptions: {
+    plugins: [
+      // Rolldown (Rollup-compatible) plugin for the pre-bundle pass
+    ],
+  },
+}
+```
+
+**Vite 6/7** — esbuild options:
 
 ```ts
 optimizeDeps: {

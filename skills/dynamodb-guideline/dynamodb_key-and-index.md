@@ -29,10 +29,9 @@ All Items with the same PK are stored in the same partition.
 ### Hot Partition Prevention
 
 ```python
-# FAIL: Sequential ID: New Items always concentrate in same partition
+# NOTE: Sequential IDs are fine for distribution — DynamoDB hashes the partition key.
+# Avoid them only when guessable IDs are a security concern.
 pk = "USER#1"
-pk = "USER#2"
-pk = "USER#3"   # Sequential creation → concentrates on recent partition
 
 # FAIL: Date alone: All writes concentrate on today's date partition
 pk = "DATE#2024-01-15"
@@ -73,7 +72,7 @@ sk = "SETTINGS"
 
 # Pattern 2 — Time sorting (ISO8601 String)
 sk = "MSG#2024-01-15T10:05:00.000Z"     # Ascending time sort
-sk = f"MSG#{datetime.utcnow().isoformat()}Z"
+sk = f"MSG#{datetime.now(UTC).isoformat(timespec='milliseconds').replace('+00:00', 'Z')}"
 
 # Pattern 3 — Hierarchical structure (begins_with range query)
 sk = "MSG#2024-01#msg789"               # Monthly filter
@@ -85,7 +84,7 @@ sk = "MSG#2024-01-15#msg789"            # Daily filter
 # ScanIndexForward=False enables reverse, but
 # for certain patterns store inverted timestamp
 MAX_TIMESTAMP = 9999999999999
-inverted_ts = MAX_TIMESTAMP - int(datetime.utcnow().timestamp() * 1000)
+inverted_ts = MAX_TIMESTAMP - int(datetime.now(UTC).timestamp() * 1000)
 sk = f"MSG#{inverted_ts:013d}"  # Ascending sort = newest first
 ```
 
@@ -180,6 +179,11 @@ dynamodb.create_table(
     KeySchema=[
         {"AttributeName": "pk", "KeyType": "HASH"},
         {"AttributeName": "sk", "KeyType": "RANGE"}
+    ],
+    AttributeDefinitions=[
+        {"AttributeName": "pk", "AttributeType": "S"},
+        {"AttributeName": "sk", "AttributeType": "S"},
+        {"AttributeName": "updatedAt", "AttributeType": "S"},
     ],
     LocalSecondaryIndexes=[
         {

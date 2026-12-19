@@ -33,10 +33,10 @@ pin it explicitly, and record the resolved version + date in the plan.
 EKS supports a rolling window of Kubernetes minor versions and lags upstream k8s — pick the latest **EKS-supported** version, not the newest upstream k8s.
 
 ```bash
-# Latest Kubernetes versions EKS currently offers (via the add-on version API)
-aws eks describe-addon-versions \
-  --query 'sort_by(addons[0].addonVersions[].compatibilities[].clusterVersion | [],&@) | reverse(@) | [0]'
-# Cluster's current version and what it can upgrade to
+# Kubernetes versions EKS currently offers, with support status and end of standard support
+aws eks describe-cluster-versions \
+  --query 'clusterVersions[].{v:clusterVersion,status:versionStatus,eos:endOfStandardSupportDate}'
+# Cluster's current control-plane version (upgrade target = next minor in describe-cluster-versions; blockers: aws eks list-insights --cluster-name <cluster>)
 aws eks describe-cluster --name <cluster> --query 'cluster.version'
 ```
 
@@ -54,7 +54,7 @@ aws eks describe-cluster --name <cluster> --query 'cluster.version'
 
 ```bash
 # Apache Kafka versions MSK currently supports — pick the latest stable, not a memorized number
-aws kafka list-kafka-versions --query 'KafkaVersions[].Version'
+aws kafka list-kafka-versions --query "KafkaVersions[?Status=='ACTIVE'].Version"
 ```
 
 - MSK deprecates older Kafka versions on a schedule; check the MSK "supported Kafka versions" docs for deprecation dates before pinning.
@@ -70,13 +70,13 @@ terraform init -upgrade            # bump to newest allowed by constraints, upda
 ```
 
 - Resolve latest stable CLI + provider versions via the `@terraform` MCP / Terraform Registry; set `required_version` and provider `version` constraints, then commit `.terraform.lock.hcl`. See the `terraform-deployment` skill for the greenfield pin→lock→plan→apply gate.
-- Pin providers with `~>` (allow patches, block surprise majors). Re-run `init -upgrade` deliberately, not implicitly.
+- Pin providers with `~> X.Y` (allows minor/patch, blocks the next major; `~> X.Y.Z` for patch-only). Re-run `init -upgrade` deliberately, not implicitly.
 
 ## Docker base images (pin by digest)
 
 ```bash
 # Resolve the current digest for a tag, then pin the digest (immutable), not the moving tag
-docker manifest inspect <image>:<tag> | jq -r '.config.digest // .manifests[].digest'
+docker buildx imagetools inspect <image>:<tag> --format '{{json .Manifest}}' | jq -r .digest   # index/manifest digest for image@sha256:...
 ```
 
 - Reference base images as `image:1.2.3@sha256:...` — the tag documents intent, the digest guarantees immutability. **Never** ship `:latest`.
@@ -100,7 +100,7 @@ aws --version    # confirm v2 (v1 is EOL-track); pin v2 in CI rather than `pip i
 ## Pitfalls
 
 - **Version from memory** — the core anti-pattern. Always run the check command first.
-- **Newest upstream k8s on EKS** — EKS lags; only EKS-supported versions exist. Use `describe-addon-versions`.
+- **Newest upstream k8s on EKS** — EKS lags; only EKS-supported versions exist. Use `describe-cluster-versions`.
 - **Running past EKS end-of-support** — silent extended-support billing + forced upgrade. Track the lifecycle dates.
 - **Hardcoded add-on versions** — break on cluster upgrade. Resolve per cluster version.
 - **Floating `:latest` images / unpinned charts** — non-reproducible deploys, surprise breakage. Pin digest/version.

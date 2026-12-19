@@ -33,16 +33,18 @@ for r, (a, b) in enumerate([("Name", "Score"), ("Alice", "90"), ("Bob", "85")]):
 prs.save("deck.pptx")
 ```
 
-Add a bullet body by getting a content placeholder and appending paragraphs:
+Add a bullet body on a layout that has a content placeholder ("Title Only" above has none):
 ```python
-body = slide.placeholders[1].text_frame
+slide = prs.slides.add_slide(prs.slide_layouts[1])   # "Title and Content"
+body = next(ph for ph in slide.placeholders if ph.placeholder_format.idx != 0).text_frame
 body.word_wrap = True
-p = body.add_paragraph(); p.text = "First point"; p.level = 0
+body.text = "First point"                            # first paragraph, no empty one left
+p = body.add_paragraph(); p.text = "Sub point"; p.level = 1
 ```
 
 ## Gotchas (encode these)
 
-- **No text autofit / reflow.** python-pptx cannot measure rendered text, so long strings silently **overflow** their box. Set `text_frame.word_wrap = True`, size fonts conservatively, and keep bullet counts low.
+- **Autofit is limited.** python-pptx does not reflow layout, so long strings silently **overflow** their box. `text_frame.fit_text(font_family=..., max_size=...)` shrinks the font (needs the font file); `auto_size = MSO_AUTO_SIZE.TEXT_TO_FIT_SHAPE` applies only when PowerPoint re-renders. Otherwise set `word_wrap = True`, size fonts conservatively, and keep bullet counts low.
 - **Mandatory visual QA.** Assume the first render is wrong. Render each slide to an image (LibreOffice `soffice --convert-to pdf` → `pdftoppm`/`pdf2image`) and inspect for overflow, overlap, and low contrast — delegate the visual check to a subagent for decks beyond a couple of slides.
 - **Do not hardcode placeholder indices.** Enumerate `slide.placeholders` and map by `.placeholder_format.idx`; layouts differ.
 - **No accent line under the title.** A thin rule beneath every title is a hallmark of AI-generated slides — avoid it.

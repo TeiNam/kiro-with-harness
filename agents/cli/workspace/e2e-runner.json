@@ -43,7 +43,10 @@
           "ruff *",
           "ruff",
           "cd *",
-          "cd"
+          "cd",
+          "npx playwright test*",
+          "npx playwright show-report*",
+          "npx playwright --version*"
         ],
         "effect": "allow"
       },

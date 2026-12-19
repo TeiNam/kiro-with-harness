@@ -3,6 +3,114 @@ name: go-build-resolver
 description: Go build, vet, and compilation error resolution specialist. Fixes build errors, go vet issues, and linter warnings with minimal changes. Use when Go builds fail.
 model: claude-sonnet-5.5
 tools: ["read", "write", "shell"]
+permissions: {
+    "rules": [
+      {
+        "capability": "shell",
+        "match": [
+          "git diff",
+          "git status",
+          "git log --oneline -5",
+          "npm *",
+          "npm",
+          "pnpm *",
+          "pnpm",
+          "yarn *",
+          "yarn",
+          "tsc *",
+          "tsc",
+          "go build *",
+          "go build",
+          "go vet *",
+          "go vet",
+          "go test *",
+          "go test",
+          "cargo build *",
+          "cargo build",
+          "cargo check *",
+          "cargo check",
+          "cargo test *",
+          "cargo test",
+          "cargo clippy *",
+          "cargo clippy",
+          "mvn *",
+          "mvn",
+          "gradle *",
+          "gradle",
+          "./gradlew *",
+          "./gradlew",
+          "cmake *",
+          "cmake",
+          "make *",
+          "make",
+          "ninja *",
+          "ninja",
+          "python *",
+          "python",
+          "uv *",
+          "uv",
+          "cd *",
+          "cd",
+          "go mod verify*",
+          "go mod why*",
+          "go mod graph*",
+          "go list*",
+          "go env*",
+          "go version*"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "rm -rf *",
+          "rm -rf",
+          "sudo *",
+          "sudo",
+          "git push *",
+          "git push",
+          "git reset --hard *",
+          "git reset --hard",
+          "git clean -f *",
+          "git clean -f"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "npm uninstall*",
+          "npm remove*",
+          "npm rm *",
+          "npm un *",
+          "npm publish*",
+          "pnpm remove*",
+          "pnpm rm *",
+          "yarn remove*",
+          "uv remove*",
+          "cargo remove*",
+          "pip *",
+          "pip3 *"
+        ],
+        "effect": "ask"
+      },
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "./**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ]
+  }
 ---
 
 # Go Build Error Resolver
@@ -61,7 +169,7 @@ go mod tidy -v
 ```bash
 grep "replace" go.mod              # Check local replaces
 go mod why -m package              # Why a version is selected
-go get package@v1.2.3              # Pin specific version
+go get <module>@latest             # Latest stable (pin what you resolve)
 go clean -modcache && go mod download  # Fix checksum issues
 ```
 

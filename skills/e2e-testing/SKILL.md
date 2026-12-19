@@ -37,7 +37,7 @@ tests/
 ## Page Object Model (POM)
 
 ```typescript
-import { Page, Locator } from '@playwright/test'
+import { Page, Locator, expect } from '@playwright/test'
 
 export class ItemsPage {
   readonly page: Page
@@ -54,13 +54,14 @@ export class ItemsPage {
 
   async goto() {
     await this.page.goto('/items')
-    await this.page.waitForLoadState('networkidle')
+    await expect(this.searchInput).toBeVisible()   // web-first assertion, not 'networkidle'
   }
 
   async search(query: string) {
+    // register the wait BEFORE the action that triggers the request, or the response can slip past
+    const response = this.page.waitForResponse(resp => resp.url().includes('/api/search'))
     await this.searchInput.fill(query)
-    await this.page.waitForResponse(resp => resp.url().includes('/api/search'))
-    await this.page.waitForLoadState('networkidle')
+    await response
   }
 
   async getItemCount() {
@@ -180,8 +181,10 @@ await page.locator('[data-testid="button"]').click()
 // Bad: arbitrary timeout
 await page.waitForTimeout(5000)
 
-// Good: wait for specific condition
-await page.waitForResponse(resp => resp.url().includes('/api/data'))
+// Good: wait for specific condition — start waiting before the triggering action
+const response = page.waitForResponse(resp => resp.url().includes('/api/data'))
+await page.locator('[data-testid="load-data"]').click()
+await response
 ```
 
 **Animation timing:**
@@ -189,9 +192,8 @@ await page.waitForResponse(resp => resp.url().includes('/api/data'))
 // Bad: click during animation
 await page.click('[data-testid="menu-item"]')
 
-// Good: wait for stability
-await page.locator('[data-testid="menu-item"]').waitFor({ state: 'visible' })
-await page.waitForLoadState('networkidle')
+// Good: web-first assertion, then click (actionability checks wait for the element to be stable)
+await expect(page.locator('[data-testid="menu-item"]')).toBeVisible()
 await page.locator('[data-testid="menu-item"]').click()
 ```
 
@@ -208,22 +210,19 @@ await page.locator('[data-testid="chart"]').screenshot({ path: 'artifacts/chart.
 ### Traces
 
 ```typescript
-await browser.startTracing(page, {
-  path: 'artifacts/trace.json',
-  screenshots: true,
-  snapshots: true,
-})
+await context.tracing.start({ screenshots: true, snapshots: true })
 // ... test actions ...
-await browser.stopTracing()
+await context.tracing.stop({ path: 'artifacts/trace.zip' })   // open with: npx playwright show-trace artifacts/trace.zip
+// In playwright.config.ts you usually just set: use: { trace: 'on-first-retry' }
 ```
 
 ### Video
 
 ```typescript
 // In playwright.config.ts
+outputDir: 'artifacts/',          // videos, traces, screenshots land here per test
 use: {
   video: 'retain-on-failure',
-  videosPath: 'artifacts/videos/'
 }
 ```
 
@@ -321,12 +320,13 @@ test('trade execution', async ({ page }) => {
   const preview = page.locator('[data-testid="trade-preview"]')
   await expect(preview).toContainText('1.0')
 
-  // Confirm and wait for blockchain
-  await page.locator('[data-testid="confirm-trade"]').click()
-  await page.waitForResponse(
+  // Confirm and wait for blockchain — register the wait before the click
+  const tradeResponse = page.waitForResponse(
     resp => resp.url().includes('/api/trade') && resp.status() === 200,
     { timeout: 30000 }
   )
+  await page.locator('[data-testid="confirm-trade"]').click()
+  await tradeResponse
 
   await expect(page.locator('[data-testid="trade-success"]')).toBeVisible()
 })

@@ -24,7 +24,7 @@ Production output settings: minifier, sourcemaps, manual chunks, build target.
 ```ts
 build: {
   target: 'baseline-widely-available',   // sensible default for modern browsers
-  minify: 'oxc',                          // (default in v7+) — fast, smaller than terser
+  minify: 'oxc',                          // (default in v8+; v6/7 default is esbuild) — fast, smaller than terser
   sourcemap: false,                       // unless uploading to error tracker
   cssCodeSplit: true,                     // (default) one CSS file per async chunk
   reportCompressedSize: false,            // disable for faster builds in CI
@@ -36,9 +36,9 @@ build: {
 
 | Minifier | Note |
 |---|---|
-| `'oxc'` | Default in v7+. Fast, good output. **Recommended.** |
+| `'oxc'` | Default in v8+. Fast, good output. **Recommended.** |
 | `'terser'` | Smaller output by ~5%, slower. Add `terser` as devDependency. Use for size-critical libraries. |
-| `'esbuild'` | **Deprecated** — don't use in new projects. |
+| `'esbuild'` | Default in v6/7. **Deprecated** in v8 (needs `esbuild` as a devDependency) — don't use in new projects. |
 | `false` | Skip minification entirely (debugging). |
 
 ```ts
@@ -66,11 +66,31 @@ build: {
 
 ## Manual Chunks
 
-By default, Vite splits chunks per dynamic import + a vendor heuristic. Manual chunks group specific modules together for better caching:
+By default, Vite splits chunks per dynamic import + a vendor heuristic. Manual chunks group specific modules together for better caching.
+
+**Vite 8+** — object-form `manualChunks` is removed and the function form is deprecated. Use Rolldown's `codeSplitting.groups`:
 
 ```ts
 build: {
   rolldownOptions: {
+    output: {
+      codeSplitting: {
+        groups: [
+          { name: 'react-vendor', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+          { name: 'ui-vendor',    test: /node_modules[\\/]@radix-ui[\\/]/ },
+          { name: 'data-vendor',  test: /node_modules[\\/](@tanstack[\\/]react-query|zustand)[\\/]/ },
+        ],
+      },
+    },
+  },
+}
+```
+
+**Vite 6/7** — `build.rollupOptions.output.manualChunks` (object form):
+
+```ts
+build: {
+  rollupOptions: {
     output: {
       manualChunks: {
         'react-vendor': ['react', 'react-dom'],
@@ -84,7 +104,7 @@ build: {
 
 When React is in its own chunk, the React file URL stays stable across deploys — users keep the cached copy as long as the React version doesn't change.
 
-### Function Form
+### Function Form (v6/7; deprecated in v8)
 
 ```ts
 manualChunks(id) {

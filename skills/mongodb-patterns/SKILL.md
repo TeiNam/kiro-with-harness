@@ -1,6 +1,6 @@
 ---
 name: mongodb-patterns
-description: MongoDB runtime patterns — aggregation pipelines, query/index usage, transactions, async (motor) connection pools, and diagnostics. Complements mongodb-guideline (which owns schema/naming/shard-key design).
+description: MongoDB runtime patterns — aggregation pipelines, query/index usage, transactions, async (PyMongo Async) connection pools, and diagnostics. Complements mongodb-guideline (which owns schema/naming/shard-key design).
 origin: harness
 workloads: [mongodb]
 ---
@@ -23,7 +23,7 @@ Confirm the server version before using version-gated features:
 
 ```js
 db.version()                       // shell
-// motor / pymongo
+// PyMongo Async
 info = await client.server_info()  # info["version"]
 ```
 
@@ -198,7 +198,7 @@ db.setProfilingLevel(1, { slowms: 100 })         // log queries > 100ms
 - **`skip()`-based pagination** at scale — use keyset.
 - **`$where` / JS evaluation** in queries — no index, injection risk.
 - **`$lookup` as a default join** — model embedding first; lookups don't scale.
-- **Client per request** (motor) — pool exhaustion; reuse one client.
+- **Client per request** (PyMongo Async) — pool exhaustion; reuse one client.
 - **Wrapping a single-document write in a transaction** — needless overhead.
 - **Unanchored regex** (`/foo/`) — can't use an index; anchor it (`/^foo/`).
 

@@ -25,7 +25,7 @@ workloads: [mongodb]
 - MongoDB 7.0+
 - Driver: raw async driver without ODM
   - Python: PyMongo Async `AsyncMongoClient` (async) / `pymongo` 4.x (sync). motor is deprecated as of 2026-05.
-  - Node.js: `mongodb` 6.x (native driver)
+  - Node.js: `mongodb` 7.x (native driver)
 - Default write concern: `w: "majority"`
 - Default read preference: `primaryPreferred`
 - Schema validation performed in application layer, not driver (Pydantic, Zod, etc.)

@@ -13,11 +13,11 @@ dependencies = [
     "redis>=5.2.0",
     "httpx>=0.28.0",
     "structlog>=24.4.0",
-    "python-jose[cryptography]>=3.3.0",
-    "passlib[bcrypt]>=1.7.4",
+    "pyjwt>=2.15.1",
+    "pwdlib[argon2]>=0.4.2",
     # Add DB drivers tailored to the project
     # "sqlalchemy[asyncio]>=2.0.36", "asyncpg>=0.30.0",  # PostgreSQL
-    # "motor>=3.6.0",                                     # MongoDB
+    # "pymongo>=4.20.3",                                  # MongoDB (AsyncMongoClient)
     # "aiobotocore>=2.15.0",                               # DynamoDB
 ]
 

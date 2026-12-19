@@ -232,7 +232,7 @@ Kiro IDE에만 있는 기능이다(CLI·Claude Code에는 없음). `.kiro/specs/
 | 자산 | CLI 티어 | IDE 티어 |
 |------|----------|----------|
 | 에이전트 | `~/.kiro/agents/*.json` (V3-native JSON: tag `tools` + `permissions`, verbatim) | `.kiro/agents/*.md` (Markdown) |
-| 스티어링 | `~/.kiro/steering/minimal-core.md` (always). 협업 규약·ponytail 은 에이전트 프롬프트에 있다 | `.kiro/steering/*.md` (always/fileMatch) |
+| 스티어링 | `~/.kiro/steering/minimal-core.md` + `ponytail.md` (always). 협업 규약은 오케스트레이터 프롬프트에 있다 | `.kiro/steering/*.md` (always/fileMatch) |
 | 훅 | `~/.kiro/hooks/*.sh` gate 스크립트 + `~/.kiro/hooks/*.json` (v1, V3) | `.kiro/hooks/*.json` (v1) |
 | MCP | 에이전트가 자체 `mcpServers` 보유 (글로벌 mcp.json 미생성) | `.kiro/settings/mcp.json` (general + docker; `--mcp-proxy` 시 프록시 URL) |
 | 스킬 | `~/.kiro/skills/<skill>/` (progressive) | `.kiro/skills/<skill>/` (progressive, 참고 파일 포함) |

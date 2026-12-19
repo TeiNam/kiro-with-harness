@@ -14,7 +14,7 @@ Produce spreadsheets that stay *dynamic* — real formulas, correct values, zero
 | Tool | Use when | Cannot |
 |---|---|---|
 | **openpyxl** | Need formulas, formatting, or to edit an existing workbook | Slower/more memory; writes formula *strings* without their computed values |
-| **XlsxWriter** | Brand-new large report; richest charts; stream huge data with `constant_memory=True` | Write-only — cannot read/modify existing files |
+| **XlsxWriter** | Brand-new large report; richest charts; stream huge data with `Workbook(path, {"constant_memory": True})` | Write-only — cannot read/modify existing files |
 | **pandas.to_excel** | Quick tabular dump; multi-sheet via `ExcelWriter` | Thin styling; delegates to openpyxl/xlsxwriter |
 
 Choose: edit existing / formulas back → **openpyxl**; large/streamed/charts → **XlsxWriter**; DataFrame → **pandas**.
@@ -42,7 +42,7 @@ wb.save("report.xlsx")
 - **Deliver with zero formula errors.** Recalc, fix, re-run until clean.
 - **`data_only=True` + save destroys formulas** — that mode reads cached values only; never save a workbook loaded that way.
 - **Financial-model color convention:** blue = inputs, black = formulas, green = cross-sheet links, red = external links.
-- **Large data:** XlsxWriter with `constant_memory=True` streams row-by-row; openpyxl `write_only=True` mode for big writes.
+- **Large data:** XlsxWriter `Workbook(path, {"constant_memory": True})` streams row-by-row (from pandas: `pd.ExcelWriter(path, engine="xlsxwriter", engine_kwargs={"options": {"constant_memory": True}})`); openpyxl `write_only=True` mode for big writes.
 
 ## Charts & Multiple Sheets
 
