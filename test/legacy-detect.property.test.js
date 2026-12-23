@@ -72,7 +72,7 @@ const textModelArb = fc
 
 // Feature: harness-opus48-upgrade, Property 4: 구식별자 검출 완전성
 test('Property 4: detectLegacyIdentifiers는 주입된 구식별자 개수와 행 번호를 정확히 보고한다', () => {
-  fc.assert(
+  return fc.assert(
     fc.property(textModelArb, fc.string({ maxLength: 40 }), (model, filePath) => {
       const results = detectLegacyIdentifiers(model.text, filePath);
 

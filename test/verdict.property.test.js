@@ -86,7 +86,7 @@ const residualArb = fc.record({
 
 // Feature: harness-opus48-upgrade, Property 5: 검증 판정 정확성
 test('Property 5: checkPolicyMatch는 정책 규칙대로 일치를 판정하고, evaluateVerdict는 불일치·잔존이 모두 0일 때만 PASS', () => {
-  fc.assert(
+  return fc.assert(
     fc.property(
       // N개의 에이전트(0개 포함) + 임의 개수의 잔존 구식별자.
       fc.array(agentArb, { minLength: 0, maxLength: 12 }),

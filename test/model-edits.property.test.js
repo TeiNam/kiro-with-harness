@@ -121,7 +121,7 @@ function buildJson(spec) {
 
 // Feature: harness-opus48-upgrade, Property 1: 모델 적용 정확성
 test('Property 1: applyModelToAgentJson — 최상위 model 적용 정확성 및 부재 시 no-op', () => {
-  fc.assert(
+  return fc.assert(
     fc.property(agentSpecArb, appliedModelArb, (spec, newModel) => {
       const { rawText, obj } = buildJson(spec);
       const result = applyModelToAgentJson(rawText, newModel);

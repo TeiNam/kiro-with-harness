@@ -109,7 +109,7 @@ const OPTS = { enPath: 'docs/en/x.md', krPath: 'docs/kr/x.md' };
 // --- 속성 1: 동일 구조 + 동일 사실 → match=true -----------------------------
 
 test('Property 6: heading 텍스트만 다르고 레벨·사실 토큰이 같으면 match=true', () => {
-  fc.assert(
+  return fc.assert(
     fc.property(
       levelsArb,
       modelsArb,
@@ -139,7 +139,7 @@ test('Property 6: heading 텍스트만 다르고 레벨·사실 토큰이 같으
 // --- 속성 2: heading 레벨 변경 주입 → heading-sequence 보고 ------------------
 
 test('Property 6: 한쪽 heading 레벨 변경 주입 → match=false + heading-sequence 위치 보고', () => {
-  fc.assert(
+  return fc.assert(
     fc.property(
       fc.array(fc.integer({ min: 1, max: 6 }), { minLength: 1, maxLength: 8 }),
       fc.nat(),
@@ -171,7 +171,7 @@ test('Property 6: 한쪽 heading 레벨 변경 주입 → match=false + heading-
 // --- 속성 3: heading 개수 불일치(드롭) 주입 → heading-sequence 보고 ----------
 
 test('Property 6: 한쪽 heading 드롭 주입 → match=false + heading 개수 불일치 보고', () => {
-  fc.assert(
+  return fc.assert(
     fc.property(
       fc.array(fc.integer({ min: 1, max: 6 }), { minLength: 1, maxLength: 8 }),
       (levels) => {
@@ -194,7 +194,7 @@ test('Property 6: 한쪽 heading 드롭 주입 → match=false + heading 개수 
 // --- 속성 4: 모델 사실 토큰 변경 주입 → fact-token 위치 보고 -----------------
 
 test('Property 6: 한쪽 모델 토큰 추가/제거/변경 주입 → match=false + fact-token 위치 보고', () => {
-  fc.assert(
+  return fc.assert(
     fc.property(
       levelsArb,
       fc.uniqueArray(fc.constantFrom(...MODEL_IDS), { minLength: 2, maxLength: 4 }),
@@ -246,7 +246,7 @@ test('Property 6: 한쪽 모델 토큰 추가/제거/변경 주입 → match=fal
 // --- 속성 5: 표 값(num) 토큰 불일치 주입 → fact-token 보고 -------------------
 
 test('Property 6: 한쪽 표 값(num) 토큰 제거 주입 → match=false + fact-token 보고', () => {
-  fc.assert(
+  return fc.assert(
     fc.property(
       levelsArb,
       fc.uniqueArray(fc.constantFrom(...NUMS), { minLength: 1, maxLength: 4 }),
@@ -278,7 +278,7 @@ test('Property 6: 한쪽 표 값(num) 토큰 제거 주입 → match=false + fac
 // --- 속성 6: heading 없는 문서 (양쪽 모두 없음) → 사실 토큰 같으면 match ------
 
 test('Property 6: heading이 전혀 없어도 사실 토큰이 같으면 match=true', () => {
-  fc.assert(
+  return fc.assert(
     fc.property(
       // heading 없는 문서가 빈 문서(missing-counterpart)가 되지 않도록 모델 토큰을 최소 1개 보장.
       fc.uniqueArray(fc.constantFrom(...MODEL_IDS), { minLength: 1, maxLength: 4 }),
@@ -302,7 +302,7 @@ test('Property 6: heading이 전혀 없어도 사실 토큰이 같으면 match=t
 // --- 속성 7: 한쪽 null/empty → missing-counterpart 보고 ----------------------
 
 test('Property 6: 한쪽 문서가 null/공백이면 missing-counterpart 보고', () => {
-  fc.assert(
+  return fc.assert(
     fc.property(
       fc.constantFrom(null, '', '   ', '\n\n', '\t'),
       fc.boolean(),
@@ -331,7 +331,7 @@ test('Property 6: 한쪽 문서가 null/공백이면 missing-counterpart 보고'
 
 test('Property 6: 표 셀 백틱 `field` 토큰 한쪽 누락 → match=false + fact-token 보고', () => {
   // 표 셀의 field는 백틱(`field`)일 때만 토큰으로 인정된다(추출 로직과 일치).
-  fc.assert(
+  return fc.assert(
     fc.property(
       levelsArb,
       fc.uniqueArray(fc.constantFrom(...FIELDS), { minLength: 1, maxLength: 4 }),

@@ -3,7 +3,7 @@
 [English](README.md)
 
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES2020-yellow.svg)
-![Node.js](https://img.shields.io/badge/Node.js-18+-339933.svg)
+![Node.js](https://img.shields.io/badge/Node.js-22.12+-339933.svg)
 
 [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/teinam)
 
