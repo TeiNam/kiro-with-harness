@@ -77,7 +77,7 @@ const arbAgentText = fc
 // Feature: harness-opus48-upgrade, Property 3: 변환 유효성 보존
 // Validates: Requirements 1.4, 5.5, 6.6
 test('Property 3: 변환 결과는 항상 유효한 JSON으로 파싱된다', () => {
-  fc.assert(
+  return fc.assert(
     fc.property(arbAgentText, arbModelId, (text, newModel) => {
       // 전제: 생성기가 만든 입력 text는 유효한 JSON이다.
       const result = applyModelToAgentJson(text, newModel);

@@ -268,7 +268,7 @@ function extractFrontmatterModelValue(text) {
 
 // Feature: harness-opus48-upgrade, Property 2: 라인 보존 불변식
 test('Property 2(JSON): model 외 모든 라인·키-값이 바이트/구조 보존된다', () => {
-  fc.assert(
+  return fc.assert(
     fc.property(jsonSpecArb, jsonNewModelArb, (spec, newModel) => {
       const { rawText, obj } = buildJson(spec);
       const result = applyModelToAgentJson(rawText, newModel);
@@ -328,7 +328,7 @@ test('Property 2(JSON): model 외 모든 라인·키-값이 바이트/구조 보
 
 // Feature: harness-opus48-upgrade, Property 2: 라인 보존 불변식
 test('Property 2(프론트매터): model 라인 1개 외 모든 줄·본문이 바이트 보존된다', () => {
-  fc.assert(
+  return fc.assert(
     fc.property(fmSpecArb, fmModelArb, (spec, newModel) => {
       const rawText = buildMarkdown(spec);
       const result = applyModelToFrontmatter(rawText, newModel);

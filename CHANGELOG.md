@@ -3,6 +3,13 @@
 이 프로젝트의 주요 변경 사항을 **날짜별(YYYY-MM-DD)** 로 기록합니다.
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르되, 버전 대신 날짜 섹션으로 정리합니다.
 
+## 2026-12-24 — v6.0.0
+
+### Changed
+
+- **BREAKING: Node.js 최소 버전 18 → 22.12 (`engines.node: ">=22.12"`).** 개발 의존성 fast-check 5 가 Node 22.12 이상을 요구한다. 5.x 는 CommonJS 번들을 없앴고, 이 저장소의 `require('fast-check')` 는 Node 22.12 부터 기본으로 켜진 `require(esm)` 으로 동작한다. README 배지도 `22.12+` 로 바꿨다.
+- **fast-check 4.8.0 → 5.0.1.** v5 에서 `fc.assert` 가 항상 `Promise<void>` 를 반환하므로 속성 테스트 7개 파일의 15곳을 `return fc.assert(...)` 로 바꿨다. `return` 이 없으면 실패가 해당 테스트가 아니라 파일 단위 unhandled rejection 으로만 잡힌다.
+
 ## 2026-12-19 — v5.1.0
 
 ### Added

@@ -81,7 +81,7 @@ function expectedInconsistentRoles(pairs) {
 
 // Feature: harness-opus48-upgrade, Property 7: 역할 쌍 정책 일관성
 test('Property 7: checkRolePairConsistency는 정확히 불일치 역할만 보고한다(no more, no less)', () => {
-  fc.assert(
+  return fc.assert(
     fc.property(pairsArb, (pairs) => {
       const result = checkRolePairConsistency(pairs);
       const expectedRoles = expectedInconsistentRoles(pairs);
