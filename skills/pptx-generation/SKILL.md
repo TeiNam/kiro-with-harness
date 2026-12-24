@@ -54,4 +54,4 @@ p = body.add_paragraph(); p.text = "Sub point"; p.level = 1
 
 - Derive a palette from the content/brand; let one dominant color cover ~60–70% of each slide.
 - Left-align body text; give every slide at least one visual element (image, chart, or shape).
-- Repeat one motif across slides for cohesion. See `brand-guidelines` to apply a company's colors, fonts, and logo.
+- Repeat one motif across slides for cohesion.

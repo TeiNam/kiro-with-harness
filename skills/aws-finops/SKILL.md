@@ -30,8 +30,8 @@ workloads: [finops]
 - 단위 경제학(요청당·고객당·기능당 비용) 지표를 세우려 할 때
 - 태깅 전략·Cost Categories 를 설계할 때
 
-인프라 구성 자체(IAM·VPC·서비스 선택)는 `aws-cloud`, LLM 토큰 비용은
-`cost-aware-llm-pipeline`. 이 스킬은 **청구서와 커밋먼트** 계층을 다룬다.
+인프라 구성 자체(IAM·VPC·서비스 선택)는 `aws-cloud`, LLM 호출 비용은
+`aws-bedrock`·`claude-api`. 이 스킬은 **청구서와 커밋먼트** 계층을 다룬다.
 
 ## 안전 규칙
 
@@ -57,7 +57,7 @@ Savings Plan·RI 구매는 되돌릴 수 없다. 분석 결과(종류·금액·�
   13개월(multi-year data 를 켜면 월 단위 최대 38개월) + 예측 18개월, 일/월(유료로 시간) 단위. UI 는 무료지만 **API 는 요청당 $0.01**
   (페이지네이션 주의). 프로그래밍 접근은 `ce:GetCostAndUsage`.
 - **Data exports (CUR 2.0)** — 시간별·리소스별 최상세 원장. S3 로 내보내 Athena·
-  QuickSight 로 쿼리. **단위 경제학·상세 배분엔 CUR 이 필수** (Cost Explorer 로는 한계).
+  Quick Sight 로 쿼리. **단위 경제학·상세 배분엔 CUR 이 필수** (Cost Explorer 로는 한계).
 - **Cost Anomaly Detection** — ML 기반 이상 지출 자동 알림. 서비스별·계정별 모니터를
   걸어두면 "왜 늘었지"를 사후가 아니라 당일에 잡는다. 무료.
 

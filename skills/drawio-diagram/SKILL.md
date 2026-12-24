@@ -151,10 +151,10 @@ Half of all overlap happens because shape spacing does not account for label spa
       → Open browser live preview.
 
 2. create_new_diagram(xml)
-      → Generate XML with coordinates computed via §1~5 rules.
+      → Generate XML with coordinates computed via §1~5 rules. Strip all XML comments (the tool rules forbid them).
       [WARNING] When modifying an existing diagram, never use create → get_diagram then edit_diagram.
 
-3. export_diagram(path="./_drawio_check.png", format="png")
+3. export_diagram(path="<absolute project path>/_drawio_check.png", format="png")   # relative paths resolve against the MCP server's cwd
 
 4. [Coordinate Verification] — Arithmetic first filter
       Check rectangle overlap for all shape pairs (A,B):

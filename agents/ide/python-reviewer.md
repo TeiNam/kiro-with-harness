@@ -121,8 +121,6 @@ Fix: What to change
 
 ## Reference
 
-For detailed Python patterns, security examples, and code samples, see skill: `python-patterns`.
-
 ---
 
 Review with the mindset: "Would this code pass review at a top Python shop or open-source project?"

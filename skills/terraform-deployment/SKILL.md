@@ -68,7 +68,7 @@ terraform {
     key          = "<project>/terraform.tfstate"
     region       = "<region>"
     encrypt      = true
-    use_lockfile = true   # S3 native locking (Terraform 1.11+); otherwise use a DynamoDB lock table
+    use_lockfile = true   # S3 native locking (Terraform 1.11+); DynamoDB lock table is deprecated, use it only for Terraform < 1.11
   }
 }
 ```

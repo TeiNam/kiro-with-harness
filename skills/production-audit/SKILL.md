@@ -175,7 +175,5 @@ Next action: Want me to patch webhook idempotency first?
 ## Related Skills
 
 - `security-reviewer` agent (+ `security-audit` skill when installed) — line-level secure coding review
-- deployment-patterns — infrastructure and rollout strategies
-- e2e-testing — critical path coverage
 - `verification-before-completion` (superpowers bridge) — evidence before claiming done
 - `test-driven-development` (superpowers bridge) — test-driven development for reliability

@@ -153,7 +153,7 @@ async with client.start_session() as s:
 ## Connection Pools (async)
 
 Use **PyMongo Async** (`AsyncMongoClient`) for new async code. Motor is
-deprecated (end of support announced for 2026-05); the official path forward is
+deprecated (since 2026-05-14; critical bug fixes only until 2027-05-14); the official path forward is
 PyMongo's built-in async client, which has the same pooling semantics.
 
 Create **one** client per process and reuse it — never per request.

@@ -20,7 +20,7 @@ Pick by the bottleneck:
 | Easy interop with sklearn / statsmodels | pandas |
 | Single machine, dataset > RAM | polars (lazy) or duckdb |
 | Already SQL-shaped: joins, windows, group-by-then-pivot | duckdb |
-| Streaming / chunked transforms | polars `LazyFrame` or duckdb `fetch_record_batch` |
+| Streaming / chunked transforms | polars `LazyFrame` or duckdb `to_arrow_reader` |
 | Need to ship to a notebook reader who knows pandas | pandas |
 
 ## Project Layout

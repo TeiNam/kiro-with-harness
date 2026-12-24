@@ -188,8 +188,8 @@ async def safe_put_item(table, item: dict, condition: str = None):
         if code == "ConditionalCheckFailedException":
             raise ValueError("Condition check failed (duplicate or version mismatch)")
 
-        elif code == "ProvisionedThroughputExceededException":
-            # Rare in PAY_PER_REQUEST, but possible during burst
+        elif code in ("ProvisionedThroughputExceededException", "ThrottlingException"):
+            # Provisioned → ProvisionedThroughputExceededException; on-demand (PAY_PER_REQUEST) → ThrottlingException
             raise RetryableError("Throughput exceeded, retry with backoff")
 
         elif code == "TransactionCanceledException":

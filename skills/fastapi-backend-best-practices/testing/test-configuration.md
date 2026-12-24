@@ -78,7 +78,7 @@ Refer to the mounted DB skill's testing guide and add them to `conftest.py`.
 # DynamoDB → moto mock
 # @pytest_asyncio.fixture
 # async def dynamo_table():
-#     with mock_dynamodb():
+#     with mock_aws():
 #         ...
 ```
 

@@ -36,7 +36,7 @@ workloads: [cloud]      # one or more workload keys; [core] installs everywhere
 Procedures, checklists, code examples, etc.
 ```
 
-Keep SKILL.md under 500 lines. If it is longer, split the content into reference files and link to them from SKILL.md, one level deep (Anthropic skill authoring guidance). `python-testing` and `rust-patterns` are examples.
+Keep SKILL.md under 500 lines. If it is longer, split the content into reference files and link to them from SKILL.md, one level deep (Anthropic skill authoring guidance). `fastapi-backend-best-practices` and `vite-patterns` are examples.
 
 **What to make into a skill.** Generic knowledge that a 5.5-generation model already has, such as language idioms or REST design principles, does not need a skill. In v5.0.0 we removed 72 such skills. Put in a skill the things the model cannot know by itself: team or harness conventions, approval and rollback procedures for risky work, and facts that change with versions.
 

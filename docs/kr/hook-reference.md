@@ -57,7 +57,7 @@ Kiro IDE 훅은 `.kiro/hooks/*.json`에 정의되는 **v1 JSON** 이벤트 기�
 
 ## 설치되는 훅 (IDE 티어)
 
-IDE 티어는 2개의 훅을 설치하며, 결정적 게이트는 CLI 계층과 대칭입니다. 이벤트 기반 에이전트 자동화(review-on-stop, capture-lessons, changelog-on-commit)는 v2에서 제거됨 — 리뷰는 온디맨드(code-reviewer 에이전트, `cross-review.sh`), 교훈은 `lessons-learned` 스킬에, CHANGELOG 규약은 저장소 스티어링에 정의됩니다. (`scripts/validate-counts.js`가 이 숫자를 설치 계획과 대조하므로 조용히 드리프트할 수 없습니다.)
+IDE 티어는 2개의 훅을 설치하며, 결정적 게이트는 CLI 계층과 대칭입니다. 이벤트 기반 에이전트 자동화(review-on-stop, capture-lessons, changelog-on-commit)는 v2에서 제거됨 — 리뷰는 온디맨드(code-reviewer 에이전트, `cross-review.sh`), 교훈은 Kiro Crew 를 쓸 때 Crew 에 맡겨집니다, CHANGELOG 규약은 저장소 스티어링에 정의됩니다. (`scripts/validate-counts.js`가 이 숫자를 설치 계획과 대조하므로 조용히 드리프트할 수 없습니다.)
 
 ### pre-write-guard
 - 트리거: `PreToolUse`, 매처 `write`

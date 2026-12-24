@@ -57,7 +57,7 @@ For `PreToolUse`/`PostToolUse`, built-in tool categories usable as a matcher inc
 
 ## Installed Hooks (IDE tier)
 
-The IDE tier installs 2 hooks — deterministic gates symmetric with the CLI tier, defined in `scripts/lib/tiers.js` (`IDE_HOOKS`). Per-event agent automations (review-on-stop, capture-lessons, changelog-on-commit) were removed in v2: reviews run on demand (code-reviewer agent, `cross-review.sh`), lessons live in the `lessons-learned` skill, and the CHANGELOG convention lives in repo steering. (`scripts/validate-counts.js` checks this number against the install plan, so it can't drift silently.)
+The IDE tier installs 2 hooks — deterministic gates symmetric with the CLI tier, defined in `scripts/lib/tiers.js` (`IDE_HOOKS`). Per-event agent automations (review-on-stop, capture-lessons, changelog-on-commit) were removed in v2: reviews run on demand (code-reviewer agent, `cross-review.sh`), lessons are left to Kiro Crew when it is used, and the CHANGELOG convention lives in repo steering. (`scripts/validate-counts.js` checks this number against the install plan, so it can't drift silently.)
 
 ### pre-write-guard
 - Trigger: `PreToolUse`, matcher `write`

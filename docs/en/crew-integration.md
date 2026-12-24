@@ -21,7 +21,7 @@ Everything below was measured on 2026-12-24 with Kiro Crew 0.16.1 and kiro-cli 3
 
 **Gate scripts Crew can import.** Crew imports executable `*.sh` files from `~/.kiro/hooks` into its own agents. It reads `# event:` and `# matcher:` from the first five lines of each file, and a script without them is attached to every tool (`agent_materialization/kiro_hooks.py`). The installer now writes `pre-write-guard.sh` and `pre-push-guard.sh` as mode 755 with `# event: preToolUse` and the same matcher as their JSON hook (`write`, `shell`). `cross-review.sh` stays non-executable, because without a header Crew would run it on every tool call. Crew picks the hooks up when it rebuilds its agent files at gateway start. When the desktop app runs the gateway, restart it from **Settings → About → Restart gateway**; `kirocrew restart` refuses in that case.
 
-**Orchestrator guidance.** The `kiro-cli` prompt has an "Under Kiro Crew" section. Specialist work that finishes inside the turn stays on `invoke_sub_agent`. `spawn_run` is for work that outlives the turn, runs in the background, or needs its own `cwd` or worktree. Scheduled work goes to Crew cron, and Crew's lessons replace `lessons-learned` in that workspace.
+**Orchestrator guidance.** The `kiro-cli` prompt has an "Under Kiro Crew" section. Specialist work that finishes inside the turn stays on `invoke_sub_agent`. `spawn_run` is for work that outlives the turn, runs in the background, or needs its own `cwd` or worktree. Scheduled work goes to Crew cron, and Crew's lessons are the one lessons store for that workspace.
 
 ## Gate hooks
 
@@ -75,7 +75,7 @@ Crew's sub-agents have limits worth designing around ([Subagents](https://kiro.d
 | Cross-family review (`peer-reviewer`, `cross-review.sh`) | Crew's own review runs the same family, so correlated blind spots stay correlated |
 | IDE-tier assets and the MCP proxy | Crew is a CLI/gateway runtime with its own MCP handling |
 
-Lessons need one owner per workspace. Crew turns corrections into lessons by itself, and the harness ships a `lessons-learned` skill. Running both against one repository keeps two unreconciled stores.
+Crew turns corrections into lessons by itself. The harness no longer ships a lessons skill (removed in v7.0.0), so Crew is the only lessons store.
 
 ## Security
 

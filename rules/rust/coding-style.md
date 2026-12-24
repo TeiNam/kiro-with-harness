@@ -148,4 +148,3 @@ src/
 
 ## References
 
-See skill: `rust-patterns` for comprehensive Rust idioms and patterns.

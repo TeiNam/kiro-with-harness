@@ -175,6 +175,8 @@ const TIERS = {
       'See EFFORT_LADDER and CROSS_FAMILY.',
     providers: {
       // Opus 5.5: GA·Active, 1M, 2.0x. 모든 유료 플랜에서 쓸 수 있는 가장 강한 Claude.
+      // Claude API·Bedrock 에는 Opus/Sonnet 5.6 이 있지만(2026-12-21) Kiro 는 아직 5.5 만 서빙한다
+      // (kiro-cli 3.14 --list-models, 2026-12-24). 목록에 뜨면 이 열과 balanced 열을 올린다.
       anthropic: 'claude-opus-5.5',
       openai: 'gpt-5.6-sol',
       // mixed 는 Claude 티어가 기본이고, 리뷰·판정 역할만 ROLE_MODEL_OVERRIDES 로 openai 열을 받는다.

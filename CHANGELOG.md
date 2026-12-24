@@ -3,6 +3,24 @@
 이 프로젝트의 주요 변경 사항을 **날짜별(YYYY-MM-DD)** 로 기록합니다.
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르되, 버전 대신 날짜 섹션으로 정리합니다.
 
+## 2026-12-24 — v7.0.0
+
+### Removed
+
+- **BREAKING: 스킬 26개 제거 (64 → 38).** Kiro 기본 기능이나 현재 모델이 이미 하는 것, 또는 기대는 대상이 없는 것이다. 설치기는 기존 설치본에서 이들을 `.harness-retired-*/` 로 옮긴다(`RETIRED_SKILLS`).
+  - Kiro 기능과 겹침·대상 없음: `agentic-loops`(`/goal`·리뷰 루프는 Kiro 기본), `deep-research`(`deep-researcher` 에이전트 + 내장 web 도구, exa·brave MCP 는 IDE 프록시에만 있음), `lessons-learned`(근거였던 `capture-lessons` 훅·`/lessons` 명령은 v2 에서 제거, crew 를 쓰면 crew lessons), `documentation-lookup`(CLI 티어는 Context7 MCP 를 설치하지 않는다), `security-scan`(AgentShield 는 Claude Code 설정을 검사한다), `mcp-server-patterns`(`mcp-builder` 와 중복).
+  - 모델이 아는 일반론: `python-patterns`·`python-testing`·`rust-patterns`·`rust-testing`·`frontend-patterns`·`e2e-testing`·`deployment-patterns`·`architecture-decision-records`·`codebase-onboarding`·`ai-regression-testing`·`cost-aware-llm-pipeline`·`mle-workflow`·`pytorch-patterns`·`analysis-methodology`·`dashboard-builder`·`article-writing`·`content-engine`·`crosspost`·`brand-guidelines`·`video-editing`.
+  - 이 스킬을 가리키던 에이전트 프롬프트(e2e-runner·python-reviewer·rust-*·typescript-reviewer, CLI·IDE)·rules·워크로드 설명·남은 스킬의 Related 링크를 정리했다.
+  - 은퇴 판정에 "이전 매니페스트가 관리하던 workloads 태그 스킬"을 더했다. `analysis-methodology` 는 `origin: custom` 으로 배포돼 origin 만 보면 옮겨지지 않았다(교차 리뷰 지적). workloads 가 없는 외부 재설치본은 여전히 둔다.
+
+### Changed
+
+- **남은 스킬 38개를 최신 공식 문서·모델과 대조해 고쳤다(deep-researcher 6개 그룹, 패치 약 140건).** 주요 항목:
+  - 모델: Claude API·Bedrock 의 최신은 Opus 5.6·Sonnet 5.6(2026-12-21). `claude-api`(모델 표·기본값·effort·breaking change 표·예제 ID, `budget_tokens` 예제 → adaptive, Agent SDK 절을 실제 `claude-agent-sdk` 로, 배치 결과의 실패 분기, `APIStatusError`, SDK 가 읽지 않는 `ANTHROPIC_MODEL`)와 `aws-bedrock`(5.6 ID·inference profile, In-Region 없음, Fable 5.2 `eu.*`)을 5.6 으로. Kiro 는 아직 5.5 만 서빙해 하네스 모델 정책은 그대로다(`model-policy.js` 에 주석).
+  - 보안: `aws-cloud` IAM 토큰 연결을 `sslmode=verify-full`, FastAPI `X-XSS-Protection: 0`, Vite `server.fs.deny` 가 기본 목록을 통째로 교체한다는 것·`cors: true` 위험, docker 예시 이미지 `node:22.24-alpine3.25`(Alpine 3.20 EOL).
+  - 실행되지 않던 예제: DuckDB 2.0 열린 결과 잠금·`to_arrow_reader`, DynamoDB on-demand `ThrottlingException`·정의 안 된 예외 이름, MongoDB `ObjectId` import, structlog 로그 유실, moto `mock_aws`, Vite library mode CJS 확장자·CSS 파일명·`.d.cts`, rollup-plugin-visualizer 에 없는 `enforce`, `server.hmr.clientPort` → `server.ws`, frontend-slides 템플릿 TypeError·노트 없는 슬라이드.
+  - 틀린 사실: S3 Tables 쿼터·압축 기본값·Iceberg V3 요구 버전, Athena DuckDB 엔진(preview) 과금, kubelet skew 3 마이너, Terraform DynamoDB 잠금 deprecated, Motor 지원 종료 2027-05-14, Prisma `@updatedAt` 은 `updateMany` 에서도 갱신·P3006 의미·Prisma 5+ `WhereUniqueInput`(Prisma ORM 8 은 범위 밖으로 명시), Redis `SETEX` → `SET … EX`·redlock 라이브러리, `@vitejs/plugin-react` v6 는 Oxc, `hotUpdate` v6, Obsidian `trashFile` 반환값, FoundationModels 4,096 토큰은 세션 단위, QuickSight → Quick Sight, readme-rule 의 `requires-python`·없는 `ui-demo` 스킬.
+
 ## 2026-12-24 — v6.1.0
 
 ### Fixed

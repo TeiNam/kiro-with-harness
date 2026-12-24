@@ -8,7 +8,7 @@
 - Mutate `data`, Don't Reassign
 - When Auto-Accept Fails
 - Custom HMR Events from Plugins
-- `hotUpdate` (v7+) — Plugin-Side HMR Customization
+- `hotUpdate` (v6+) — Plugin-Side HMR Customization
 - When HMR Becomes "Full Reload"
 - Pitfalls
 - Related
@@ -66,7 +66,7 @@ All `import.meta.hot.*` code is tree-shaken from production builds — no `if (p
 | `import.meta.hot.accept((module) => ...)` | Accept self-updates with the new module |
 | `import.meta.hot.accept(['./dep.ts'], ([dep]) => ...)` | Accept specific dep updates |
 | `import.meta.hot.dispose((data) => ...)` | Cleanup before replacement |
-| `import.meta.hot.invalidate()` | Force full reload from this module |
+| `import.meta.hot.invalidate()` | Propagate the update to importers, as if this module were not self-accepting (call inside `accept`) |
 | `import.meta.hot.data` | Object preserved across updates (mutate, don't reassign) |
 | `import.meta.hot.on('event', cb)` | Listen for custom events from server plugins |
 
@@ -116,9 +116,9 @@ if (import.meta.hot) {
 
 Useful for plugin-driven dev features (config changes, content updates).
 
-## `hotUpdate` (v7+) — Plugin-Side HMR Customization
+## `hotUpdate` (v6+) — Plugin-Side HMR Customization
 
-Replaces the deprecated `handleHotUpdate`. In a plugin:
+Environment-aware successor of `handleHotUpdate` (introduced in v6.0; `handleHotUpdate` is not deprecated yet, only planned). In a plugin:
 
 ```ts
 {
@@ -150,11 +150,13 @@ If a module can't be HMR'd cleanly, Vite reloads the page. Common causes:
 - The module has side effects at top level that can't be undone.
 - Throws during evaluation.
 
-To force a reload deliberately:
+To give up on an update and propagate it to importers (full reload if nothing accepts it):
 
 ```ts
 if (import.meta.hot) {
-  import.meta.hot.invalidate()
+  import.meta.hot.accept((mod) => {
+    if (cannotHandleUpdate(mod)) import.meta.hot.invalidate()
+  })
 }
 ```
 

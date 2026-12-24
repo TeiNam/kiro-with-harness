@@ -21,32 +21,33 @@ Build applications with the Anthropic Claude API and SDKs.
 
 | Model | ID | Best For |
 |-------|-----|----------|
-| Fable 5.2 | `claude-fable-5-2` | Demanding reasoning and long-horizon agentic work; planner/orchestrator for other models — $8/$40, cache read 0.025× ($0.20), default effort `high`, 1M ctx, 128k out (2× Opus 5.5 per token). Move here when Opus 5.5 at higher effort still falls short |
-| Opus 5.5 | `claude-opus-5-5` | Complex reasoning, architecture, agentic coding — $4/$20, cache read 0.05×, default effort **`medium`**, 1M ctx, 128k out |
-| Sonnet 5.5 | `claude-sonnet-5-5` | Balanced coding, most development tasks — $2/$10 |
+| Fable 5.2 | `claude-fable-5-2` | Demanding reasoning and long-horizon agentic work; planner/orchestrator for other models — $8/$40, cache read 0.025× ($0.20), default effort `high`, 1M ctx, 128k out (2× Opus 5.6 per token). Move here when Opus 5.6 at higher effort still falls short |
+| Opus 5.6 | `claude-opus-5-6` | Long-running agentic coding and knowledge work — $4/$20, cache read 0.05×, default effort **`medium`**, thinking always on, 1M ctx, 128k out; check the data-retention requirements first if your org uses zero data retention |
+| Sonnet 5.6 | `claude-sonnet-5-6` | Balanced coding, most development tasks — $2/$10, cache read 0.05×, default effort `medium`, thinking always on |
 | Haiku 5.5 | `claude-haiku-5-5` | High-volume, latency-sensitive: classification, extraction, routing, subagents — $0.10/$0.50 for prompts up to 100k tokens, $0.50/$2.50 above; effort supported (default `medium`) |
 
-**Use only these four.** Earlier generations (Opus 5 / 4.8, Fable 5.1 / 5, Sonnet 5 and older, Haiku 4.5) are not used in new code. They appear in this skill only where the API names them, such as the server-side refusal-fallback targets.
+**Use only these four.** Earlier generations (Opus 5.5 / 5 / 4.8, Fable 5.1 / 5, Sonnet 5.5 and older, Haiku 4.5) are not used in new code. They appear in this skill only where the API names them, such as the server-side refusal-fallback targets.
 
-Default to Opus 5.5 unless the task needs speed/cost optimization (Sonnet/Haiku). IDs from the 4.6 generation onward (`claude-opus-5-5`, `claude-sonnet-5-5`) are pinned snapshots — no date suffix exists or is needed. On Opus 5 / Sonnet 5.x / Fable 5: thinking is adaptive by default, `budget_tokens` and non-default `temperature`/`top_p`/`top_k` return 400, and assistant prefill is rejected. Handle `stop_reason: "refusal"` on Opus 5.5 / Fable 5.2 (safety classifiers), ideally with the server-side `fallbacks` beta.
+Default to Opus 5.6 unless the task needs speed/cost optimization (Sonnet/Haiku). IDs from the 4.6 generation onward (`claude-opus-5-6`, `claude-sonnet-5-6`) are pinned snapshots — no date suffix exists or is needed. On Opus 5 / Sonnet 5.x / Fable 5: thinking is adaptive by default, `budget_tokens` and non-default `temperature`/`top_p`/`top_k` return 400, and assistant prefill is rejected. Handle `stop_reason: "refusal"` on Opus 5.6 / Opus 5.5 / Fable 5.2 (safety classifiers), ideally with the server-side `fallbacks` beta.
 
-**Set `effort` explicitly and re-sweep on migration.** Opus 5.5 defaults to `medium` (Opus 5 defaulted to `high`), and level names don't mean the same amount of thinking across models: Opus 5.5 `medium` matches or beats Opus 5 `high` on coding/knowledge evals, and at any given level it thinks *more* per turn — most of all at `xhigh`/`max`. Reserve `xhigh`/`max` for work with a measured gain, and leave room in `max_tokens` (thinking counts toward it; 128k works for long agentic turns). **Sonnet 5.5** defaults to `high` and its levels are recalibrated vs Sonnet 5 (re-sweep, don't carry the old setting): `medium` for well-specified agentic coding, `high` for harder/longer work, `medium`/`low` for latency-sensitive chat. At `low`/`medium` it may stop to check in mid-task or skip verification; at every level it tends to add unrequested tests/docs.
+**Set `effort` explicitly and re-sweep on migration.** Opus 5.6 and Opus 5.5 default to `medium` (Opus 5 defaulted to `high`), and level names don't mean the same amount of thinking across models (re-sweep when moving 5.5 → 5.6): Opus 5.5 `medium` matches or beats Opus 5 `high` on coding/knowledge evals, and at any given level it thinks *more* per turn — most of all at `xhigh`/`max`. Reserve `xhigh`/`max` for work with a measured gain, and leave room in `max_tokens` (thinking counts toward it; 128k works for long agentic turns). **Sonnet 5.6** defaults to `medium` (Sonnet 5.5 defaulted to `high`) and its levels are calibrated differently from Sonnet 5.5 (re-sweep, don't carry the old setting). For Sonnet 5.5: `medium` for well-specified agentic coding, `high` for harder/longer work, `medium`/`low` for latency-sensitive chat. At `low`/`medium` it may stop to check in mid-task or skip verification; at every level it tends to add unrequested tests/docs.
 
-### Opus 5.5 / Fable 5.2 / Sonnet 5.5 breaking changes
+### Opus 5.6 / Sonnet 5.6 / Opus 5.5 / Fable 5.2 / Sonnet 5.5 breaking changes
 
 | Change | Applies to | Fix |
 |--------|-----------|-----|
-| Forced tool use: `tool_choice` `{"type":"any"}` / `{"type":"tool",...}` → 400 | Opus 5.5, Fable 5.2, Sonnet 5.5 | Keep `auto`; add `strict: true` (strict tool use) or use structured outputs; say in the prompt when a tool applies |
-| `thinking: {"type":"disabled"}` or `{"type":"enabled","budget_tokens":N}` → 400 | Opus 5.5 (Fable already); Sonnet 5.5: `disabled` → use `between_tools` | Omit `thinking` or send `{"type":"adaptive"}`; lower `effort` where you used to disable thinking. Sonnet 5.5 only: `{"type":"between_tools"}` turns off up-front thinking (effort `high` or below; 400 at `xhigh`/`max`, and with `display`/`budget_tokens`/per-message effort) |
-| Non-default `temperature`/`top_p`/`top_k`, assistant prefill → 400 | Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable 5.x (Fable 5.2 docs do not restate it — omit them anyway) | Drop sampling params; steer via prompt/structured outputs |
-| Thinking blocks bound to model + conversation | Opus 5.5, Fable 5.2, Sonnet 5.5 | Keep history **append-only**; change instructions/tools via mid-conversation system messages, not edits. **On Fable 5.2 a failed prefix check (edited `system`, `tools`, or an earlier message) is a 400** (`The block is bound to a different conversation`). Only Fable 5.2 / Mythos 5.2 read Fable 5.2's thinking blocks: moving onto Fable 5.2 keeps earlier reasoning (Claude API, Google-managed Google Cloud), moving off it drops it. Beta `thinking-binding-controls-2026-08-01` + `thinking.block_binding.prefix_mismatch_behavior: "drop_block"` drops instead of 400 and reports it in `input_transformations` |
-| `computer_20251124` → 400 | Opus 5.5, Sonnet 5.5, Fable 5.2 (everywhere except Bedrock, which still accepts it) | Migrate to `computer_toolset_20260801` |
+| Forced tool use: `tool_choice` `{"type":"any"}` / `{"type":"tool",...}` → 400 | Opus 5.6, Opus 5.5, Fable 5.2, Sonnet 5.6, Sonnet 5.5 | Keep `auto`; add `strict: true` (strict tool use) or use structured outputs; say in the prompt when a tool applies |
+| `thinking: {"type":"disabled"}` or `{"type":"enabled","budget_tokens":N}` → 400 | Opus 5.6, Sonnet 5.6, Opus 5.5 (Fable already); Sonnet 5.5: `disabled` → use `between_tools` | Omit `thinking` or send `{"type":"adaptive"}`; lower `effort` where you used to disable thinking. Sonnet 5.5 only: `{"type":"between_tools"}` turns off up-front thinking (effort `high` or below; 400 at `xhigh`/`max`, and with `display`/`budget_tokens`/per-message effort). Sonnet 5.6 rejects `between_tools` too (400): use adaptive at `low` effort |
+| Non-default `temperature`/`top_p`/`top_k`, assistant prefill → 400 | Opus 5.6, Sonnet 5.6, Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable 5.x (Fable 5.2 docs: omit them) | Drop sampling params; steer via prompt/structured outputs |
+| Thinking blocks bound to model + conversation | Opus 5.6, Sonnet 5.6, Opus 5.5, Fable 5.2, Sonnet 5.5 | Keep history **append-only**; change instructions/tools via mid-conversation system messages, not edits. **On Fable 5.2, Opus 5.6 and Sonnet 5.6 a failed prefix check (edited `system`, `tools`, or an earlier message) is a 400** (`The block is bound to a different conversation`). Only Fable 5.2 / Mythos 5.2 / Opus 5.6 read Fable 5.2's thinking blocks: moving onto Fable 5.2 keeps earlier reasoning (except from Opus 5.6 / Sonnet 5.6), moving off it drops it (except to Opus 5.6). Beta `thinking-binding-controls-2026-08-01` + `thinking.block_binding.prefix_mismatch_behavior: "drop_block"` drops instead of 400 and reports it in `input_transformations` |
+| `computer_20251124` → 400 | Opus 5.6, Sonnet 5.6 (everywhere, Bedrock included); Opus 5.5, Sonnet 5.5, Fable 5.2 (everywhere except Bedrock, which still accepts it) | Migrate to `computer_toolset_20260801` |
 | Advisor tool: a Fable 5.2 executor accepts only a Fable 5.2 / Mythos 5.2 advisor → 400 otherwise | Fable 5.2 | Set the advisor `model` to `claude-fable-5-2` in the same change (in new conversations — it edits `tools`) |
 | Text between tool calls arrives as `thinking` blocks, empty at default `display: "omitted"` | Opus 5.5, Fable 5.2, Sonnet 5.5 | Select blocks by `type`, not position; set `display: "updates"` (beta `thinking-display-updates-2026-08-18`) to get readable progress notes |
+| Structured outputs / strict tools: new `stop_reason: "schema_enforcement_failed"`; most non-JSON-Schema keywords (e.g. `nullable`) → 400 | Opus 5.6, Sonnet 5.6 | Check `stop_reason` before parsing; remove nonstandard keywords |
 
 **New betas (both models):** per-message effort — a `role: "system"` message carrying `output_config.effort` (beta `mid-conversation-output-config-2026-07-01`) changes depth without a cache miss, whereas changing top-level `effort` invalidates the cache; turn-scoped system messages via `clear_at: "next_user_message"` (beta `mid-conversation-system-clear-at-2026-08-21`) for per-turn reminders; inline tool definitions in system messages (`inline-tools-2026-09-15`); compaction on demand (`compact-2026-09-04`). Minimum cacheable prompt is 512 tokens.
 
-**Refusals:** Opus 5.5 runs biology, cybersecurity, and `reasoning_extraction` classifiers — don't prompt it to write its reasoning into the response (read `display: "summarized"` thinking instead); `fallbacks: "default"` does not retry `reasoning_extraction` declines. Fable 5.2 declines by category (`cyber`, `bio`, `frontier_llm`, `reasoning_extraction`, `general_harms`); its permitted fallback targets are Opus 4.8 and Opus 5. **Fast mode:** Opus 5.5 at $8/$40 (Claude API only); Fable 5.2 at $16/$80 (Claude API, Google Cloud, Foundry — not Bedrock). **Fable 5.2 prompting:** start at `high`; a "think less" line does not work at `medium`+ (lower effort); for agents add finish-the-whole-task text at `low`/`medium`; say who owns the code; do not show a token budget in the prompt; early testers had good results with it as planner and orchestrator for other models — check which model your subagents default to.
+**Refusals:** Opus 5.5 runs biology, cybersecurity, and `reasoning_extraction` classifiers — don't prompt it to write its reasoning into the response (read `display: "summarized"` thinking instead); `fallbacks: "default"` does not retry `reasoning_extraction` declines. Fable 5.2 declines by category (`cyber`, `bio`, `frontier_llm`, `reasoning_extraction`, `general_harms`); its permitted fallback targets are Fable 5.1, Opus 5 and Opus 4.8; Opus 5.6's are Opus 5.5, Opus 5 and Opus 4.8. **Fast mode:** Opus 5.6 at $8/$40 (Google Cloud only, not the Claude API); Opus 5.5 at $8/$40 (Claude API, Google Cloud Anthropic-managed, Foundry); Fable 5.2 at $16/$80 (Claude API, Google Cloud, Foundry — not Bedrock). **Fable 5.2 prompting:** start at `high`; a "think less" line does not work at `medium`+ (lower effort); for agents add finish-the-whole-task text at `low`/`medium`; say who owns the code; do not show a token budget in the prompt; early testers had good results with it as planner and orchestrator for other models — check which model your subagents default to.
 
 ## Python SDK
 
@@ -64,7 +65,7 @@ import anthropic
 client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY from env
 
 message = client.messages.create(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     max_tokens=1024,
     messages=[
         {"role": "user", "content": "Explain async/await in Python"}
@@ -78,7 +79,7 @@ print(next(b.text for b in message.content if b.type == "text"))
 
 ```python
 with client.messages.stream(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     max_tokens=1024,
     messages=[{"role": "user", "content": "Write a haiku about coding"}]
 ) as stream:
@@ -90,7 +91,7 @@ with client.messages.stream(
 
 ```python
 message = client.messages.create(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     max_tokens=1024,
     system="You are a senior Python developer. Be concise.",
     messages=[{"role": "user", "content": "Review this function"}]
@@ -113,7 +114,7 @@ import Anthropic from "@anthropic-ai/sdk";
 const client = new Anthropic(); // reads ANTHROPIC_API_KEY from env
 
 const message = await client.messages.create({
-  model: "claude-sonnet-5-5",
+  model: "claude-sonnet-5-6",
   max_tokens: 1024,
   messages: [
     { role: "user", content: "Explain async/await in TypeScript" }
@@ -128,7 +129,7 @@ console.log(text?.type === "text" ? text.text : "");
 
 ```typescript
 const stream = client.messages.stream({
-  model: "claude-sonnet-5-5",
+  model: "claude-sonnet-5-6",
   max_tokens: 1024,
   messages: [{ role: "user", content: "Write a haiku" }],
 });
@@ -161,7 +162,7 @@ tools = [
 ]
 
 message = client.messages.create(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     max_tokens=1024,
     tools=tools,
     messages=[{"role": "user", "content": "What's the weather in SF?"}]
@@ -174,7 +175,7 @@ for block in message.content:
         result = get_weather(**block.input)
         # Send result back
         follow_up = client.messages.create(
-            model="claude-sonnet-5-5",
+            model="claude-sonnet-5-6",
             max_tokens=1024,
             tools=tools,
             messages=[
@@ -198,7 +199,7 @@ with open("diagram.png", "rb") as f:
     image_data = base64.standard_b64encode(f.read()).decode("utf-8")
 
 message = client.messages.create(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     max_tokens=1024,
     messages=[{
         "role": "user",
@@ -213,17 +214,15 @@ message = client.messages.create(
 ## Extended Thinking
 
 For complex reasoning tasks. On Sonnet 5.x / Opus 5 / Fable 5 thinking is adaptive
-(the old `budget_tokens` form returns 400; on Opus 5.5 / Fable 5.2 thinking can't be
+(the old `budget_tokens` form returns 400; on Opus 5.6 / Sonnet 5.6 / Opus 5.5 / Fable 5.2 thinking can't be
 disabled at all); control depth with `output_config.effort`:
 
 ```python
 message = client.messages.create(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     max_tokens=16000,
-    thinking={
-        "type": "enabled",
-        "budget_tokens": 10000
-    },
+    thinking={"type": "adaptive", "display": "summarized"},  # default display hides thinking text
+    output_config={"effort": "high"},
     messages=[{"role": "user", "content": "Solve this math problem step by step..."}]
 )
 
@@ -240,7 +239,7 @@ Cache large system prompts or context to reduce costs:
 
 ```python
 message = client.messages.create(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     max_tokens=1024,
     system=[
         {"type": "text", "text": large_system_prompt, "cache_control": {"type": "ephemeral"}}
@@ -264,7 +263,7 @@ batch = client.messages.batches.create(
         {
             "custom_id": f"request-{i}",
             "params": {
-                "model": "claude-sonnet-5-5",
+                "model": "claude-sonnet-5-6",
                 "max_tokens": 1024,
                 "messages": [{"role": "user", "content": prompt}]
             }
@@ -282,16 +281,31 @@ while True:
 
 # Get results
 for result in client.messages.batches.results(batch.id):
+    if result.result.type != "succeeded":
+        continue  # errored / canceled / expired carry no message
     content = result.result.message.content
     print(next(b.text for b in content if b.type == "text"))
 ```
 
 ## Claude Agent SDK
 
-Build multi-step agents:
+`pip install claude-agent-sdk`:
 
 ```python
-# Note: Agent SDK API surface may change — check official docs
+import asyncio
+from claude_agent_sdk import query, ClaudeAgentOptions
+
+async def main():
+    options = ClaudeAgentOptions(system_prompt="You are a security reviewer", permission_mode="default")
+    async for message in query(prompt="Review the auth module for security issues", options=options):
+        print(message)
+
+asyncio.run(main())
+```
+
+### Manual agentic loop (Messages API)
+
+```python
 import anthropic
 
 # Define tools as functions
@@ -311,7 +325,7 @@ messages = [{"role": "user", "content": "Review the auth module for security iss
 
 while True:
     response = client.messages.create(
-        model="claude-sonnet-5-5",
+        model="claude-sonnet-5-6",
         max_tokens=4096,
         tools=tools,
         messages=messages,
@@ -319,7 +333,7 @@ while True:
     # Opus 5.5 can end a turn with a text-only progress report while work is
     # still owed — in unattended loops, check a task checklist before breaking
     # and cap automatic continuations at 2-3.
-    if response.stop_reason == "end_turn":
+    if response.stop_reason != "tool_use":  # end_turn, refusal, max_tokens, pause_turn …
         break
     # Handle tool calls and continue the loop
     messages.append({"role": "assistant", "content": response.content})
@@ -330,9 +344,9 @@ while True:
 
 | Strategy | Savings | When to Use |
 |----------|---------|-------------|
-| Prompt caching | Up to 90% on cached tokens (95% on Opus 5.5, 97.5% on Fable 5.2) | Repeated system prompts or context |
+| Prompt caching | Up to 90% on cached tokens (95% on Opus 5.6/5.5 and Sonnet 5.6/5.5, 97.5% on Fable 5.2) | Repeated system prompts or context |
 | Batches API | 50% | Non-time-sensitive bulk processing |
-| Haiku instead of Sonnet | ~95% (Haiku 5.5 $0.10/$0.50 up to 100k prompt tokens vs Sonnet 5.5 $2/$10) | Simple tasks, classification, extraction |
+| Haiku instead of Sonnet | ~95% (Haiku 5.5 $0.10/$0.50 up to 100k prompt tokens vs Sonnet 5.6 $2/$10) | Simple tasks, classification, extraction |
 | Shorter max_tokens | Variable | When you know output will be short |
 | Streaming | None (same cost) | Better UX, same price |
 
@@ -341,7 +355,7 @@ while True:
 ```python
 import time
 
-from anthropic import APIError, RateLimitError, APIConnectionError
+from anthropic import APIStatusError, RateLimitError, APIConnectionError
 
 try:
     message = client.messages.create(...)
@@ -351,7 +365,7 @@ except RateLimitError:
 except APIConnectionError:
     # Network issue, retry with backoff
     pass
-except APIError as e:
+except APIStatusError as e:
     print(f"API error {e.status_code}: {e.message}")
 ```
 
@@ -361,8 +375,8 @@ except APIError as e:
 # Required
 export ANTHROPIC_API_KEY="your-api-key-here"
 
-# Optional: set default model
-export ANTHROPIC_MODEL="claude-opus-5-5"
+# Optional: your app's own default-model variable (the SDK does not read it)
+export ANTHROPIC_MODEL="claude-opus-5-6"
 ```
 
 Never hardcode API keys. Always use environment variables.

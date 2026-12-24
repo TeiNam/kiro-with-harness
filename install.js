@@ -126,22 +126,28 @@ function cleanManaged(kiroRoot, keepPrefixes = []) {
 /**
  * 하네스가 더는 배포하지 않는 스킬. 매니페스트가 생기기 전 설치본이나 다른 워크로드로 설치했던
  * 스킬은 cleanManaged 가 모르는 고아로 남아, 저장소에서 지운 스킬이 스킬 카탈로그에 계속 뜬다
- * (2026-12-18 실측: ~/.kiro/skills 102개 중 73개가 매니페스트 밖). v5.0.0 에서 제거한 목록.
+ * (2026-12-18 실측: ~/.kiro/skills 102개 중 73개가 매니페스트 밖). v5.0.0·v7.0.0 에서 제거한 목록.
  */
 const RETIRED_SKILLS = [
-  'agent-eval', 'agent-harness-construction', 'agentic-engineering', 'ai-first-engineering', 'android-clean-architecture',
-  'api-design', 'archify', 'backend-patterns', 'blueprint', 'bun-runtime', 'carrier-relationship-management', 'coding-standards',
-  'compose-multiplatform-patterns', 'content-hash-cache-pattern', 'context-budget', 'cost-tracking', 'cpp-coding-standards',
-  'cpp-testing', 'customs-trade-compliance', 'django-patterns', 'django-security', 'django-tdd', 'django-verification',
-  'energy-procurement', 'eval-harness', 'flutter-dart-code-review', 'git-workflow', 'golang-patterns', 'golang-testing',
-  'hexagonal-architecture', 'inventory-demand-planning', 'investor-materials', 'investor-outreach', 'iterative-retrieval',
-  'java-coding-standards', 'jpa-patterns', 'kotlin-coroutines-flows', 'kotlin-exposed-patterns', 'kotlin-ktor-patterns',
-  'kotlin-patterns', 'kotlin-testing', 'laravel-patterns', 'laravel-security', 'laravel-tdd', 'laravel-verification',
-  'logistics-exception-management', 'market-research', 'markdown-writing', 'nextjs-turbopack', 'nuxt4-patterns', 'perl-patterns',
-  'perl-security', 'perl-testing', 'production-scheduling', 'prompt-optimizer', 'quality-nonconformance', 'regex-vs-llm-structured-text',
-  'returns-reverse-logistics', 'search-first', 'security-review', 'springboot-patterns', 'springboot-security', 'springboot-tdd',
-  'springboot-verification', 'strategic-compact', 'swift-actor-persistence', 'swift-concurrency-6-2', 'swift-protocol-di-testing',
-  'swiftui-patterns', 'tdd-workflow', 'terminal-ops', 'verification-loop',
+  'agent-eval', 'agent-harness-construction', 'agentic-engineering', 'agentic-loops', 'ai-first-engineering',
+  'ai-regression-testing', 'analysis-methodology', 'android-clean-architecture', 'api-design', 'archify',
+  'architecture-decision-records', 'article-writing', 'backend-patterns', 'blueprint', 'brand-guidelines', 'bun-runtime',
+  'carrier-relationship-management', 'codebase-onboarding', 'coding-standards', 'compose-multiplatform-patterns',
+  'content-engine', 'content-hash-cache-pattern', 'context-budget', 'cost-aware-llm-pipeline', 'cost-tracking',
+  'cpp-coding-standards', 'cpp-testing', 'crosspost', 'customs-trade-compliance', 'dashboard-builder', 'deep-research',
+  'deployment-patterns', 'django-patterns', 'django-security', 'django-tdd', 'django-verification', 'documentation-lookup',
+  'e2e-testing', 'energy-procurement', 'eval-harness', 'flutter-dart-code-review', 'frontend-patterns', 'git-workflow',
+  'golang-patterns', 'golang-testing', 'hexagonal-architecture', 'inventory-demand-planning', 'investor-materials',
+  'investor-outreach', 'iterative-retrieval', 'java-coding-standards', 'jpa-patterns', 'kotlin-coroutines-flows',
+  'kotlin-exposed-patterns', 'kotlin-ktor-patterns', 'kotlin-patterns', 'kotlin-testing', 'laravel-patterns',
+  'laravel-security', 'laravel-tdd', 'laravel-verification', 'lessons-learned', 'logistics-exception-management',
+  'markdown-writing', 'market-research', 'mcp-server-patterns', 'mle-workflow', 'nextjs-turbopack', 'nuxt4-patterns',
+  'perl-patterns', 'perl-security', 'perl-testing', 'production-scheduling', 'prompt-optimizer', 'python-patterns',
+  'python-testing', 'pytorch-patterns', 'quality-nonconformance', 'regex-vs-llm-structured-text', 'returns-reverse-logistics',
+  'rust-patterns', 'rust-testing', 'search-first', 'security-review', 'security-scan', 'springboot-patterns',
+  'springboot-security', 'springboot-tdd', 'springboot-verification', 'strategic-compact', 'swift-actor-persistence',
+  'swift-concurrency-6-2', 'swift-protocol-di-testing', 'swiftui-patterns', 'tdd-workflow', 'terminal-ops',
+  'verification-loop', 'video-editing',
 ];
 
 /** 하네스가 넣은 스킬의 origin 값. 은퇴 72종은 HEAD 기준 harness 69, community 3 이다. */
@@ -150,12 +156,15 @@ const HARNESS_ORIGIN = /^origin:\s*["']?(?:harness|community)\b/;
 /**
  * RETIRED_SKILLS 중 하네스가 넣은 것만 설치 루트에서 걷어 낸다 — 파일 맨 앞 frontmatter 에 `workloads:` 가
  * 있고 origin 이 harness·community 이며 심볼릭 링크가 아닌 것. 사용자 스킬(`origin: custom`)·브리지
- * (`origin: plugin:`)·외부 설치본은 둔다. 지우지 않고 `.harness-retired-<시각>/skills/` 로 옮긴다(되돌릴 수 있게).
+ * (`origin: plugin:`)·외부 설치본은 둔다. 단 이전 매니페스트가 그 SKILL.md 를 관리했다면 origin 과 무관하게
+ * workloads 태그가 있으면 하네스가 넣은 것이다(v7.0.0 에서 은퇴한 analysis-methodology 는 `origin: custom` 으로 배포됐다).
+ * 지우지 않고 `.harness-retired-<시각>/skills/` 로 옮긴다(되돌릴 수 있게).
  * @returns {string[]} 옮긴(또는 dry-run 에서 옮길) 스킬 이름
  */
 function retireSkills(kiroRoot, names = RETIRED_SKILLS) {
   const moved = [];
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const managed = new Set(readManifest(kiroRoot).managedFiles || []);
   for (const name of names) {
     const dir = path.join(kiroRoot, 'skills', name);
     let fm;
@@ -163,7 +172,9 @@ function retireSkills(kiroRoot, names = RETIRED_SKILLS) {
       if (fs.lstatSync(dir).isSymbolicLink()) continue;
       fm = splitFrontmatter(fs.readFileSync(path.join(dir, 'SKILL.md'), 'utf8'));
     } catch { continue; }
-    if (!fm || !hasWorkloads(fm.fmLines) || !fm.fmLines.some((l) => HARNESS_ORIGIN.test(l))) continue;
+    const byManifest = managed.has(`skills/${name}/SKILL.md`);
+    // 매니페스트는 SKILL.md 를 바꿔 깐 외부 설치본(workloads 없는 상위판)도 가리킬 수 있어 workloads 태그는 늘 요구한다.
+    if (!fm || !hasWorkloads(fm.fmLines) || !(byManifest || fm.fmLines.some((l) => HARNESS_ORIGIN.test(l)))) continue;
     if (DRY_RUN) { console.log(`  DRY-RUN: would retire skills/${name}`); moved.push(name); continue; }
     const dest = path.join(kiroRoot, `.harness-retired-${stamp}`, 'skills', name);
     try {

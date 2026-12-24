@@ -193,7 +193,6 @@ import { visualizer } from 'rollup-plugin-visualizer'
 
 plugins: [
   visualizer({
-    enforce: 'post',      // run after final bundle
     filename: 'dist/stats.html',
     open: false,
     gzipSize: true,

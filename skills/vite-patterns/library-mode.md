@@ -29,13 +29,13 @@ import { defineConfig } from 'vite'
 import dts from 'vite-plugin-dts'
 
 export default defineConfig({
-  plugins: [dts({ insertTypesEntry: true })],
+  plugins: [dts({ insertTypesEntry: true, outDirs: ['dist', { dir: 'dist', moduleFormat: 'cjs' }] })],
   build: {
     lib: {
       entry: 'src/index.ts',
       name: 'MyLib',                 // global name for UMD/IIFE builds
       formats: ['es', 'cjs'],         // skip 'iife' / 'umd' unless you need <script> consumption
-      fileName: (format) => `my-lib.${format}.js`,
+      fileName: 'my-lib',              // → my-lib.js (es) + my-lib.cjs (cjs)
     },
     rolldownOptions: {
       // EVERY peer dep, plus react/jsx-runtime variants
@@ -60,21 +60,21 @@ export default defineConfig({
   "name": "my-lib",
   "version": "0.1.0",
   "type": "module",
-  "main": "./dist/my-lib.cjs.js",
-  "module": "./dist/my-lib.es.js",
+  "main": "./dist/my-lib.cjs",
+  "module": "./dist/my-lib.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "import": {
         "types": "./dist/index.d.ts",
-        "default": "./dist/my-lib.es.js"
+        "default": "./dist/my-lib.js"
       },
       "require": {
         "types": "./dist/index.d.cts",
-        "default": "./dist/my-lib.cjs.js"
+        "default": "./dist/my-lib.cjs"
       }
     },
-    "./styles.css": "./dist/styles.css",
+    "./styles.css": "./dist/my-lib.css",
     "./package.json": "./package.json"
   },
   "files": ["dist"],
@@ -137,8 +137,8 @@ build: {
 
 ```jsonc
 "exports": {
-  ".": "./dist/my-lib.es.js",
-  "./styles.css": "./dist/style.css"
+  ".": "./dist/my-lib.js",
+  "./styles.css": "./dist/my-lib.css"
 }
 ```
 
@@ -190,7 +190,7 @@ For utility libraries, bundling small dependencies is fine. For React component 
 ```bash
 vite build
 ls -lh dist/
-node -e "console.log(Object.keys(require('./dist/my-lib.cjs.js')))"
+node -e "console.log(Object.keys(require('./dist/my-lib.cjs')))"
 ```
 
 Or use `attw` (Are The Types Wrong?) to validate package exports:

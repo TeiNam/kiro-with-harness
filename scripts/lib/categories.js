@@ -121,10 +121,10 @@ const CATEGORIES = [
     id: 'research',
     label: '리서치 · 자료조사 · 리포트',
     subQuestion: '웹 검색 / 리포트 중 무엇? (여러 개 선택 가능)',
-    // websearch → research 키(deep-research 스킬 + exa/brave MCP),
+    // websearch → research 키(exa/brave MCP — 리서치는 deep-researcher 에이전트와 내장 web 도구),
     // report → report 키(tech-writer 스킬 + tech-doc/doc-quality 에이전트 번들).
     subOptions: [
-      { id: 'websearch', label: '웹 검색 · 자료조사 (exa·brave·deep-research)', workloads: ['research'] },
+      { id: 'websearch', label: '웹 검색 MCP (exa·brave — IDE --mcp-proxy 전용, CLI 는 추가 자산 없음)', workloads: ['research'] },
       { id: 'report', label: '기술 리포트 작성 · 검증 (tech-writer)', workloads: ['report'] },
     ],
   },
@@ -141,7 +141,7 @@ const CATEGORIES = [
         detailQuestion: '어느 단계? (여러 개 선택 가능)',
         detailOptions: [
           { id: 'voice', label: '보이스 · 프로필', workloads: ['writing'] },
-          { id: 'content', label: '콘텐츠 제작 (crosspost / content-engine)', workloads: ['writing'] },
+          { id: 'content', label: '콘텐츠 제작 (article-writer / content-creator 에이전트)', workloads: ['writing'] },
           { id: 'visual', label: '시각 자산 (slides / 인포그래픽)', workloads: ['writing'] },
         ],
       },

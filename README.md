@@ -125,7 +125,7 @@ The installer now organizes installation through a **category tree** (major cate
 | | aws-analytics | — | cloud, python-data | AWS analytics (Glue · Athena · S3 Tables · Iceberg) |
 | | mongodb | — | mongodb | MongoDB schema design |
 | | dynamodb | — | dynamodb | DynamoDB design |
-| **research** | websearch | — | research | Web search · research (exa · brave · deep-research) |
+| **research** | websearch | — | research | Web search · research (exa · brave MCP) |
 | | report | — | report | Tech report writing · verification |
 | **writing** | general | — | writing | General writing (blogging · PPT · creative · translation) |
 | | social | voice / content / visual | writing | Social content (LinkedIn, etc.) |
@@ -215,22 +215,22 @@ Per-event agent automations (review-on-stop, capture-lessons, changelog-on-commi
 **IDE tier** (`.kiro/steering/`):
 - Always-on (v2 minimal): minimal-core (compact digest — working style, security, git pipeline, AWS/Terraform gate) + ponytail
 - FileMatch: language-specific rules loaded per file type
-- Skills are installed as directories under `.kiro/skills/`, not as steering (the active workloads' share of 64)
+- Skills are installed as directories under `.kiro/skills/`, not as steering (the active workloads' share of 38)
 
 ### Skills
 
-64 skill packages under `skills/`, tagged by workload. Shared skills are kept in sync with the companion Claude Code harness ([my_harness_for_claude_code](https://github.com/TeiNam/my_harness_for_claude_code)) and adapted to Kiro tool names and paths. Installation selects only skills matching active workloads. In v5.0.0 the harness removed 72 skills that either assume older model limits (markdown-writing, strategic-compact, context-budget), overlap with always-on rules or Kiro features (coding-standards, git-workflow, cost-tracking), or cover general knowledge that the 5.5 models already have (api-design, backend-patterns, language and framework pattern skills, and others). The installer also moves these retired skills to `.harness-retired-*/` in an existing install (only the ones the harness itself installed).
-- Core: lessons learned, readme-rule, security-scan, gitignore-generator, fable-mode, e2e-testing
-- Infrastructure: Docker, deployment
+38 skill packages under `skills/`, tagged by workload. Shared skills are kept in sync with the companion Claude Code harness ([my_harness_for_claude_code](https://github.com/TeiNam/my_harness_for_claude_code)) and adapted to Kiro tool names and paths. Installation selects only skills matching active workloads. In v5.0.0 the harness removed 72 skills that either assume older model limits (markdown-writing, strategic-compact, context-budget), overlap with always-on rules or Kiro features (coding-standards, git-workflow, cost-tracking), or cover general knowledge that the 5.5 models already have (api-design, backend-patterns, language and framework pattern skills, and others). v7.0.0 removed 26 more on the same grounds: general language, framework, testing, ML, and writing knowledge (python/rust patterns and testing, frontend-patterns, e2e-testing, deployment-patterns, pytorch-patterns, mle-workflow, article-writing and others), restatements of Kiro features (agentic-loops, deep-research), and skills whose dependency is gone or not Kiro-shaped (lessons-learned, documentation-lookup, security-scan, the duplicate mcp-server-patterns). The installer also moves these retired skills to `.harness-retired-*/` in an existing install (only the ones the harness itself installed).
+- Core: readme-rule, gitignore-generator, fable-mode
+- Infrastructure: Docker
 - Databases (NoSQL): MongoDB, DynamoDB (+ mongodb-patterns) — RDBMS design/migration skills moved to the separate easy-rdbms plugin
 - Cloud / Data: aws-cloud, aws-sdk-patterns (boto3/JS v3/CLI v2), aws-lakehouse (S3 Tables/Iceberg/Athena/Spark), aws-etl-cdc (DMS/Glue/Kinesis/MSK/Flink), log-data-offloading (RDBMS→S3/OpenSearch), infra-version-currency (EKS/MSK latest-version checks), terraform-deployment
 - Backend: FastAPI, Prisma, Redis
-- Frontend: React patterns, Vite, Liquid Glass, slides
-- AI/LLM: Claude API, cost-aware pipelines, PyTorch, mle-workflow, agentic loops
-- Architecture: ADR, draw.io diagrams, codebase onboarding, MCP patterns + builder
+- Frontend: Vite, Liquid Glass, slides
+- AI/LLM: Claude API, FoundationModels on-device, MCP builder
+- Architecture and operations: draw.io diagrams, production audit
 - External installs (not vendored): security-audit, archify, aws-architecture-diagram, emil, superpowers TDD and verification — [`plugins/README.md`](plugins/README.md)
-- Writing: articles, content, research, crossposting, humanize-writing
-- Documents: PDF, PPTX, DOCX, XLSX generation, brand guidelines
+- Writing: tech-writer, humanize-korean, humanize-writing
+- Documents: PDF, PPTX, DOCX, XLSX generation
 
 ### MCP
 
@@ -261,7 +261,7 @@ This replaced an earlier resident proxy on `:9092`, which existed only to dodge 
 │   ├── cli/                    # CLI agents (global + workspace)
 │   ├── ide/                    # IDE agents (Markdown)
 │   └── AGENTS.md               # Agent collaboration guide (not installed; the orchestrator prompt carries the same rules)
-├── skills/                     # 64 skill packages (workload-tagged)
+├── skills/                     # 38 skill packages (workload-tagged)
 ├── plugins/
 │   ├── catalog.json            # Claude-plugin → Kiro asset bridge catalog (SSOT)
 │   └── README.md               # Per-plugin verdicts and porting rules
@@ -312,7 +312,7 @@ Full guides live under `docs/` — English in `docs/en/`, Korean in `docs/kr/`.
 | [Plugins](plugins/README.md) | Claude Code plugins mapped onto Kiro (bridge / external-cli / native / incompatible) |
 | [MCP reference](docs/en/mcp-reference.md) | Curated MCP catalog (built-in / general / DevOps / FinOps / opt-in) |
 | [Model routing](docs/en/model-routing.md) | 3-tier model policy (Opus/Sonnet/Haiku 5.5), session-only models (Fable 5.2, GPT-6.x, Ergo), effort → Fable → cross-family escalation, 2026-12 measurements, per-agent assignment, provider switching |
-| [Skill catalog](docs/en/skill-catalog.md) | The 64 skills by domain |
+| [Skill catalog](docs/en/skill-catalog.md) | The 38 skills by domain |
 | [Creating skills](docs/en/creating-skills.md) | Authoring + registering a skill via `workloads:` frontmatter |
 | [Claude vs Kiro](docs/en/claude-vs-kiro.md) | Claude Code vs Kiro CLI vs Kiro IDE — feature-by-feature differences (official-docs-based) |
 | [Migration from Claude](docs/en/migration-from-claude.md) | Converting a Claude Code setup to Kiro |

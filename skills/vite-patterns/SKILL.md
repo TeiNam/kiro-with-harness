@@ -79,7 +79,6 @@ Build tool and dev-server patterns for Vite 8+ (v6/7 differences noted). Configu
 
 ## Related Skills
 
-- `frontend-patterns` — React component patterns
 - `docker-patterns` — containerized dev with Vite
 
 ## See Also

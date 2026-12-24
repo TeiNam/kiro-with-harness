@@ -9,7 +9,7 @@
 - Shard Key Selection Checklist
 
 Sharding is the method for horizontal scaling when single-server limits are exceeded.
-**Shard keys are immutable**, so initial design is critical.
+**Changing a shard key later means refining it (4.4+) or resharding (`reshardCollection`, 5.0+), both costly**, so initial design is critical.
 Try index optimization → replica set scale-up before sharding.
 
 ---

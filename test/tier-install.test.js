@@ -380,6 +380,8 @@ test('retireSkills: 하네스가 넣은 은퇴 스킬만 .harness-retired-*/ 로
     mk('git-workflow', 'origin: plugin:superpowers\nworkloads: [core]\n'); // 브리지 소유 → 둔다
     mk('archify', 'origin: "plugin:x"\nworkloads: [core]\n'); // 따옴표 친 브리지 origin → 둔다
     mk('blueprint', 'origin: custom\nworkloads: [core]\n'); // 작성 가이드대로 만든 사용자 스킬 → 둔다
+    mk('analysis-methodology', 'origin: custom\nworkloads: [python-data]\n'); // custom 이지만 이전 매니페스트가 관리 → 옮긴다
+    fs.writeFileSync(path.join(root, '.harness-manifest.json'), JSON.stringify({ managedFiles: ['skills/analysis-methodology/SKILL.md'] }));
     mk('cost-tracking', 'description: hand-made\n'); // workloads 없음 = 사용자 것 → 둔다
     mk('readme-rule', 'origin: harness\nworkloads: [core]\n'); // 은퇴 목록에 없음 → 둔다
     // frontmatter 없이 본문에만 같은 키가 있는 스킬 → 둔다
@@ -390,7 +392,7 @@ test('retireSkills: 하네스가 넣은 은퇴 스킬만 .harness-retired-*/ 로
     fs.symlinkSync(path.join(root, 'elsewhere', 'terminal-ops'), path.join(root, 'skills', 'terminal-ops'));
 
     const moved = retireSkills(root);
-    assert.deepStrictEqual(moved, ['api-design', 'prompt-optimizer']);
+    assert.deepStrictEqual(moved.sort(), ['analysis-methodology', 'api-design', 'prompt-optimizer']);
     assert.ok(!fs.existsSync(path.join(root, 'skills', 'api-design')));
     const backup = fs.readdirSync(root).find((d) => d.startsWith('.harness-retired-'));
     assert.ok(backup && fs.existsSync(path.join(root, backup, 'skills', 'api-design', 'SKILL.md')), '지우지 않고 백업 디렉터리로 옮긴다');
@@ -459,11 +461,11 @@ test('e2e: 워크스페이스 설치는 스킬을 패키지 단위로만 글로�
   const home = mkTmp();
   const ws = mkTmp();
   try {
-    // 글로벌에 python-testing 의 참고 파일은 같고 SKILL.md 만 다른 옛 설치본이 있다.
+    // 글로벌에 fastapi-backend-best-practices 의 참고 파일은 같고 SKILL.md 만 다른 옛 설치본이 있다.
     const g = path.join(home, '.kiro');
-    const rel = ['skills/python-testing/SKILL.md', 'skills/python-testing/fixtures.md'];
-    fs.mkdirSync(path.join(g, 'skills', 'python-testing'), { recursive: true });
-    fs.writeFileSync(path.join(g, rel[0]), '---\nname: python-testing\n---\nold\n');
+    const rel = ['skills/fastapi-backend-best-practices/SKILL.md', 'skills/fastapi-backend-best-practices/testing/factory-pattern.md'];
+    fs.mkdirSync(path.join(g, 'skills', 'fastapi-backend-best-practices', 'testing'), { recursive: true });
+    fs.writeFileSync(path.join(g, rel[0]), '---\nname: fastapi-backend-best-practices\n---\nold\n');
     fs.copyFileSync(path.join(ROOT, rel[1]), path.join(g, rel[1]));
     fs.writeFileSync(path.join(g, '.harness-manifest.json'), JSON.stringify({ managedFiles: rel }));
     const r = spawnSync('node', [path.join(ROOT, 'install.js'), 'ide', '--workload=python', `--target=${ws}`],
@@ -482,9 +484,9 @@ test('IDE 계획은 스킬을 .kiro/skills/ 디렉터리째 설치한다 — 분
   const sel = selectAssets({ root: ROOT, tier: 'ide', workloads: ['python'], reviewBackend: 'kiro' });
   const plan = tiers.plan('ide', sel, { root: ROOT });
   const dest = plan.ops.map((o) => o.destRel);
-  assert.ok(dest.includes('skills/python-testing/SKILL.md'));
-  assert.ok(dest.includes('skills/python-testing/fixtures.md'), 'SKILL.md 가 링크하는 참고 파일도 설치된다');
-  assert.ok(!dest.some((d) => /^steering\/python-testing\.md$/.test(d)), '스킬을 steering 으로 바꾸지 않는다');
+  assert.ok(dest.includes('skills/fastapi-backend-best-practices/SKILL.md'));
+  assert.ok(dest.includes('skills/fastapi-backend-best-practices/testing/factory-pattern.md'), 'SKILL.md 가 링크하는 참고 파일도 설치된다');
+  assert.ok(!dest.some((d) => /^steering\/fastapi-backend-best-practices\.md$/.test(d)), '스킬을 steering 으로 바꾸지 않는다');
 });
 
 test('스킬에 딸린 스크립트는 설치하되 로컬 실행 캐시(__pycache__)는 넣지 않는다', () => {

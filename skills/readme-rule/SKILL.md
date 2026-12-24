@@ -57,7 +57,7 @@ GIF / 데모 영상            ← 어떻게 동작하는지 (해당될 때만)
 
 | 프로젝트 성격 | 처리 |
 |------|------|
-| 웹 UI·데스크톱 앱 | 비워 두고 사용자에게 녹화를 제안한다(`ui-demo` 스킬로 WebM 녹화 가능) |
+| 웹 UI·데스크톱 앱 | 비워 두고 사용자에게 녹화를 제안한다(Playwright `recordVideo` 로 WebM 녹화 가능) |
 | CLI·TUI | 비워 두고 녹화를 제안한다(예: `vhs` 테이프, `asciinema`) |
 | 라이브러리·화면 없는 도구 | 데모 대신 Quick Start 의 실행 결과(출력 예)를 코드 블록으로 보여 준다 |
 
@@ -148,7 +148,7 @@ README 를 생성하거나 업데이트할 때 반드시 프로젝트 파일을 
 | `*.rs` 파일 존재 | `![Rust](https://img.shields.io/badge/Rust-{version}-orange.svg)` |
 | `*.java` 파일 존재 | `![Java](https://img.shields.io/badge/Java-{version}-red.svg)` |
 
-**버전 탐지**: `pyproject.toml` 의 `python_requires`, `package.json` 의 `engines`, `go.mod` 의 모듈 버전 등에서 추출. 찾을 수 없으면 주요 버전만 표기 (예: `3.x`).
+**버전 탐지**: `pyproject.toml` 의 `requires-python`, `package.json` 의 `engines`, `go.mod` 의 `go` 지시어 등에서 추출. 찾을 수 없으면 주요 버전만 표기 (예: `3.x`).
 
 #### 프레임워크 (Framework)
 

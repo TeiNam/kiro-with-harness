@@ -36,7 +36,7 @@ con = duckdb.connect()
 # Persistent on disk: catalog + indexes + data survive restarts
 con = duckdb.connect("warehouse.duckdb")
 
-# Read-only: safe to share a file across processes (writers still single-process)
+# Read-only: safe to share a file across processes (only while no process has it open read-write)
 con = duckdb.connect("warehouse.duckdb", read_only=True)
 ```
 
@@ -237,9 +237,9 @@ import duckdb
 
 con = duckdb.connect("warehouse.duckdb")
 
-# Parameterized — never string-format SQL. Fetch the result: an unfetched
-# execute() result blocks further work on the connection (DuckDB 2.x)
-row = con.execute("SELECT * FROM users WHERE id = ?", [user_id]).fetchone()
+# Parameterized — never string-format SQL. Read the result to its end: an open
+# execute() result (fetchone() included) blocks further work on the connection (DuckDB 2.x)
+rows = con.execute("SELECT * FROM users WHERE id = ?", [user_id]).fetchall()
 
 # Relations: lazy, chainable, deferred until materialised
 rel = con.table("sales").filter("year = 2026").project("region, amount")
@@ -283,7 +283,7 @@ The API is promise-native. For streaming, `await connection.stream(sql)` then
 ## Common Pitfalls
 
 - **`read_csv_auto` mistyping floats as integers** when the first chunk has no decimals — pin types with `columns={...}` for production reads.
-- **Single-writer per file** — concurrent writers to the same `.duckdb` file corrupt it. Use one writer + many readers.
+- **Single-writer per file** — a second process can't open a `.duckdb` file another process holds read-write (`Could not set lock on file`), not even with `read_only=True`. Share across processes only when every process is read-only, or use DuckLake for multi-process writes.
 - **Implicit string-to-date casts** are stricter than pandas — explicit `strptime(col, '%Y-%m-%d')` for nonstandard formats.
 - **Memory blow-up on cross joins** — DuckDB doesn't fault you for `SELECT * FROM a, b`. Always include a join condition.
 

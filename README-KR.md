@@ -125,7 +125,7 @@ Markdown 에이전트와 별도 훅 파일, 그리고 스킬 디렉터리를 설
 | | aws-analytics | — | cloud, python-data | AWS 분석 (Glue · Athena · S3 Tables · Iceberg) |
 | | mongodb | — | mongodb | MongoDB 설계 |
 | | dynamodb | — | dynamodb | DynamoDB 설계 |
-| **research** | websearch | — | research | 웹 검색 · 자료조사 (exa · brave · deep-research) |
+| **research** | websearch | — | research | 웹 검색 · 자료조사 (exa · brave MCP) |
 | | report | — | report | 기술 리포트 작성 · 검증 |
 | **writing** | general | — | writing | 일반 글쓰기 (블로깅 · PPT · 창작 · 번역) |
 | | social | voice / content / visual | writing | 소셜 콘텐츠 (LinkedIn 등) |
@@ -215,22 +215,22 @@ Markdown 에이전트와 별도 훅 파일, 그리고 스킬 디렉터리를 설
 **IDE 계층** (`.kiro/steering/`):
 - Always-on (v2 minimal): minimal-core (컴팩트 digest — working style·security·git pipeline·AWS/Terraform 게이트) + ponytail
 - FileMatch: 파일 타입별로 로드되는 언어 특화 규칙
-- 스킬은 steering 이 아니라 `.kiro/skills/` 에 디렉터리째 설치됩니다(64개 중 활성 워크로드와 맞는 것)
+- 스킬은 steering 이 아니라 `.kiro/skills/` 에 디렉터리째 설치됩니다(38개 중 활성 워크로드와 맞는 것)
 
 ### 스킬
 
-`skills/` 아래 64개 스킬 패키지는 워크로드로 태그됩니다. 공유 스킬은 companion Claude Code harness([my_harness_for_claude_code](https://github.com/TeiNam/my_harness_for_claude_code))와 동기화되며 Kiro 도구 이름과 경로에 맞게 조정됩니다. 설치는 활성 워크로드와 교집합인 스킬만 선택합니다. v5.0.0 에서 옛 모델 한계가 전제이거나(markdown-writing·strategic-compact·context-budget), 상시 규칙·Kiro 기능과 겹치거나(coding-standards·git-workflow·cost-tracking), 5.5 모델이 이미 아는 일반론인(api-design·backend-patterns·언어·프레임워크 패턴 스킬 등) 72개를 걷어 냈습니다. 설치기는 이 은퇴 스킬을 설치본에서도 `.harness-retired-*/` 로 옮깁니다(하네스가 넣은 것만).
-- 핵심: lessons learned, readme-rule, security-scan, gitignore-generator, fable-mode, e2e-testing
-- 인프라: Docker, deployment
+`skills/` 아래 38개 스킬 패키지는 워크로드로 태그됩니다. 공유 스킬은 companion Claude Code harness([my_harness_for_claude_code](https://github.com/TeiNam/my_harness_for_claude_code))와 동기화되며 Kiro 도구 이름과 경로에 맞게 조정됩니다. 설치는 활성 워크로드와 교집합인 스킬만 선택합니다. v5.0.0 에서 옛 모델 한계가 전제이거나(markdown-writing·strategic-compact·context-budget), 상시 규칙·Kiro 기능과 겹치거나(coding-standards·git-workflow·cost-tracking), 5.5 모델이 이미 아는 일반론인(api-design·backend-patterns·언어·프레임워크 패턴 스킬 등) 72개를 걷어 냈습니다. v7.0.0 에서는 같은 기준으로 26개를 더 걷어 냈습니다. 대상은 일반 언어·프레임워크·테스트·ML·글쓰기 지식(python/rust 패턴과 테스트, frontend-patterns, e2e-testing, deployment-patterns, pytorch-patterns, mle-workflow, article-writing 등), Kiro 기능을 다시 설명하는 스킬(agentic-loops, deep-research), 의존 대상이 사라졌거나 Kiro 형태가 아닌 스킬(lessons-learned, documentation-lookup, security-scan, 중복된 mcp-server-patterns)입니다. 설치기는 이 은퇴 스킬을 설치본에서도 `.harness-retired-*/` 로 옮깁니다(하네스가 넣은 것만).
+- 핵심: readme-rule, gitignore-generator, fable-mode
+- 인프라: Docker
 - 데이터베이스 (NoSQL): MongoDB, DynamoDB (+ mongodb-patterns) — RDBMS 설계·마이그레이션 스킬은 별도 easy-rdbms 플러그인으로 이관
 - 클라우드 / 데이터: aws-cloud, aws-sdk-patterns(boto3/JS v3/CLI v2), aws-lakehouse(S3 Tables/Iceberg/Athena/Spark), aws-etl-cdc(DMS/Glue/Kinesis/MSK/Flink), log-data-offloading(RDBMS→S3/OpenSearch), infra-version-currency(EKS/MSK 최신 버전 확인), terraform-deployment
 - 백엔드: FastAPI, Prisma, Redis
-- 프론트엔드: React 패턴, Vite, Liquid Glass, 슬라이드
-- AI/LLM: Claude API, cost-aware pipelines, PyTorch, mle-workflow, agentic loops
-- 아키텍처: ADR, draw.io 다이어그램, 코드베이스 온보딩, MCP patterns + builder
+- 프론트엔드: Vite, Liquid Glass, 슬라이드
+- AI/LLM: Claude API, FoundationModels on-device, MCP builder
+- 아키텍처 및 운영: draw.io 다이어그램, production audit
 - 외부 설치(벤더링 안 함): security-audit, archify, aws-architecture-diagram, emil, superpowers TDD·검증 — [`plugins/README.md`](plugins/README.md)
-- 작성: articles, content, research, crossposting, humanize-writing
-- 문서: PDF, PPTX, DOCX, XLSX 생성, brand guidelines
+- 작성: tech-writer, humanize-korean, humanize-writing
+- 문서: PDF, PPTX, DOCX, XLSX 생성
 
 ### MCP
 
@@ -261,7 +261,7 @@ Markdown 에이전트와 별도 훅 파일, 그리고 스킬 디렉터리를 설
 │   ├── cli/                    # CLI 에이전트 (글로벌 + 워크스페이스)
 │   ├── ide/                    # IDE 에이전트 (Markdown)
 │   └── AGENTS.md               # 에이전트 협업 규약 문서 (설치하지 않음 — 오케스트레이터 프롬프트가 같은 규약을 담는다)
-├── skills/                     # 64개 스킬 패키지 (워크로드 태그됨)
+├── skills/                     # 38개 스킬 패키지 (워크로드 태그됨)
 ├── plugins/
 │   ├── catalog.json            # Claude 플러그인 → Kiro 자산 브리지 카탈로그 (SSOT)
 │   └── README.md               # 플러그인별 판정과 이식 규칙
@@ -312,7 +312,7 @@ node install.js <tier> [options]
 | [플러그인](plugins/README.md) | Claude Code 플러그인을 Kiro 에 매핑(bridge / external-cli / native / incompatible) |
 | [MCP 레퍼런스](docs/kr/mcp-reference.md) | 큐레이션 MCP 카탈로그 (내장 / general / DevOps / FinOps / opt-in) |
 | [모델 라우팅](docs/kr/model-routing.md) | 3-티어 모델 정책(Opus/Sonnet/Haiku 5.5), 세션 전용 모델(Fable 5.2·GPT-6.x·Ergo), effort → Fable → cross-family 에스컬레이션, 2026-12 실측, 에이전트별 배정, 프로바이더 전환 |
-| [스킬 카탈로그](docs/kr/skill-catalog.md) | 64개 스킬 도메인별 정리 |
+| [스킬 카탈로그](docs/kr/skill-catalog.md) | 38개 스킬 도메인별 정리 |
 | [스킬 만들기](docs/kr/creating-skills.md) | `workloads:` frontmatter로 스킬 작성·등록 |
 | [Claude vs Kiro](docs/kr/claude-vs-kiro.md) | Claude Code vs Kiro CLI vs Kiro IDE — 공식 문서 기준 기능별 차이 |
 | [Claude에서 마이그레이션](docs/kr/migration-from-claude.md) | Claude Code 설정을 Kiro로 변환 |

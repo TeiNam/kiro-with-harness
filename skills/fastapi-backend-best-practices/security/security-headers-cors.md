@@ -16,7 +16,7 @@ async def security_headers_middleware(
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
-    response.headers["X-XSS-Protection"] = "1; mode=block"
+    response.headers["X-XSS-Protection"] = "0"
     response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     return response
 
@@ -33,7 +33,7 @@ def register_middleware(app: FastAPI, settings: Any) -> None:
     app.middleware("http")(security_headers_middleware)
 
 ### Security Checklist
-- [x] Password bcrypt hashing
+- [x] Password Argon2 hashing (pwdlib)
 - [x] JWT expiration time logic
 - [x] CORS allowed_origins configuration
 - [x] Security headers

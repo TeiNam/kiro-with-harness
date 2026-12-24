@@ -21,14 +21,14 @@ Most plugin needs are covered by maintained packages. Reach for those before aut
 
 | Plugin | Purpose | When |
 |---|---|---|
-| `@vitejs/plugin-react-swc` | React HMR + Fast Refresh via SWC | Default for React apps |
-| `@vitejs/plugin-react` | React HMR via Babel | Only if you need Babel plugins (emotion, MobX decorators) |
+| `@vitejs/plugin-react-swc` | React HMR + Fast Refresh via SWC | When you need SWC plugins |
+| `@vitejs/plugin-react` | React HMR + Fast Refresh via Oxc (v6+, no Babel) | Default for React apps; add `@rolldown/plugin-babel` next to it for Babel plugins |
 | `@vitejs/plugin-vue` | Vue 3 SFC support | Vue apps |
 | `vite-plugin-checker` | `tsc` + ESLint in worker w/ HMR overlay | **Any TypeScript app** — Vite does NOT type-check on `vite build` |
 | `vite-tsconfig-paths` | Honors `tsconfig.json` `paths` | Any project with TS aliases |
 | `vite-plugin-dts` | Emit `.d.ts` in library mode | Publishing TS libraries |
 | `vite-plugin-svgr` | Import SVGs as React components | React apps |
-| `rollup-plugin-visualizer` | Bundle treemap | Bundle audits (use `enforce: 'post'`) |
+| `rollup-plugin-visualizer` | Bundle treemap | Bundle audits (keep it last in `plugins`) |
 | `vite-plugin-pwa` | Workbox PWA setup | Offline-capable apps |
 | `vite-plugin-inspect` | Visualize the transform pipeline | Debug plugin issues |
 
@@ -74,7 +74,7 @@ function myPlugin(): Plugin {
 | `resolveId(id)` + `load(id)` | Virtual modules |
 | `transformIndexHtml(html)` | Inject into `index.html` (tags, meta) |
 | `configureServer(server)` | Add middleware to dev server |
-| `hotUpdate(ctx)` | Custom HMR (replaces `handleHotUpdate` in v7+) |
+| `hotUpdate(ctx)` | Custom HMR (v6+; successor of `handleHotUpdate`, whose deprecation is only planned) |
 | `buildStart` / `buildEnd` | Lifecycle hooks |
 | `closeBundle` | After write — final cleanup, post-processing |
 
@@ -189,7 +189,7 @@ plugins: [
   vue(),
 
   // post-stage — analysis, visualization
-  visualizer({ enforce: 'post' }),
+  { ...visualizer(), enforce: 'post' },
 ]
 ```
 

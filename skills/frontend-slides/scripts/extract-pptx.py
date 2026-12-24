@@ -68,7 +68,7 @@ def extract_pptx(file_path, output_dir="."):
         # Extract speaker notes
         if slide.has_notes_slide:
             notes_frame = slide.notes_slide.notes_text_frame
-            slide_data["notes"] = notes_frame.text
+            slide_data["notes"] = notes_frame.text if notes_frame is not None else ""
 
         slides_data.append(slide_data)
 

@@ -102,7 +102,7 @@ By default, Vite restricts file serving to project root. Don't widen unnecessari
 server: {
   fs: {
     allow: ['..'],                           // monorepo root — fine
-    deny: ['.env', '.env.*', '*.{pem,crt}'], // explicit blocks
+    deny: ['.env', '.env.*', '*.{crt,pem,key,p12,pfx,cer,der}', '.npmrc', '.yarnrc.yml', '**/.git/**'], // replaces the default list: keep every default
   },
 }
 ```
@@ -117,7 +117,7 @@ server: {
 }
 ```
 
-`cors: true` (any origin) is fine for solo development; don't deploy. `vite preview` is **not** a production server — it carries the same `cors: true` default if set.
+`cors: true` (any origin) lets any website you visit download your source and content from the running dev server; avoid it, even solo. `vite preview` is **not** a production server — it carries the same `cors: true` default if set.
 
 ## CSP Compatibility
 

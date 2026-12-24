@@ -289,7 +289,7 @@ try:
         ExpressionAttributeNames={"#v": "version"},
         ExpressionAttributeValues={":dec": 1, ":inc": 1}
     )
-except ConditionalCheckFailedException:
+except table.meta.client.exceptions.ConditionalCheckFailedException:
     raise ConcurrentModificationError("Stock already 0 or version mismatch")
 ```
 

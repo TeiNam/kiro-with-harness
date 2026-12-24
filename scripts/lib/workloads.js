@@ -21,8 +21,8 @@ const GROUPS = [
   'core',
 
   // ── 언어별 (per-language; 언어는 거의 함께 안 씀) ──
-  'python',      // python 일반/백엔드: fastapi, python-patterns/testing, python-reviewer
-  'rust',        // rust-patterns/testing, rust-reviewer, rust-build-resolver
+  'python',      // python 일반/백엔드: fastapi, python-reviewer
+  'rust',        // rust-reviewer, rust-build-resolver
   'go',          // rules/golang, go-reviewer, go-build-resolver
   'java',        // rules/java, java-reviewer/build-resolver
   'javascript',  // 바닐라 JS
@@ -36,7 +36,7 @@ const GROUPS = [
   'swift',       // rules/swift
 
   // ── 특화 워크로드 ──
-  'ai-agent',    // AI 에이전트/하네스 구축: agentic-loops, mcp-server-patterns, mcp-builder, ai-regression-testing
+  'ai-agent',    // AI 에이전트/하네스 구축: mcp-builder
   'ai',          // LLM/ML 사용: claude-api, bedrock, cost-aware-llm, on-device, pytorch
   'cloud',       // DevOps/IaC/Terraform/AWS/Docker/K8s: devops, docker, deployment, terraform-deployment
   'finops',      // 비용: aws-finops 스킬 + FinOps MCP(aws-pricing, aws-billing-cost-management)
@@ -52,9 +52,9 @@ const GROUPS = [
   'dynamodb',
 
   // ── 기타 ──
-  'architecture',// adr, codebase-onboarding, drawio-diagram
-  'writing',     // article/content/crosspost/slides/humanize — 일반 글쓰기·콘텐츠
-  'research',    // 웹 검색·자료조사: deep-research (+exa/brave MCP)
+  'architecture',// drawio-diagram
+  'writing',     // article/content/slides/humanize — 일반 글쓰기·콘텐츠
+  'research',    // 웹 검색·자료조사: exa/brave MCP
   'report',      // 기술 리포트 작성·검증: tech-writer 스킬 + tech-doc/doc-quality 에이전트 번들
   'obsidian',    // obsidian 플러그인 개발
 

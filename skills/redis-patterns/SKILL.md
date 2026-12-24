@@ -37,7 +37,7 @@ Do not run `FLUSHALL`, `FLUSHDB`, or bulk `DEL`/`UNLINK` against a shared or pro
 | Activity feed | List | `feed:user:456` |
 | Event stream | Stream | `events:orders` |
 | Counters / rate limits | String (INCR) | `ratelimit:user:123` |
-| Bloom filter / HLL | HyperLogLog | `hll:pageviews` |
+| Approximate unique count | HyperLogLog | `hll:pageviews` |
 
 ## Core Patterns
 
@@ -57,7 +57,7 @@ def get_product(product_id: int):
         return json.loads(cached)
 
     product = db.query("SELECT * FROM products WHERE id = %s", product_id)
-    r.setex(cache_key, 3600, json.dumps(product))  # TTL: 1 hour
+    r.set(cache_key, json.dumps(product), ex=3600)  # TTL: 1 hour
     return product
 ```
 
@@ -70,7 +70,7 @@ def update_product(product_id: int, data: dict):
 
     # Immediately update cache
     cache_key = f"product:{product_id}"
-    r.setex(cache_key, 3600, json.dumps(data))
+    r.set(cache_key, json.dumps(data), ex=3600)
 ```
 
 ### Cache Invalidation
@@ -81,7 +81,7 @@ def cache_product(product_id: int, category_id: int, data: dict):
     key = f"product:{product_id}"
     tag = f"tag:category:{category_id}"
     pipe = r.pipeline(transaction=True)
-    pipe.setex(key, 3600, json.dumps(data))
+    pipe.set(key, json.dumps(data), ex=3600)
     pipe.sadd(tag, key)
     pipe.expire(tag, 3600)
     pipe.execute()
@@ -199,7 +199,7 @@ if token:
         release_lock("order:payment:123", token)
 ```
 
-> For multi-node setups use the `redlock-py` library which implements the full Redlock algorithm.
+> For multi-node setups use a Redlock implementation such as `redlock-ng` or `pottery`.
 
 ## Pub/Sub & Streams
 
@@ -366,7 +366,7 @@ def get_with_lock(key: str, fetch_fn, ttl: int = 300):
         if cached:
             return json.loads(cached)
         value = fetch_fn()
-        r.setex(key, ttl, json.dumps(value))
+        r.set(key, json.dumps(value), ex=ttl)
         return value
 ```
 
@@ -375,7 +375,7 @@ def get_with_lock(key: str, fetch_fn, ttl: int = 300):
 ## Examples
 
 **Add caching to a Django/Flask API endpoint:**
-Use cache-aside with `setex` and a 5-minute TTL on the response. Key on the request parameters.
+Use cache-aside with `set(..., ex=...)` and a 5-minute TTL on the response. Key on the request parameters.
 
 **Rate-limit an API by user:**
 Use fixed-window with `pipeline(transaction=True)` for low-traffic endpoints; use sliding-window Lua for accurate per-user throttling.

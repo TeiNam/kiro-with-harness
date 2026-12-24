@@ -41,7 +41,7 @@ import boto3
 client = boto3.client("bedrock-runtime", region_name="us-east-1")
 
 response = client.converse(
-    modelId="global.anthropic.claude-sonnet-5-5",  # inference profile ID — see below
+    modelId="global.anthropic.claude-sonnet-5-6",  # inference profile ID — see below
     messages=[{"role": "user", "content": [{"text": "Summarise this PR"}]}],
     system=[{"text": "You are a senior reviewer. Be concise."}],
     # No temperature/topP: non-default sampling params return 400 on the Claude 5 family
@@ -55,7 +55,7 @@ import { BedrockRuntimeClient, ConverseCommand } from "@aws-sdk/client-bedrock-r
 
 const client = new BedrockRuntimeClient({ region: "us-east-1" });
 const out = await client.send(new ConverseCommand({
-  modelId: "global.anthropic.claude-sonnet-5-5",
+  modelId: "global.anthropic.claude-sonnet-5-6",
   messages: [{ role: "user", content: [{ text: "Summarise this PR" }] }],
   // No temperature/topP: non-default sampling params return 400 on the Claude 5 family
   inferenceConfig: { maxTokens: 1024 },
@@ -69,31 +69,32 @@ same across providers — switching models is a `modelId` change, nothing else.
 
 Bedrock model IDs come in two flavours:
 
-- **Foundation model ARN/ID** — `anthropic.claude-sonnet-5-5`
+- **Foundation model ARN/ID** — `anthropic.claude-sonnet-5-6`
   (region-bound In-Region inference). For current Claude models this is the
-  exception, not the default: Sonnet 5.5's bare ID works on `bedrock-runtime`
-  only in `eu-west-2` — from any other region, call a geo/global profile ID.
+  exception, not the default: Opus 5.6 and Sonnet 5.6 have no In-Region
+  endpoint at all, so call a geo/global profile ID.
   Check the model card's "Programmatic Access" table per model.
-- **Cross-region inference profile** — `us.anthropic.claude-sonnet-5-5`
-  (`us.*`, `eu.*`, `jp.*`, `au.*`, `ca.*`, `global.*` — the prefix set varies per model; check its model card). Routes across AZs/regions for higher
+- **Cross-region inference profile** — `us.anthropic.claude-sonnet-5-6`
+  (`us.*`, `eu.*`, `in.*`, `jp.*`, `au.*`, `ca.*`, `global.*` — the prefix set varies per model; check its model card; Sonnet 5.6 has `us.*`/`in.*`/`global.*`, Opus 5.6 `us.*`/`global.*`). Routes across AZs/regions for higher
   availability and throughput. **Default to inference profiles** in production
   unless data residency forbids it. Regional/multi-region endpoints carry a 10%
   premium over `global.*`.
 
-Current Claude foundation model IDs: `anthropic.claude-opus-5-5`, `anthropic.claude-fable-5-2`,
-`anthropic.claude-sonnet-5-5`, `anthropic.claude-haiku-5-5` — invoke them through
-inference profile IDs, e.g. `global.anthropic.claude-opus-5-5`, `global.anthropic.claude-fable-5-2`,
-`global.anthropic.claude-sonnet-5-5`, `global.anthropic.claude-haiku-5-5`
-(bare in-Region ID: Sonnet 5.5 / Haiku 5.5 only in eu-west-2, Opus 5.5 only in eu-west-2 and ap-northeast-2; elsewhere use a geo or `global.` profile;
-Fable 5.2 is offered as `global.*` / `us.*` on the `bedrock-runtime` endpoint only).
+Current Claude foundation model IDs (2026-12-21 lineup): `anthropic.claude-opus-5-6`, `anthropic.claude-fable-5-2`,
+`anthropic.claude-sonnet-5-6`, `anthropic.claude-haiku-5-5` — invoke them through
+inference profile IDs, e.g. `global.anthropic.claude-opus-5-6`, `global.anthropic.claude-fable-5-2`,
+`global.anthropic.claude-sonnet-5-6`, `global.anthropic.claude-haiku-5-5`
+(no In-Region endpoint for Opus 5.6 / Sonnet 5.6 / Fable 5.2; Haiku 5.5's bare ID only in eu-west-2; elsewhere use a geo or `global.` profile;
+Fable 5.2 is offered as `global.*` / `us.*` / `eu.*` on the `bedrock-runtime` endpoint only).
+Opus 5.5 / Sonnet 5.5 stay Active; Sonnet 5.6 lists Sonnet 5.5 as its refusal-fallback model.
 Haiku 5.5 bills prompts over 100K tokens at 5× its base rate; keep high-volume calls under that.
-Opus 5.5 / Sonnet 5.5 / Fable 5.2 reject forced `toolChoice` (`any`/`tool`) and disabled thinking — see `claude-api` for the
+Opus 5.6 / Sonnet 5.6 / Fable 5.2 (and Opus/Sonnet 5.5) reject forced `toolChoice` (`any`/`tool`) and disabled thinking — see `claude-api` for the
 full breaking-change table.
 Fast mode is not available on Bedrock.
 
 ```python
 # Cross-region profile — recommended default (geo `us.*` for US residency, else `global.*`)
-modelId = "us.anthropic.claude-sonnet-5-5"
+modelId = "us.anthropic.claude-sonnet-5-6"
 ```
 
 Each region has different model availability — check `ListFoundationModels` before assuming.
@@ -149,7 +150,7 @@ response = client.converse(
 )
 ```
 
-Cache hits are 5% of input cost on Opus 5.5 and Sonnet 5.5 (2.5% on Fable 5.2, 10% on Haiku 5.5); misses
+Cache hits are 5% of input cost on Opus and Sonnet 5.6 / 5.5 (2.5% on Fable 5.2, 10% on Haiku 5.5); misses
 cost a 25% premium. Worth it for any
 prompt > ~2k tokens that gets reused.
 
@@ -167,7 +168,7 @@ response = agent_runtime.retrieve_and_generate(
         "knowledgeBaseConfiguration": {
             "knowledgeBaseId": "ABCDEFGHIJ",
             # inference profile ID/ARN; Knowledge Bases support varies per model — check its model card
-            "modelArn": "global.anthropic.claude-sonnet-5-5",
+            "modelArn": "global.anthropic.claude-sonnet-5-6",
         },
     },
 )
@@ -239,4 +240,3 @@ Use `InvokeModel` for embeddings — Converse is text-generation only.
 
 - `aws-cloud` — IAM, VPC endpoints, CloudWatch
 - `claude-api` — when to call Anthropic directly instead
-- `cost-aware-llm-pipeline` — caching, batching, model routing

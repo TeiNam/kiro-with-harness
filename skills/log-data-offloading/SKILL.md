@@ -73,7 +73,7 @@ Pipelines (pick by freshness need):
 - **Debezium + MSK (Kafka)** — log-based CDC when you need a stream other consumers also read (e.g. S3 *and* OpenSearch from one pipeline).
 - **Scheduled batch export** — simplest: nightly job exports the about-to-be-dropped partition to Parquet on S3 (e.g. via `aws s3` + a Spark/DuckDB convert), then `DROP PARTITION`. Good when near-real-time isn't needed.
 
-After landing: compact small files (S3 Tables auto-compacts; self-managed → Glue optimizer), set S3 lifecycle to Glacier/Deep Archive for cold compliance copies, query with Athena (`$5/TB` scanned — Parquet + date partitioning keeps scans tiny).
+After landing: compact small files (S3 Tables auto-compacts; self-managed → Glue optimizer), set S3 lifecycle to Glacier/Deep Archive for cold compliance copies, query with Athena (engine v3: `$5/TB` scanned — Parquet + date partitioning keeps scans tiny).
 
 ## Step 3b: Offload to OpenSearch (search + observability)
 

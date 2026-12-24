@@ -157,6 +157,7 @@ Reference architecture for generating slide presentations. Every presentation fo
           // IMPORTANT: Always clear before building — if outerHTML was
           // captured while dots were rendered, re-opening the file would
           // append a duplicate set on top of the existing ones.
+          this.navDotsContainer = document.querySelector(".nav-dots");
           this.navDotsContainer.innerHTML = "";
           // Generate and manage navigation dots
         }

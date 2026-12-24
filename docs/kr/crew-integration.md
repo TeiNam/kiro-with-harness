@@ -21,7 +21,7 @@ Kiro Crew는 Kiro 팀이 만든 자가호스팅 에이전트 런타임이다. �
 
 **Crew가 가져갈 수 있는 게이트 스크립트.** Crew는 `~/.kiro/hooks`에 있는 실행 가능한 `*.sh` 파일을 자기 에이전트로 가져온다. 각 파일의 처음 다섯 줄에서 `# event:`와 `# matcher:`를 읽으며, 이 줄이 없는 스크립트는 모든 도구에 붙는다(`agent_materialization/kiro_hooks.py`). 설치기는 이제 `pre-write-guard.sh`와 `pre-push-guard.sh`를 mode 755로 쓰고, 같은 JSON 훅의 matcher(`write`, `shell`)와 함께 `# event: preToolUse`를 붙인다. `cross-review.sh`는 실행 불가 상태로 둔다. 헤더가 없으면 Crew가 모든 도구 호출마다 이 스크립트를 실행하기 때문이다. Crew는 게이트웨이가 시작될 때 에이전트 파일을 다시 만들면서 훅을 가져간다. 데스크톱 앱이 게이트웨이를 실행 중이면 **Settings → About → Restart gateway**에서 재시작한다. 이 경우 `kirocrew restart`는 거부한다.
 
-**오케스트레이터 지침.** `kiro-cli` 프롬프트에 "Under Kiro Crew" 절이 있다. 한 턴 안에서 끝나는 전문 작업은 `invoke_sub_agent`에 머문다. `spawn_run`은 턴을 넘겨 살아남거나, 백그라운드에서 돌거나, 자체 `cwd`나 worktree가 필요한 작업에 쓴다. 예약 작업은 Crew cron으로 보낸다. 그 워크스페이스에서는 Crew의 lessons가 `lessons-learned`를 대신한다.
+**오케스트레이터 지침.** `kiro-cli` 프롬프트에 "Under Kiro Crew" 절이 있다. 한 턴 안에서 끝나는 전문 작업은 `invoke_sub_agent`에 머문다. `spawn_run`은 턴을 넘겨 살아남거나, 백그라운드에서 돌거나, 자체 `cwd`나 worktree가 필요한 작업에 쓴다. 예약 작업은 Crew cron으로 보낸다. 그 워크스페이스의 교훈 저장소는 Crew의 lessons 하나다.
 
 ## 게이트 훅
 
@@ -75,7 +75,7 @@ Crew의 서브에이전트에는 설계할 때 고려할 구체적 제약이 있
 | 교차 패밀리 리뷰(`peer-reviewer`, `cross-review.sh`) | Crew 자체 리뷰는 같은 패밀리를 돌리므로 상관된 맹점이 그대로 남는다 |
 | IDE 티어 자산과 MCP 프록시 | Crew는 자체 MCP 처리를 가진 CLI/게이트웨이 런타임이다 |
 
-Lessons는 워크스페이스마다 소유자를 하나만 둬야 한다. Crew는 교정을 스스로 lessons로 만들고, 하네스에는 `lessons-learned` 스킬이 있다. 같은 저장소에서 둘 다 돌리면 서로 조정되지 않은 저장소가 두 개 생긴다.
+Crew는 교정을 스스로 lessons로 만든다. 하네스는 더 이상 lessons 스킬을 제공하지 않는다(v7.0.0에서 제거). 그래서 Crew가 유일한 lessons 저장소다.
 
 ## 보안
 

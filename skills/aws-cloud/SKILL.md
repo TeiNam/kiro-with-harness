@@ -107,7 +107,7 @@ Fargate task definition essentials:
 - **IAM database auth** instead of static passwords for app code:
   ```python
   token = rds.generate_db_auth_token(host, port, user, region)
-  conn = psycopg2.connect(host=host, user=user, password=token, sslmode="require")
+  conn = psycopg2.connect(host=host, user=user, password=token, sslmode="verify-full", sslrootcert="global-bundle.pem")
   ```
 - **RDS Proxy** for Lambda → RDS (avoids connection storms). For ECS/EKS, a PgBouncer sidecar is usually cheaper.
 - **Multi-AZ** for any production workload. **Read replicas** are not failover — they have replication lag.
@@ -125,7 +125,7 @@ Fargate task definition essentials:
 ## Observability
 
 - **CloudWatch Logs Insights** for ad-hoc log queries — set retention (default is forever, which gets expensive).
-- **Embedded Metric Format (EMF)** — log structured JSON, get metrics for free, no PutMetric API calls.
+- **Embedded Metric Format (EMF)** — log structured JSON, get metrics without PutMetricData calls (log ingestion + custom metric charges still apply).
 - **X-Ray** for tracing across Lambda → SQS → Lambda → DynamoDB chains.
 - **CloudWatch Alarms** on: 5xx rate, p99 latency, DLQ depth, RDS CPU, Lambda errors, NAT bytes-out (catches data exfil).
 
@@ -170,4 +170,3 @@ Fargate task definition essentials:
 
 - `aws-bedrock` — Bedrock LLM calls + agents
 - `terraform-deployment` — greenfield Terraform version pinning + first deploy
-- `cost-aware-llm-pipeline` — cost discipline applies to LLM workloads too

@@ -47,7 +47,7 @@ aws eks describe-cluster --name <cluster> --query 'cluster.version'
     --query 'addons[].addonVersions[?compatibilities[0].defaultVersion].addonVersion'
   # repeat for: coredns, kube-proxy, aws-ebs-csi-driver, aws-efs-csi-driver
   ```
-- **Version skew**: managed node groups / self-managed nodes must be within the supported skew of the control plane (kubelet not newer than API server; within a couple of minor versions). Upgrade control plane first, then nodes, then add-ons.
+- **Version skew**: managed node groups / self-managed nodes must be within the supported skew of the control plane (kubelet not newer than API server; up to three minor versions older (1.28+)). Upgrade control plane first, then nodes, then add-ons.
 - `eksctl version` and the AWS provider / EKS Terraform module also pin a cluster version — keep them aligned with the resolved EKS version.
 
 ## Amazon MSK (Apache Kafka)
@@ -111,4 +111,3 @@ aws --version    # confirm v2 (v1 is EOL-track); pin v2 in CI rather than `pip i
 - `terraform-deployment` — greenfield Terraform version pinning + lock + first deploy
 - `docker-patterns` — image build/security (digest pinning, multi-stage)
 - `aws-cloud` — EKS/Fargate/networking foundation
-- `deployment-patterns` — CI/CD, rollout/rollback

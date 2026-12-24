@@ -358,7 +358,7 @@ const file = app.vault.getFileByPath(normalizePath(userPath));
 if (!file) return;
 await app.vault.process(file, (content) => content.replace('old', 'new'));
 await app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => { fm['tags'] = ['new']; });
-await app.fileManager.trashFile(file); // resolves to false when the user cancels (boolean since 1.16.0)
+await app.fileManager.trashFile(file); // resolves to false when the file could not be moved to the system trash (since 1.15.1)
 const note = await app.fileManager.createNewNote({ name: 'Inbox' }); // 1.16.0+: default location and template
 const pluginDir = `${app.vault.configDir}/plugins/clip-notes`;
 

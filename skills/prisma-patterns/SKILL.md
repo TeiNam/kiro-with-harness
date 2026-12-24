@@ -1,6 +1,6 @@
 ---
 name: prisma-patterns
-description: Use when writing Prisma code or running prisma migrate — especially if migrate dev asks to reset the database. Prisma ORM patterns for TypeScript backends: schema design, query optimization, transactions, pagination, and traps like updateMany returning a count, $transaction timeouts, @updatedAt skipped on bulk writes, and serverless connection exhaustion.
+description: Use when writing Prisma code or running prisma migrate — especially if migrate dev asks to reset the database. Prisma ORM patterns for TypeScript backends: schema design, query optimization, transactions, pagination, and traps like updateMany returning a count, $transaction timeouts, and serverless connection exhaustion.
 origin: harness
 workloads: [node]
 ---
@@ -8,7 +8,7 @@ workloads: [node]
 # Prisma Patterns
 
 Production patterns and non-obvious traps for Prisma ORM in TypeScript backends.
-Written for Prisma 7.x (current stable); Prisma 6 differences are noted where they matter. Some behaviors differ from Prisma 4.
+Written for Prisma ORM 7.x. Prisma ORM 8 (stable since 8.0.1, 2026-12-22) has a different API, packages (`@prisma/orm-*`) and commands (`prisma db migrate`) and is not covered here; check the project's `prisma` major before applying anything below. Prisma 6 differences are noted where they matter. Some behaviors differ from Prisma 4.
 
 Check the Prisma version before applying version-specific patterns:
 
@@ -63,7 +63,7 @@ model User {
 
 - Add `@@index` on every foreign key and column used in `WHERE` or `ORDER BY`.
 - Declare `deletedAt DateTime?` upfront when soft delete is a foreseeable requirement — adding it later requires a migration on a live table.
-- `updatedAt @updatedAt` is set automatically by Prisma on `update` and `upsert` only (see Anti-Patterns for bulk update trap).
+- `updatedAt @updatedAt` is set automatically by Prisma on `update`, `updateMany` and `upsert` whenever `data` is non-empty.
 
 ### `include` vs `select`
 
@@ -334,9 +334,9 @@ npx prisma migrate diff \
 
 `shadowDatabaseUrl` must point at a disposable database, never the real one — before Prisma 7.10.1, `migrate diff --from-migrations` silently wiped the schema in that setup (7.10.1+ refuses with `P3025`).
 
-### Manually editing a migration file breaks future deploys
+### Manually editing an applied migration file breaks migrate dev
 
-Prisma checksums every migration file. Editing after apply causes `P3006 checksum mismatch` on every environment where the original already ran. Create a new migration instead.
+Prisma checksums every migration file. Editing after apply makes `migrate dev` fail and suggest a reset, and `migrate deploy` warns "The following migrations have been modified since they were applied" on every environment where the original already ran. Create a new migration instead.
 
 ### Breaking schema changes require multi-step migration
 
@@ -359,35 +359,20 @@ npx prisma migrate dev --name make_new_column_required  # local only
 npx prisma migrate deploy                               # staging / production
 ```
 
-### `@updatedAt` does not fire on `updateMany`
-
-`@updatedAt` is set automatically only on `update` and `upsert`. Bulk writes leave it stale.
-
-```ts
-// BAD: updatedAt stays at its old value
-await prisma.post.updateMany({ where: { authorId }, data: { published: true } });
-
-// GOOD
-await prisma.post.updateMany({
-  where: { authorId },
-  data: { published: true, updatedAt: new Date() },
-});
-```
-
 ### Soft delete + `findUniqueOrThrow` leaks deleted records
 
 `findUniqueOrThrow` throws `P2025` only when the row does not exist in the DB. Soft-deleted rows still exist and are returned without error.
 
-`findUniqueOrThrow` requires a unique constraint field in `where` — adding `deletedAt: null` alongside `id` breaks the type because `{ id, deletedAt }` is not a compound unique constraint. Use `findFirstOrThrow` instead.
+`findUniqueOrThrow` requires a unique constraint field in `where` — since Prisma 5, `where` accepts non-unique filters next to a unique field, so add `deletedAt: null` alongside `id` (or use `findFirstOrThrow`).
 
 ```ts
 // BAD: returns soft-deleted user
 const user = await prisma.user.findUniqueOrThrow({ where: { id } });
 
-// BAD: Prisma type error — { id, deletedAt } is not a unique constraint
+// GOOD: non-unique filter next to the unique id (Prisma 5+) — throws P2025 for soft-deleted rows
 const user = await prisma.user.findUniqueOrThrow({ where: { id, deletedAt: null } });
 
-// GOOD: findFirstOrThrow supports arbitrary where conditions
+// ALSO GOOD: findFirstOrThrow supports arbitrary where conditions
 const user = await prisma.user.findFirstOrThrow({ where: { id, deletedAt: null } });
 ```
 
@@ -411,7 +396,6 @@ await prisma.post.deleteMany({ where: { authorId: userId } });
 | Prefer `*OrThrow` methods over manual null checks | Throws P2025 automatically; use `findFirstOrThrow` when filtering non-unique fields |
 | Pool of 1 (`max: 1` on the v7 adapter, `connection_limit=1` on v6) + external pooler in serverless | Prevents connection exhaustion |
 | Always provide `where` on `deleteMany` | Prevents accidental table wipe |
-| Set `updatedAt: new Date()` manually in `updateMany` | `@updatedAt` skips bulk writes |
 
 ## Related Skills
 

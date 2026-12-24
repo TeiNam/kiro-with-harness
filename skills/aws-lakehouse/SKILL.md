@@ -63,10 +63,10 @@ aws s3tables create-table --cli-input-json file://table.json
 aws s3tables list-tables --table-bucket-arn <arn>
 ```
 
-- **Auto maintenance** (no optimizer config): compaction (`binpack` default; `sort`/`z-order` available), snapshot expiration, unreferenced-file removal, Intelligent-Tiering.
+- **Auto maintenance** (no optimizer config): compaction (`auto` default → `sort` if a sort order is defined, else `binpack`; `binpack`/`sort`/`z-order` selectable), snapshot expiration, unreferenced-file removal, Intelligent-Tiering.
 - **analytics integration**: console-created buckets auto-integrate; **CLI/SDK/REST-created buckets need manual integration** — `aws glue create-catalog` with a federated `s3tablescatalog` (needs `glue:CreateCatalog` + `glue:PassConnection`). IAM access control is the default; Lake Formation is optional for fine-grained grants. Then Athena/Redshift/EMR/QuickSight discover tables.
 - IAM: scope `s3tables:*` actions to specific table-bucket/table ARNs (`AmazonS3TablesFullAccess` only for admins/sandboxes); add Lake Formation grants only if you chose LF integration.
-- Quotas (adjustable): 10 table buckets/region, 10k namespaces & 10k tables per bucket.
+- Quotas (adjustable): 100 table buckets/region, 10k namespaces & 100k tables per bucket.
 - **Cost pitfalls** (beyond storage $0.0265/GB-mo): **object monitoring $0.025/1,000 objects-mo** and **compaction $0.002/1,000 objects + $0.005/GB** scale with object *count* → many tiny files = higher cost AND slower queries. Auto-compaction mitigates, but batch writes to avoid small-file storms.
 - Native REST endpoint limits: no CTAS, single-level namespace only, no views, `metadata.json` capped at 50MB (managed by maintenance).
 
@@ -74,7 +74,7 @@ aws s3tables list-tables --table-bucket-arn <arn>
 
 - **Catalog choice** (pick one per table): **REST** (modern standard — Glue Iceberg REST, S3 Tables, Nessie); **Glue Data Catalog** (most common on AWS, table optimizer for compaction); **Hive/JDBC**; avoid **Hadoop catalog** on S3 (no atomic rename → unsafe concurrent writes).
 - **Schema evolution** (add/drop/rename/reorder, ID-based, no rewrite), **partition evolution** + **hidden partitioning** (no Hive-style partition columns in queries), **snapshots / time travel** (ACID, snapshot isolation).
-- **Iceberg V3** (core features from Iceberg 1.10 engines such as EMR 7.12; full V3 types need 1.11+): **deletion vectors** (Puffin, replace V2 positional deletes → less write amplification), **row lineage** (`_row_id`). **Single-direction upgrade.**
+- **Iceberg V3** (core features from Iceberg 1.10 engines such as EMR 7.12; full V3 types (variant shredding, nanosecond, geometry/geography, default values) need EMR 8.1+ / Glue 6.0+): **deletion vectors** (Puffin, replace V2 positional deletes → less write amplification), **row lineage** (`_row_id`). **Single-direction upgrade.**
 
 ### ⚠ V3 ↔ Athena incompatibility (decide up front)
 
@@ -101,7 +101,7 @@ ALTER TABLE ns.t SET TBLPROPERTIES (
     WHEN MATCHED THEN UPDATE SET status = s.status
     WHEN NOT MATCHED THEN INSERT (order_id, status) VALUES (s.order_id, s.status);
   ```
-- Cost: **$5/TB scanned** (10MB min/query). Cut cost with Parquet + partitioning/hidden partitioning; Iceberg prunes without Hive **partition projection**. For Hive-style tables, partition projection avoids Glue partition lookups.
+- Cost (engine v3): **$5/TB scanned** (10MB min/query); the DuckDB engine (preview) bills per DPU-ms instead. Cut cost with Parquet + partitioning/hidden partitioning; Iceberg prunes without Hive **partition projection**. For Hive-style tables, partition projection avoids Glue partition lookups.
 
 ## Processing with Spark (EMR / Glue / EMR Serverless)
 
@@ -155,7 +155,7 @@ Speed ranking for real work:
 
 ## Common Pitfalls
 
-- **Iceberg V3 + Athena** — silently incompatible; keep V2 unless all engines support V3.
+- **Iceberg V3 + Athena engine v3** — silently incompatible; keep V2 unless all engines support V3.
 - **Small-file storms on S3 Tables** — object monitoring + compaction cost scale with object count; batch writes.
 - **Two catalogs on one prefix** — concurrent-write corruption. One catalog per table.
 - **Uppercase names in S3 Tables** — break Glue federation; use lowercase.

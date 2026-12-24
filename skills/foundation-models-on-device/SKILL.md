@@ -222,7 +222,7 @@ var body: some View {
 - **Use `instructions`** to guide model behavior — they take priority over prompts
 - **Check `isResponding`** before sending a new request — sessions handle one request at a time
 - **Access `response.content`** for results — not `.output`
-- **Break large inputs into chunks** — 4,096 token limit applies to instructions + prompt + output combined
+- **Break large inputs into chunks** — the 4,096-token context window is per session and covers instructions, every prompt and response in the transcript, tool definitions and outputs, and generable schemas
 - **Use `@Generable`** for structured output — stronger guarantees than parsing raw strings
 - **Use `GenerationOptions(temperature:)`** to tune creativity (higher = more creative)
 - **Monitor with Instruments** — use Xcode Instruments to profile request performance

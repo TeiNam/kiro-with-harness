@@ -64,4 +64,4 @@ Add to `mcp.json` (`~/.kiro/settings/mcp.json` global, or `.kiro/settings/mcp.js
 
 ## Reference
 
-See existing `mcp-server-patterns` for deeper patterns, and the kiro-with-harness repository's `mcp-configs/mcp-servers.json` (not installed into `~/.kiro`) for the curated catalog format.
+See the kiro-with-harness repository's `mcp-configs/mcp-servers.json` (not installed into `~/.kiro`) for the curated catalog format.

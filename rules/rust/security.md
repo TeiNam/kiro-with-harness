@@ -137,5 +137,4 @@ match order_service.find_by_id(id) {
 
 ## References
 
-See skill: `rust-patterns` for unsafe code guidelines and ownership patterns.
 See the `security-reviewer` agent for a full security review.

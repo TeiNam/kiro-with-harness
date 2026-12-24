@@ -259,7 +259,7 @@ function planIde(selection, { root = ROOT } = {}) {
 
   // 4) 스킬 → 워크스페이스 .kiro/skills/ (IDE 도 Agent Skills 를 네이티브로 읽는다 — progressive 로드,
   //    `/스킬명` 슬래시 호출). SKILL.md 만 steering 으로 옮기던 예전 방식은 분할 스킬의 참고 파일
-  //    (예: python-testing/fixtures.md)을 빠뜨려 링크가 깨졌다. CLI 와 같은 디렉터리 복사로 통일한다.
+  //    (예: fastapi-backend-best-practices/testing/*.md)을 빠뜨려 링크가 깨졌다. CLI 와 같은 디렉터리 복사로 통일한다.
   for (const s of selection.skills) {
     const srcDir = path.join(root, s.sourceRel);
     if (!fs.existsSync(srcDir)) continue;

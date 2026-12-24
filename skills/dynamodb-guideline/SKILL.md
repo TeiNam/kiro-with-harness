@@ -25,7 +25,7 @@ workloads: [dynamodb]
 - AWS SDK: `boto3` 1.x (sync, 1.45+ as of 2026-12) / `aioboto3` 15.x (async)
 - Billing mode: `PAY_PER_REQUEST` (default for unpredictable traffic)
 - Table class: `STANDARD`
-- Encryption: AWS managed key (default)
+- Encryption: AWS owned key (default)
 
 ## Naming Rules
 - Tables: PascalCase (e.g. `ChatHistory`, `UserSetting`, `Content`)

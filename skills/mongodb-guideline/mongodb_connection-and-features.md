@@ -59,7 +59,7 @@ app = FastAPI(lifespan=lifespan)
 ## Node.js Native Driver (Async)
 
 ```javascript
-import { MongoClient } from "mongodb";
+import { MongoClient, ObjectId } from "mongodb";
 
 // Singleton client
 const client = new MongoClient("mongodb://localhost:27017", {

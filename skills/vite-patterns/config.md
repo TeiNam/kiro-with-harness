@@ -35,7 +35,7 @@ export default defineConfig({
 
 Three plugins cover the foundation for a TypeScript React app:
 
-- `@vitejs/plugin-react-swc` — HMR + Fast Refresh (faster than the Babel-based variant unless you need a Babel plugin).
+- `@vitejs/plugin-react-swc` — HMR + Fast Refresh via SWC. (`@vitejs/plugin-react` v6+ no longer uses Babel: it transforms with Oxc, and Babel plugins go through `@rolldown/plugin-babel`.)
 - `vite-tsconfig-paths` — honors `tsconfig.json` `paths` so you don't duplicate aliases.
 - `vite-plugin-checker` — runs `tsc` and (optionally) ESLint in a worker, with HMR overlay. Plugs the gap that `vite build` doesn't type-check.
 
@@ -174,8 +174,8 @@ plugins: [
   // (default) — runs in normal order
   react(),
 
-  // 'post' — runs after default plugins (e.g. visualizer)
-  visualizer({ enforce: 'post' }),
+  // 'post' — runs after default plugins (spread a Rollup plugin to add it)
+  { ...visualizer(), enforce: 'post' },
 ]
 ```
 

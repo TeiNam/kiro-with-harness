@@ -132,7 +132,7 @@ For PowerPoint conversion:
 
 Keep conversion cross-platform. Do not rely on macOS-only tools when Python can do the job.
 
-To export a finished deck to PDF: `bash scripts/export-pdf.sh <deck.html> [out.pdf]`. Needs Node (`npx`); the script installs `playwright` + Chromium into a temp dir on first run.
+To export a finished deck to PDF: `bash scripts/export-pdf.sh <deck.html> [out.pdf]`. Needs Node (`npx`); the script installs `playwright` into a temp dir and, on first run, downloads Chromium to Playwright's shared cache (`~/Library/Caches/ms-playwright` on macOS, `~/.cache/ms-playwright` on Linux).
 
 ## Implementation Requirements
 
@@ -183,9 +183,7 @@ Use these maxima unless the user explicitly asks for denser slides and readabili
 
 ## Related Skills
 
-- `frontend-patterns` for component and interaction patterns around the deck
 - `liquid-glass-design` when a presentation intentionally borrows Apple glass aesthetics
-- `e2e-testing` if you need automated browser verification for the final deck
 
 ## Deliverable Checklist
 

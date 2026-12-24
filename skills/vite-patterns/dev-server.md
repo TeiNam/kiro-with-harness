@@ -66,7 +66,7 @@ By default Vite binds to `localhost` — unreachable from outside the host proce
 server: {
   host: true,        // bind 0.0.0.0; or specific IP: '192.168.1.10'
   port: 3000,
-  hmr: {
+  ws: {
     clientPort: 3000,    // when behind a reverse proxy that does port translation
   },
 }
@@ -98,7 +98,7 @@ server: {
       // or named paths
       searchForWorkspaceRoot(process.cwd()),
     ],
-    deny: ['.env', '.env.*', '*.{pem,crt}'],     // explicit blocks
+    deny: ['.env', '.env.*', '*.{crt,pem,key,p12,pfx,cer,der}', '.npmrc', '.yarnrc.yml', '**/.git/**'], // replaces the default list: keep every default
   },
 }
 ```
@@ -135,7 +135,7 @@ server: {
 }
 ```
 
-Or `cors: true` for permissive (any origin) — fine in dev, never deploy this in prod (and `vite preview` is not prod).
+Avoid `cors: true` (any origin), even in dev: any website you visit can then download your source from the dev server. The default already allows only `localhost`, `127.0.0.1` and `::1` origins.
 
 ## HTTPS in Dev
 
@@ -143,10 +143,7 @@ Or `cors: true` for permissive (any origin) — fine in dev, never deploy this i
 import basicSsl from '@vitejs/plugin-basic-ssl'
 
 export default defineConfig({
-  plugins: [basicSsl()],
-  server: {
-    https: true,
-  },
+  plugins: [basicSsl()],   // configures server.https with a self-signed cert
 })
 ```
 

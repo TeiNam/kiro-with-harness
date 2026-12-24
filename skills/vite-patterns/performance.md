@@ -184,7 +184,7 @@ Bundle analysis with `rollup-plugin-visualizer`:
 import { visualizer } from 'rollup-plugin-visualizer'
 
 plugins: [
-  visualizer({ enforce: 'post', filename: 'dist/stats.html', gzipSize: true }),
+  visualizer({ filename: 'dist/stats.html', gzipSize: true }),
 ]
 ```
 
@@ -209,7 +209,7 @@ Address the cause first (huge dynamic imports, leaking watchers); raise the limi
 - **`vite dev` is fast on second start, slow on first.** Pre-bundling. Once cached, it skips. Don't `rm -rf node_modules/.vite` unless solving an actual problem.
 - **Slow saves on a specific file.** Plugin transform cost. Use `vite-plugin-inspect` (in dev) to see how many transforms ran on it.
 - **Slow TypeScript checking.** Trim tsconfig `include`, use project references for monorepos, don't run two checkers.
-- **HMR feels laggy.** Often a network/proxy issue: check `server.hmr.clientPort` if behind a proxy.
+- **HMR feels laggy.** Often a network/proxy issue: check `server.ws.clientPort` if behind a proxy.
 
 ## Related
 
