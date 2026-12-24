@@ -149,7 +149,7 @@ test('세션 전용 모델(Fable·GPT-6.x·Ergo)은 정책에도 에이전트 �
   const policy = require('../scripts/lib/model-policy');
   assert.ok(!('MIXED_ORCHESTRATOR_FALLBACK' in policy), 'V2 폴백 전제의 Fable 대체 장치는 제거됐다');
   const sessionOnly = Object.keys(policy.SESSION_ONLY_MODELS);
-  for (const id of ['claude-fable-5.2', 'gpt-6.2-astra', 'gpt-6-luna', 'amazon-ergo']) assert.ok(sessionOnly.includes(id), id);
+  for (const id of ['claude-fable-5.2', 'gpt-6.2-astra', 'gpt-6-luna', 'amazon-ergo', 'grok-4.7']) assert.ok(sessionOnly.includes(id), id);
   const ids = [
     ...TIER_IDS.flatMap((t) => Object.values(providersFor(t))),
     ...Object.values(policy.ROLE_MODEL_OVERRIDES).flatMap((o) => Object.values(o)),

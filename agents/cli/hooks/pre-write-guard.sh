@@ -1,5 +1,9 @@
 #!/bin/bash
+# event: preToolUse
+# matcher: write
 # pre-write-guard (CLI V3 PreToolUse hook, matcher: write)
+# 위 두 줄은 Kiro Crew 의 훅 자동 가져오기(~/.kiro/hooks 의 실행 가능한 *.sh, 앞 5줄 헤더)용이다.
+#   crew 는 ~/.kiro/hooks/*.json 을 읽지 않는다. 헤더가 없으면 crew 는 이 스크립트를 모든 도구에 건다.
 # 쓰기 도구 실행 직전 stdin 으로 받은 hook 이벤트(JSON)를 검사한다.
 # - 하드코딩된 시크릿(고정밀 패턴) 또는 800줄 초과 콘텐츠 발견 시 exit 2 로 쓰기를 차단하고
 #   STDERR 메시지를 LLM 에게 반환한다.

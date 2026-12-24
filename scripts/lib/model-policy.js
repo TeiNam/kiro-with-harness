@@ -251,6 +251,7 @@ const SESSION_ONLY_MODELS = deepFreeze({
   'gpt-6.2-astra': 'Enterprise 제한 공개(7.2x, 272K 초과 14.4x). 하네스 맥락을 유지한 cross-family 세션',
   'gpt-6-luna': 'Enterprise 제한 공개(0.2x). 배정하지 않는다 — 번역·리뷰·수리 실측에서 품질은 Haiku 5.5 와 같고 크레딧은 2~3배, 시간은 1.3~2.3배였다',
   'amazon-ergo': 'Experimental(1.2x, effort 설정 없음). 배정하지 않는다 — 실측에서 품질은 같았지만 크레딧이 Sonnet 5.5 보다 많았다(리뷰 1.98 vs high 0.67, 수리 1.28 vs medium 0.61)',
+  'grok-4.7': 'Active(2.7x, 200K 초과 5.4x, 컨텍스트 500K, EU 프로필은 governance 승인 필요). 배정하지 않는다 — 하네스 실측이 없고 천장 티어 Opus 5.5(2.0x)보다 비싸다',
 });
 
 /**

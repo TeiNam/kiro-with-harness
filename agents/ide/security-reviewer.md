@@ -143,7 +143,9 @@ permissions: {
           "lsof *",
           "lsof",
           "cd *",
-          "cd"
+          "cd",
+          "npm audit",
+          "npm audit --*"
         ],
         "effect": "allow"
       },
@@ -293,7 +295,8 @@ permissions: {
           "aws * deactivate-*",
           "curl *",
           "curl",
-          "env"
+          "env",
+          "npm audit fix*"
         ],
         "effect": "ask"
       },

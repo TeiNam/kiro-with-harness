@@ -3,6 +3,19 @@
 이 프로젝트의 주요 변경 사항을 **날짜별(YYYY-MM-DD)** 로 기록합니다.
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르되, 버전 대신 날짜 섹션으로 정리합니다.
 
+## 2026-12-24 — v6.1.0
+
+### Fixed
+
+- **Kiro Crew 에서 글로벌 에이전트 8개의 allow 규칙이 모두 빠지던 것.** crew(0.16.1)의 KAS 투영은 `permissions.policies` 프리셋이 있으면 그 프리셋과 옆의 allow 규칙을 함께 버린다(`kiro_crew/acp/kas_permissions.py`). 그래서 crew 에서 kiro-cli·architect·code-reviewer·deep-researcher·devops·refactor-cleaner·security-reviewer·translator-docs 의 모든 도구 호출이 먼저 물었다. 명시 `rules` 가 이미 읽기 명령을 담고 있어 `read-only-shell` 프리셋을 빼고, 프리셋이 주던 `rustup` 조회만 오케스트레이터 허용에 더했다. crew 투영 코드로 33개 에이전트를 돌려 빠지는 규칙이 없음을 확인했다. security-reviewer 프롬프트가 시키는 `npm audit`·`npm audit --*` 는 명시 allow 로 옮기고 `npm audit fix*` 는 확인으로 뒀다(교차 리뷰 지적). 프리셋이 돌아오면 `test/cli-v3.test.js` 가 실패한다.
+- **crew 자체 에이전트에 게이트 훅이 걸리지 않던 것.** crew 는 `~/.kiro/hooks/*.json` 을 읽지 않고, 실행 가능한 `*.sh` 를 앞 5줄의 `# event:`·`# matcher:` 헤더로 자동 가져온다(헤더가 없으면 모든 도구에 건다). 실측: 가짜 GitHub 토큰 쓰기가 kiro-cli 단독에서는 `pre-write-guard` 에 막혔고 crew 에서는 써졌다. `pre-write-guard.sh`·`pre-push-guard.sh` 에 JSON 훅과 같은 event·matcher 헤더를 넣고 설치기가 mode 755 로 쓴다(`cross-review.sh` 는 mode 644 로 써서 예전 설치본의 실행 비트도 지운다 — 실행 가능하면 crew 가 모든 도구 호출마다 돌린다). crew 코드로 계산한 가져오기 결과가 두 가드(`write`·`shell`)와 일치한다. crew 는 게이트웨이 시작 때 반영한다(데스크톱 앱이면 Settings → About → Restart gateway).
+
+### Changed
+
+- **오케스트레이터 프롬프트에 "Under Kiro Crew" 절.** 턴 안의 전문가 위임은 `invoke_sub_agent`, 턴을 넘기거나 별도 `cwd`·worktree 가 필요한 일은 `spawn_run`, 반복 작업은 Crew cron, lessons 는 crew 가 맡는다. 하네스 에이전트로 연 crew 채팅에서는 게이트 훅이 돌지 않는다는 것도 적었다. `agents/AGENTS.md` 도 같이 고쳤다.
+- **`SESSION_ONLY_MODELS` 에 Grok 4.7.** 2.7x(200K 초과 5.4x), 500K 컨텍스트. 하네스 실측이 없고 천장 티어 Opus 5.5(2.0x)보다 비싸 배정하지 않는다. 기존 3티어(Opus·Sonnet·Haiku 5.5, GPT-5.6 Sol·Terra·Luna)는 kiro.dev/docs/models 기준으로 그대로다.
+- **`docs/{en,kr}/crew-integration.md` 를 실측 기준으로 다시 썼다.** crew 로 넘어가는 것·하네스가 바꾼 것·남은 공백(하네스 에이전트로 연 crew 채팅에는 게이트 훅이 없다)·crew 기본값으로 두는 설정(`skills.extra_paths`·light tier·`agent.default_agent`).
+
 ## 2026-12-24 — v6.0.0
 
 ### Changed

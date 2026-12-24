@@ -136,7 +136,9 @@ function crossReviewScriptOp(root, selection) {
   if (selection.reviewBackend !== 'cross') return null;
   const src = path.join(root, 'agents/cli/hooks/cross-review.sh');
   if (!fs.existsSync(src)) return null;
-  return { type: 'copy', src, destRel: 'hooks/cross-review.sh', label: 'hook cross-review' };
+  // 0o644 를 명시해 예전 설치본의 실행 비트도 지운다 — 실행 가능하면 Kiro Crew 가 헤더 없는 이 스크립트를
+  // 모든 도구 호출의 preToolUse 훅으로 자동 가져온다(호출마다 codex·claude 실행).
+  return { type: 'copy', src, destRel: 'hooks/cross-review.sh', mode: 0o644, label: 'hook cross-review' };
 }
 
 // ── CLI 티어 계획 ───────────────────────────────────────────
@@ -207,7 +209,9 @@ function planCli(selection, { root = ROOT } = {}) {
     for (const h of ['pre-write-guard.sh', 'pre-push-guard.sh']) {
       const src = path.join(root, 'agents/cli/hooks', h);
       if (fs.existsSync(src)) {
-        ops.push({ type: 'copy', src, destRel: `hooks/${h}`, label: `hook ${h.replace(/\.sh$/, '')}` });
+        // 실행 비트: Kiro Crew 는 ~/.kiro/hooks/*.json 을 읽지 않고, 실행 가능한 *.sh 를 앞 5줄의
+        // `# event:`·`# matcher:` 헤더로 자동 가져온다(crew 기본값 agent.kiro_hooks_autoimport=true).
+        ops.push({ type: 'copy', src, destRel: `hooks/${h}`, mode: 0o755, label: `hook ${h.replace(/\.sh$/, '')}` });
       }
     }
     ops.push(...cliHookOps());

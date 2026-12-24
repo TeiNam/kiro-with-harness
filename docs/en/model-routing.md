@@ -224,7 +224,7 @@ Kiro checks the `model` value against the IDs that its model service returns. **
 - The harness uses Kiro's **dotted** notation: `claude-opus-5.5`, `claude-sonnet-5.5`, `claude-haiku-5.5`.
 - Anthropic's API IDs use **hyphens**: `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`, `claude-fable-5-2`. On Bedrock, Sonnet 5.5 and Haiku 5.5 are called through `us.`, `eu.`, or `global.` inference profiles. These IDs belong in application code (see the `claude-api` and `aws-bedrock` skills), not in Kiro agent files.
 - Kiro's OpenAI identifiers are `gpt-5.6-sol`, `gpt-5.6-terra`, and `gpt-5.6-luna` (all plans), `gpt-6.2-astra`, and `gpt-6-luna` (Enterprise).
-- **Do not pin session-only models.** `SESSION_ONLY_MODELS` lists Fable 5.2 and 5.1, GPT-6.2 Astra, GPT-6 Luna, and Amazon Ergo. Tests check that the policy IDs and all agent sources avoid this list.
+- **Do not pin session-only models.** `SESSION_ONLY_MODELS` lists Fable 5.2 and 5.1, GPT-6.2 Astra, GPT-6 Luna, Amazon Ergo, and Grok 4.7 (2.7x, 5.4x above 200K tokens, 500K context, not measured by the harness). Tests check that the policy IDs and all agent sources avoid this list.
 - **Confirm each identifier with `kiro-cli chat --list-models` (or `/model`) before you depend on it.** To change a tier, edit `TIERS` in `model-policy.js` and run the applier again.
 
 ## Kiro Availability

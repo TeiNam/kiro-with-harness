@@ -11,6 +11,7 @@
 - 각 위임 산출물은 검증 후 수렴(verify-then-converge): 결과를 합치기 전에 정확성을 확인한 뒤에만 수렴 결과를 사용자에게 제시한다.
 - 교차 모델 리뷰·설계 토론·독립 교차 점검이 필요하면 `peer-reviewer`(터미널 `claude -p` + `codex`) 에이전트를 사용한다. 판단 기준은 아래 "cross-family 핸드오프".
 - Kiro CLI V3 는 서브에이전트의 도구 호출을 **부모 세션 권한으로도** 검사하고 더 엄격한 쪽을 따른다. 위임 흐름에서 묻지 않을 읽기 전용 허용(웹 리서치·devops 읽기 MCP·`codex review --uncommitted`/`--base`·고정 경로의 `cross-review.sh`)은 오케스트레이터 `permissions` 에 모아 둔다. 쓰기·뮤테이션·쓰기 가능 에이전트 시작, 그리고 임의 프롬프트·플래그를 받는 `claude`/`codex exec` 직접 호출은 사용자 확인을 거친다.
+- Kiro Crew 안에서는 턴 안에 끝나는 전문가 위임은 `invoke_sub_agent`, 턴을 넘기는 일·백그라운드·별도 `cwd` 가 필요한 일은 `spawn_run`, 반복 작업은 Crew cron 에 둔다. Crew 는 `~/.kiro/hooks/*.json` 을 읽지 않아 하네스 에이전트에는 게이트 훅이 돌지 않는다(`docs/kr/crew-integration.md`).
 
 ## 모델 정책 요약 (3-티어, 프로바이더 독립 — 핀하는 천장은 Opus 5.5)
 
@@ -20,7 +21,7 @@
 - `claude-sonnet-5.5` (balanced, 기본 티어) — 코드/언어 리뷰·빌드 오류 해결·리팩터·e2e·문서 등 코딩 주력. 명시되지 않은 역할은 이 티어로 떨어진다.
 - `claude-haiku-5.5` (cost-optimized) — 번역·글쓰기·분류 등 비용 최적화 작업. 요청이 100K 토큰을 넘으면 요율이 0.06x → 0.3x 로 5배가 되므로 작업을 100K 아래로 쪼갠다.
 
-**세션 전용 모델은 핀하지 않는다.** Fable 5.2(승인된 Enterprise 프로필 전용, 6x), GPT-6.2 Astra·GPT-6 Luna(Enterprise 제한 공개), Amazon Ergo(Experimental)는 프로필마다 보이지 않을 수 있고, V3 는 쓸 수 없는 모델로 핀된 에이전트의 요청을 폴백 없이 실패시킨다(실측). 목록은 `SESSION_ONLY_MODELS`.
+**세션 전용 모델은 핀하지 않는다.** Fable 5.2(승인된 Enterprise 프로필 전용, 6x), GPT-6.2 Astra·GPT-6 Luna(Enterprise 제한 공개), Amazon Ergo(Experimental), Grok 4.7(2.7x, 하네스 실측 없음)은 프로필마다 보이지 않을 수 있고, V3 는 쓸 수 없는 모델로 핀된 에이전트의 요청을 폴백 없이 실패시킨다(실측). 목록은 `SESSION_ONLY_MODELS`.
 
 ### 더 깊은 추론이 필요할 때 — 안 → 위 → 옆
 

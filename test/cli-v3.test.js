@@ -60,6 +60,49 @@ test('CLI 계획: 독립 훅 JSON 2개(v1·PascalCase·태그 matcher) + 게이�
   assert.strictEqual(orch.type, 'copy');
 });
 
+test('게이트 스크립트는 Kiro Crew 가 자동 가져오는 형태다 — 실행 비트 + 앞 5줄 event/matcher 헤더 = JSON 훅과 같은 값', () => {
+  // crew(kiro_crew/agent_materialization/kiro_hooks.py)는 ~/.kiro/hooks 의 실행 가능한 *.sh 만 보고,
+  // 앞 5줄의 `# event:`·`# matcher:` 가 없으면 preToolUse·전 도구로 건다.
+  const header = /^\s*#\s*(event|matcher)\s*:\s*(\S(?:.*\S)?)\s*$/i;
+  const plan = planFor();
+  for (const name of ['pre-write-guard', 'pre-push-guard']) {
+    const script = plan.ops.find((o) => o.destRel === `hooks/${name}.sh`);
+    assert.strictEqual(script.mode, 0o755, `${name}.sh 는 실행 가능하게 설치한다`);
+    const found = {};
+    for (const line of fs.readFileSync(script.src, 'utf8').split('\n').slice(0, 5)) {
+      const m = line.match(header);
+      if (m && !(m[1].toLowerCase() in found)) found[m[1].toLowerCase()] = m[2];
+    }
+    const hook = JSON.parse(plan.ops.find((o) => o.destRel === `hooks/${name}.json`).content).hooks[0];
+    assert.deepStrictEqual(found, { event: 'preToolUse', matcher: hook.matcher }, `${name}.sh 헤더`);
+  }
+  // 헤더 없는 스크립트가 실행 가능하면 crew 가 모든 도구 호출마다 돌린다(cross-review 는 codex 를 부른다).
+  const crossSel = selectAssets({ root: ROOT, tier: 'cli', scope: 'global', workloads: [], reviewBackend: 'cross' });
+  const cross = tiers.plan('cli', crossSel, { root: ROOT }).ops.find((o) => o.destRel === 'hooks/cross-review.sh');
+  assert.ok(cross, 'cross 백엔드는 cross-review.sh 를 설치한다');
+  assert.strictEqual(cross.mode, 0o644, 'cross-review.sh 는 실행 비트를 지워 설치한다');
+});
+
+test('설치는 기존 파일의 모드도 op.mode 로 바로잡는다 (재설치 시 실행 비트 정정)', () => {
+  const install = require('../install.js');
+  const os = require('os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-mode-'));
+  const dest = path.join(dir, 'hooks', 'cross-review.sh');
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  fs.writeFileSync(dest, 'old', { mode: 0o755 });
+  const guard = path.join(dir, 'hooks', 'pre-write-guard.sh');
+  const log = console.log; console.log = () => {};
+  try {
+    install.executePlan({ ops: [
+      { type: 'content', destRel: 'hooks/cross-review.sh', content: 'new', mode: 0o644 },
+      { type: 'content', destRel: 'hooks/pre-write-guard.sh', content: 'g', mode: 0o755 },
+    ] }, dir, new Set());
+  } finally { console.log = log; }
+  assert.strictEqual(fs.statSync(dest).mode & 0o777, 0o644);
+  assert.strictEqual(fs.statSync(guard).mode & 0o777, 0o755);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
 test('소스 CLI 에이전트 33종은 V3 네이티브다 — V2 전용 필드·도구 없음, permissions 보유', () => {
   const agents = cliAgents();
   assert.ok(agents.length >= 30, `CLI 에이전트 수 ${agents.length}`);
@@ -114,7 +157,21 @@ test('오케스트레이터 V3 permissions: 읽기 전용 위임은 묻지 않�
   for (const p of ['aws * terminate-*', 'aws * delete-*', 'aws * change-*', 'aws s3 rm*', 'aws secretsmanager get-secret-value*', 'sed -i*', 'tee *']) {
     assert.ok(ask.includes(p), `ask: ${p}`);
   }
-  assert.deepStrictEqual(orch.permissions.policies, ['read-only-shell']);
+  // read-only-shell 프리셋이 주던 rustup 조회는 명시 규칙으로 옮겼다(아래 테스트 참고).
+  for (const p of ['rustup show*', 'rustup --version']) assert.ok(shell.includes(p), `rustup 조회 허용: ${p}`);
+});
+
+test('전 CLI 에이전트: permissions.policies 프리셋을 쓰지 않는다 (Kiro Crew 호환)', () => {
+  // Kiro Crew 의 KAS 투영은 policies 가 있으면 그 프리셋과 옆의 allow 규칙을 전부 버린다
+  // (kiro_crew/acp/kas_permissions.py parse_user_permissions). 그러면 crew 에서 모든 도구가 묻는다.
+  for (const { file, agent } of cliAgents()) {
+    assert.strictEqual(agent.permissions.policies, undefined, `${file}: policies 대신 rules 로 풀어 쓴다`);
+  }
+  // 프리셋이 주던 npm 조회 중 security-reviewer 프롬프트가 시키는 것은 명시 allow 로 옮겼다(audit fix 는 확인).
+  const sec = cliAgents().find((a) => a.file === 'global/security-reviewer.json').agent.permissions.rules;
+  const by = (e) => sec.filter((r) => r.capability === 'shell' && r.effect === e).flatMap((r) => r.match);
+  assert.ok(by('allow').includes('npm audit --*') && by('allow').includes('npm audit'));
+  assert.ok(by('ask').includes('npm audit fix*'));
 });
 
 test('전 CLI 에이전트: 경로 무관 실행 파일 패턴·변환기가 잘라 먹은 패턴·무범위 쓰기 허용이 없다', () => {

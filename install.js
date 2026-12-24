@@ -69,11 +69,13 @@ function ensureDir(dir) {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 }
 
-function writeManaged(destAbs, content, kiroRoot, tracked) {
+function writeManaged(destAbs, content, kiroRoot, tracked, mode) {
   tracked.add(path.relative(kiroRoot, destAbs));
   if (DRY_RUN) { console.log(`  DRY-RUN: would write ${path.relative(kiroRoot, destAbs)}`); return; }
   ensureDir(path.dirname(destAbs));
   fs.writeFileSync(destAbs, content, 'utf8');
+  // writeFileSync 의 mode 는 새 파일에만 적용되므로 기존 파일도 chmod 로 맞춘다.
+  if (mode !== undefined) fs.chmodSync(destAbs, mode);
   console.log(`  OK: ${path.relative(kiroRoot, destAbs)}`);
 }
 
@@ -202,7 +204,7 @@ function executePlan(plan, kiroRoot, tracked) {
     } else {
       console.warn(`  SKIP: unknown op type ${op.type}`); continue;
     }
-    writeManaged(path.join(kiroRoot, op.destRel), content, kiroRoot, tracked);
+    writeManaged(path.join(kiroRoot, op.destRel), content, kiroRoot, tracked, op.mode);
   }
 }
 

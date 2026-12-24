@@ -1,5 +1,9 @@
 #!/bin/bash
+# event: preToolUse
+# matcher: shell
 # pre-push-guard (CLI V3 PreToolUse hook, matcher: shell)
+# 위 두 줄은 Kiro Crew 의 훅 자동 가져오기(~/.kiro/hooks 의 실행 가능한 *.sh, 앞 5줄 헤더)용이다.
+#   crew 는 ~/.kiro/hooks/*.json 을 읽지 않는다. 헤더가 없으면 crew 는 이 스크립트를 모든 도구에 건다.
 #
 # 브랜치 → 커밋 → 푸시 → PR → 머지 파이프라인이 세션 내 직접 git 조작에서도 지켜지게 한다.
 # 명령 안의 `git … push` 중 하나라도 기본 브랜치(origin/HEAD, 없으면 실재하는 main/master)를

@@ -224,7 +224,7 @@ Kiro는 `model` 값을 모델 서비스가 반환하는 ID와 대조한다. **CL
 - 하네스는 Kiro의 **점(dot)** 표기를 쓴다: `claude-opus-5.5`, `claude-sonnet-5.5`, `claude-haiku-5.5`.
 - Anthropic의 API ID는 **하이픈**을 쓴다: `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`, `claude-fable-5-2`; Bedrock에서는 Sonnet 5.5와 Haiku 5.5가 `us.`/`eu.`/`global.` inference profile을 통해 호출된다. 이 ID들은 애플리케이션 코드(참조: `claude-api`, `aws-bedrock` 스킬)에 속하지, Kiro 에이전트 파일에는 아니다.
 - OpenAI의 Kiro 식별자는 `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`(모든 플랜), `gpt-6.2-astra`, `gpt-6-luna`(Enterprise).
-- **세션 전용 모델은 핀하지 않는다** — `SESSION_ONLY_MODELS`(Fable 5.2/5.1, GPT-6.2 Astra, GPT-6 Luna, Amazon Ergo). 정책 식별자와 모든 에이전트 소스가 이 목록을 피하는지 테스트가 확인한다.
+- **세션 전용 모델은 핀하지 않는다** — `SESSION_ONLY_MODELS`(Fable 5.2/5.1, GPT-6.2 Astra, GPT-6 Luna, Amazon Ergo, Grok 4.7(2.7x, 200K 토큰 초과 시 5.4x, 500K 컨텍스트, 하네스 미측정)). 정책 식별자와 모든 에이전트 소스가 이 목록을 피하는지 테스트가 확인한다.
 - **의존하기 전에 `kiro-cli chat --list-models`(또는 `/model`)로 각 식별자를 확인하라.** 티어를 바꾸려면 `model-policy.js`의 `TIERS`를 고치고 적용기를 다시 실행한다.
 
 ## Kiro 가용성

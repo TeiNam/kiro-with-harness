@@ -170,7 +170,7 @@ Markdown 에이전트와 별도 훅 파일, 그리고 스킬 디렉터리를 설
 
 > **옆 축을 가치있게 만드는 규칙:** 중요한 무언가의 *유일한* 독자가 외부 패밀리가 되게 하지 마세요. 그것만 보고하는 발견은 실제 코드로 확인해야 하고, 두 패밀리가 독립적으로 플래그하는 발견이 높은 신뢰도입니다. `cross-review.sh` 는 실행 끝에 이를 출력하며, 리뷰 전에 **blast radius**(변경되지 *않았지만* 리뷰해야 할 파일 — reverse `require`/`import` 참조와 과거 co-change)를 추출합니다. Kiro 의 `/review`(Preview)는 기본 에이전트에서 Sonnet 5.5 로만 돌아, Claude 가 쓴 코드에는 same-family 점검입니다.
 
-> **모델 가용성:** CLI V3 는 쓸 수 없는 모델로 핀된 에이전트의 요청을 **폴백 없이 실패**시킵니다(실측: `runError` "Agent … is configured to use model …, which is not available"). 같은 사용자라도 프로필마다 목록이 다르므로, 하네스는 모든 플랜에서 쓸 수 있는 모델만 핀합니다 — Opus·Sonnet·Haiku 5.5(GA), GPT-5.6 Sol/Terra/Luna. Fable 5.2(Enterprise + governance, US, 6x), GPT-6.2 Astra·GPT-6 Luna(Enterprise 제한 공개), Amazon Ergo(Experimental, effort 설정 없음)는 **세션 전용**입니다(`SESSION_ONLY_MODELS`). 핀이 없는 에이전트(`kiro_default`, Crew, 내장 서브에이전트)는 `chat.defaultModel` 을 쓰므로 CLI 글로벌 설치가 이를 오케스트레이터 모델(`claude-opus-5.5`)로 맞춥니다 — 설정이 없으면 서비스 기본값인 이전 세대(Opus 4.8)가 잡힙니다.
+> **모델 가용성:** CLI V3 는 쓸 수 없는 모델로 핀된 에이전트의 요청을 **폴백 없이 실패**시킵니다(실측: `runError` "Agent … is configured to use model …, which is not available"). 같은 사용자라도 프로필마다 목록이 다르므로, 하네스는 모든 플랜에서 쓸 수 있는 모델만 핀합니다 — Opus·Sonnet·Haiku 5.5(GA), GPT-5.6 Sol/Terra/Luna. Fable 5.2(Enterprise + governance, US, 6x), GPT-6.2 Astra·GPT-6 Luna(Enterprise 제한 공개), Amazon Ergo(Experimental, effort 설정 없음), Grok 4.7(2.7x, 미측정)는 **세션 전용**입니다(`SESSION_ONLY_MODELS`). 핀이 없는 에이전트(`kiro_default`, Crew, 내장 서브에이전트)는 `chat.defaultModel` 을 쓰므로 CLI 글로벌 설치가 이를 오케스트레이터 모델(`claude-opus-5.5`)로 맞춥니다 — 설정이 없으면 서비스 기본값인 이전 세대(Opus 4.8)가 잡힙니다.
 
 ## Kiro 버전 호환성 (CLI V3 / IDE 1.0)
 
@@ -308,7 +308,7 @@ node install.js <tier> [options]
 | [워크로드 가이드](docs/kr/profile-guide.md) | tier × workload 모델, 설치 플래그, 프로필 마이그레이션 |
 | [훅 레퍼런스](docs/kr/hook-reference.md) | v1 JSON 훅 포맷 (IDE 1.0 / CLI V3), 트리거, 설치되는 훅 세트 |
 | [에이전트 포커스 모드](docs/kr/agent-focus-mode.md) | IDE 1.0 에이전트 포커스 모드(실험적) — 병렬 세션·workflow picker를 하네스 에이전트/오케스트레이션에 매핑 |
-| [Kiro Crew](docs/kr/crew-integration.md) | `kiro-cli crew`, Crew Gateway, 그리고 공유되는 `~/.kiro/agents/` 디렉터리 — 자산 매핑, 역할 분담, 보안 |
+| [Kiro Crew](docs/kr/crew-integration.md) | Kiro Crew에서 하네스 에이전트 실행 — 이월되는 항목, 권한과 게이트 훅 변경, 남은 훅 공백, 작업 분할, 보안 |
 | [플러그인](plugins/README.md) | Claude Code 플러그인을 Kiro 에 매핑(bridge / external-cli / native / incompatible) |
 | [MCP 레퍼런스](docs/kr/mcp-reference.md) | 큐레이션 MCP 카탈로그 (내장 / general / DevOps / FinOps / opt-in) |
 | [모델 라우팅](docs/kr/model-routing.md) | 3-티어 모델 정책(Opus/Sonnet/Haiku 5.5), 세션 전용 모델(Fable 5.2·GPT-6.x·Ergo), effort → Fable → cross-family 에스컬레이션, 2026-12 실측, 에이전트별 배정, 프로바이더 전환 |
