@@ -19,7 +19,7 @@ Kiro IDE 1.0은 **에이전트 포커스 모드(Agent Focus Mode, 실험적)**�
 
 하네스는 이미 손수 편집이 아니라 *에이전트 지휘*를 중심으로 설계됐다:
 
-- **역할 기반 에이전트 묶음**(리뷰어·build-resolver·`architect`·`deep-researcher`·`devops` 등) — 각 세션에서 목적에 맞는 에이전트를 에이전트 선택기에서 고른다.
+- **역할 기반 에이전트 묶음**(`code-reviewer`, `build-error-resolver`, `architect`, `deep-researcher`, `devops` 등) — 각 세션에서 목적에 맞는 에이전트를 에이전트 선택기에서 고른다.
 - 모든 IDE 에이전트의 **tag-based tools**(`read`/`write`/`shell`/`web`) — 포커스 모드의 권한 프롬프트가 에이전트별로 깔끔히 해석된다(역할별 최소권한).
 - 독립 작업을 병렬 DAG로 위임하는 **오케스트레이터**(`kiro-cli`, CLI 티어).
 
@@ -29,9 +29,9 @@ Kiro IDE 1.0은 **에이전트 포커스 모드(Agent Focus Mode, 실험적)**�
 
 | 워크플로 | 역할 | 하네스 짝 |
 |----------|------|-----------|
-| **Spec** | 구조적 기능 개발 | `architect`(설계) → 구현 → `code-reviewer`/언어 리뷰어 |
+| **Spec** | 구조적 기능 개발 | `architect`(설계) → 구현 → `code-reviewer` |
 | **Plan** | 변경 없이 계획 수립 | 큰 구조 결정은 `architect`, 내장 Plan Agent |
-| **Bug Fix** | 조사 → 진단 → 해결 | 언어 `*-build-resolver`(빌드 실패) → `*-reviewer` |
+| **Bug Fix** | 조사 → 진단 → 해결 | `build-error-resolver`(빌드 실패) → `code-reviewer` |
 | **Quick Spec** | 요구/설계/작업 자동 생성 | freeform으로 시작해 의도가 확정되면 스펙 첨부 |
 
 ## 병렬 세션: 층위가 다른 두 계층

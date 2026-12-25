@@ -8,7 +8,7 @@
  *
  * 분류 소스:
  *   - 스킬: skills/<dir>/SKILL.md frontmatter `workloads:` (없으면 classify 폴백)
- *   - 에이전트: 파일명 classify (역할명이 명확: rust-reviewer→rust, devops→cloud 등)
+ *   - 에이전트: 파일명 classify (역할명이 명확: database-reviewer→mongodb·dynamodb, devops→cloud 등)
  *       · 일반 에이전트(code-reviewer/architect/kiro-cli 등)는 core 로 떨어져 항상 포함
  *   - core 그룹은 항상 활성
  *

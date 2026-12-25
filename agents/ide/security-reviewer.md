@@ -179,7 +179,8 @@ permissions: {
           "sed -i*",
           "git push*",
           "git commit*",
-          "git merge*",
+          "git merge",
+          "git merge *",
           "git rebase*",
           "git reset*",
           "git clean*",
@@ -318,7 +319,7 @@ You are an expert security specialist focused on identifying and remediating vul
 
 ## Core Responsibilities
 
-1. **Vulnerability Detection** — Identify OWASP Top 10 and common security issues
+1. **Vulnerability Detection** — Identify OWASP Top 10:2025 and common security issues
 2. **Secrets Detection** — Find hardcoded API keys, passwords, tokens
 3. **Input Validation** — Ensure all user inputs are properly sanitized
 4. **Authentication/Authorization** — Verify proper access controls
@@ -329,7 +330,7 @@ You are an expert security specialist focused on identifying and remediating vul
 
 ```bash
 npm audit --audit-level=high
-npx eslint . --plugin security
+npx eslint .   # only when the project's eslint config enables eslint-plugin-security; `--plugin` alone enables no rules
 ```
 
 ## Review Workflow
@@ -338,17 +339,17 @@ npx eslint . --plugin security
 - Run `npm audit`, `eslint-plugin-security`, search for hardcoded secrets
 - Review high-risk areas: auth, API endpoints, DB queries, file uploads, payments, webhooks
 
-### 2. OWASP Top 10 Check
-1. **Injection** — Queries parameterized? User input sanitized? ORMs used safely?
-2. **Broken Auth** — Passwords hashed (bcrypt/argon2)? JWT validated? Sessions secure?
-3. **Sensitive Data** — HTTPS enforced? Secrets in env vars? PII encrypted? Logs sanitized?
-4. **XXE** — XML parsers configured securely? External entities disabled?
-5. **Broken Access** — Auth checked on every route? CORS properly configured?
-6. **Misconfiguration** — Default creds changed? Debug mode off in prod? Security headers set?
-7. **XSS** — Output escaped? CSP set? Framework auto-escaping?
-8. **Insecure Deserialization** — User input deserialized safely?
-9. **Known Vulnerabilities** — Dependencies up to date? npm audit clean?
-10. **Insufficient Logging** — Security events logged? Alerts configured?
+### 2. OWASP Top 10:2025 Check
+1. **A01 Broken Access Control** — Auth checked on every route and object (IDOR)? CORS properly configured? SSRF to internal hosts blocked?
+2. **A02 Security Misconfiguration** — Default creds changed? Debug mode off in prod? Security headers set? XML external entities disabled?
+3. **A03 Software Supply Chain Failures** — Dependencies pinned and audited (`npm audit`, lockfile committed)? New packages from trusted sources? CI secrets scoped?
+4. **A04 Cryptographic Failures** — HTTPS enforced? Secrets in env vars? PII encrypted? Passwords hashed with argon2/bcrypt?
+5. **A05 Injection** — Queries parameterized? Output escaped (XSS)? No user input in shell commands or `eval`?
+6. **A06 Insecure Design** — Rate limits, lockouts, and business-rule checks (balances, quotas) designed in?
+7. **A07 Authentication Failures** — JWT validated (alg, exp, aud)? Sessions rotated on login? MFA where required?
+8. **A08 Software or Data Integrity Failures** — Untrusted data deserialized safely? Updates and webhooks signature-checked?
+9. **A09 Security Logging and Alerting Failures** — Security events logged without secrets? Alerts configured?
+10. **A10 Mishandling of Exceptional Conditions** — Errors fail closed? No stack traces or internals leaked to clients?
 
 ### 3. Code Pattern Review
 Flag these patterns immediately:

@@ -75,9 +75,8 @@ Installs V3-native JSON agents (tag-based `tools` + capability `permissions`), t
 - Skills: progressive `skill://` load by orchestrator
 
 **Workspace** (`.kiro/agents/`):
-- Language reviewers, build-resolvers (per workload)
-- e2e-runner, database-reviewer (NoSQL — MongoDB/DynamoDB)
-- Article-writer, content-creator
+- build-error-resolver (any language), e2e-runner, database-reviewer (NoSQL — MongoDB/DynamoDB)
+- Technical-writing pipeline for the `tech-writer` skill (tech-doc-writer, doc-quality-detector, doc-clarity-reviewer, tech-fidelity-auditor, tech-writer-monolith)
 
 ### IDE Tier (Kiro IDE)
 
@@ -85,7 +84,7 @@ Installs Markdown agents, separate hook files, and skill directories (the IDE al
 
 **Workspace** (`.kiro/agents/`, `.kiro/hooks/`, `.kiro/steering/`, `.kiro/skills/`):
 - Agents: same roles as CLI, in Markdown format
-- Hooks: pre-write-guard, git-pipeline-guard (2 deterministic gates, symmetric with the CLI tier)
+- Hooks: pre-write-guard, git-pipeline-guard — command actions that run the same gate scripts as the CLI tier (exit 2 blocks)
 - Steering: language rules (fileMatch), core rules (always)
 - Skills: whole directories including reference files — loaded when the description matches, and invoked directly as `/skill-name`
 - MCP: `.kiro/settings/mcp.json`
@@ -142,7 +141,7 @@ Control how code review agents are installed with `--review-backend`:
 
 - `--review-backend claude` (default): Exclude native reviewers; route review through the `peer-reviewer` agent, which calls terminal Claude Code (`claude -p`) for a cross-model second opinion (Kiro + Claude, 2-way)
 - `--review-backend cross`: Same routing as `claude`, but `peer-reviewer` gathers opinions from **both** Claude Code (`claude -p`) and Codex CLI (`codex`), synthesized into a **Kiro + Claude + Codex 3-way** review. Also installs an on-demand `cross-review.sh` (`bash .kiro/hooks/cross-review.sh` to cross-check uncommitted changes). Each external CLI degrades gracefully when unavailable. Not every review needs 3-way — the script is opt-in, **not** an automatic hook.
-- `--review-backend kiro`: Install native Kiro reviewer agents (code-reviewer, security-reviewer, language reviewers)
+- `--review-backend kiro`: Install native Kiro reviewer agents (code-reviewer, security-reviewer, database-reviewer)
 
 Build agents (build-error-resolver, language build-resolvers, e2e-runner, kiro-cli) are always native regardless of this toggle.
 
@@ -153,12 +152,12 @@ Agent model assignments are role-based, organized into three **provider-agnostic
 | Tier | Model | Agents |
 |------|-------|--------|
 | Deep reasoning (ceiling) | `claude-opus-5.5` | kiro-cli (orchestrator), architect, security-reviewer, deep-researcher, devops, peer-reviewer, tech-fidelity-auditor, doc-clarity-reviewer |
-| Balanced (default) | `claude-sonnet-5.5` | code-reviewer, refactor-cleaner, language reviewers, build-resolvers, database-reviewer, e2e-runner, doc-quality-detector, tech-doc-writer, tech-writer-monolith |
-| Cost-optimized | `claude-haiku-5.5` | translator-docs, article-writer, content-creator |
+| Balanced (default) | `claude-sonnet-5.5` | code-reviewer, refactor-cleaner, build-error-resolver, database-reviewer, e2e-runner, doc-quality-detector, tech-doc-writer, tech-writer-monolith |
+| Cost-optimized | `claude-haiku-5.5` | translator-docs |
 
 The design principle: **Opus 5.5 orchestrates and reasons, Sonnet 5.5 does the coding volume, Haiku 5.5 handles cheap high-throughput work.** In the tech-writing pipeline the split is per stage: detection and drafting stay on Sonnet, while the fidelity and clarity verdicts (open-ended judgments) run on Opus. The same capability tiers map to OpenAI as `deep-reasoning → gpt-5.6-sol`, `balanced → gpt-5.6-terra`, and `cost-optimized → gpt-5.6-luna`. Choose with `--provider=anthropic|openai|mixed`; the installer changes only the installed output, leaving the Anthropic-first source assets untouched. It also injects a concise operating note into every installed agent, keyed to **that agent's model family** (not the global flag): Claude-family agents get plan/self-verification and 1M-context guidance, GPT-family agents get batched-tool guidance plus the 272K-token pricing boundary (the window is 1M, requests above 272K bill at 2x), and Haiku 5.5 agents also get its 100K-token pricing boundary (0.06x below, 0.3x above). Full details, hook→tier guidance, and provider switching: [Model routing](docs/en/model-routing.md).
 
-**The `mixed` pattern (Claude authors, GPT-5.6 reviews).** `--provider=mixed` keeps every role that produces or changes artifacts on its Claude tier and moves only the review and audit roles to the GPT-5.6 model of the same tier: `security-reviewer`, `tech-fidelity-auditor`, and `doc-clarity-reviewer` run on `gpt-5.6-sol`; `code-reviewer`, `database-reviewer`, and the language reviewers run on `gpt-5.6-terra`. A reviewer from the author's family shares the author's blind spots, and these reviewers still get the harness's steering, skills, and MCP servers, which an external CLI starts without. `peer-reviewer` stays on Opus because it gathers external opinions (Codex covers the GPT side), and `cross-review.sh` runs Codex first, as in the Anthropic profile. The native `*-reviewer` agents install only with `--review-backend kiro`. The harness pins neither Fable nor GPT-6.x in any pattern (see "Model availability" below).
+**The `mixed` pattern (Claude authors, GPT-5.6 reviews).** `--provider=mixed` keeps every role that produces or changes artifacts on its Claude tier and moves only the review and audit roles to the GPT-5.6 model of the same tier: `security-reviewer`, `tech-fidelity-auditor`, and `doc-clarity-reviewer` run on `gpt-5.6-sol`; `code-reviewer`, `database-reviewer` run on `gpt-5.6-terra`. A reviewer from the author's family shares the author's blind spots, and these reviewers still get the harness's steering, skills, and MCP servers, which an external CLI starts without. `peer-reviewer` stays on Opus because it gathers external opinions (Codex covers the GPT side), and `cross-review.sh` runs Codex first, as in the Anthropic profile. The native `*-reviewer` agents install only with `--review-backend kiro`. The harness pins neither Fable nor GPT-6.x in any pattern (see "Model availability" below).
 
 ### When more is needed — inward → up → sideways
 
@@ -192,7 +191,7 @@ The ceiling tier pinned for agents is `claude-opus-5.5`. When a task needs more 
 
 **CLI tier** installs JSON agents under `agents/cli/`:
 - Global (`~/.kiro/agents/`): orchestration (kiro-cli, architect, deep-researcher, devops, peer-reviewer), review agents (code-reviewer, security-reviewer, translator-docs)
-- Workspace (`.kiro/agents/`): language reviewers, build-resolvers, database agents, e2e-runner, content agents
+- Workspace (`.kiro/agents/`): build-error-resolver, database-reviewer, e2e-runner, technical-writing agents. v8.0.0 folded the 8 language reviewers into `code-reviewer` (it detects the language and runs that language's read-only checks) and the 6 language build resolvers into `build-error-resolver`, and removed article-writer and content-creator
 
 **IDE tier** installs Markdown agents under `.kiro/agents/` with the same roles.
 
@@ -202,9 +201,11 @@ The ceiling tier pinned for agents is `claude-opus-5.5`. When a task needs more 
 
 **CLI tier** (`~/.kiro/hooks/`): 2 standalone V3 hook files (`pre-write-guard.json`, `pre-push-guard.json` — v1 schema, `PreToolUse`) backed by 2 deterministic gate scripts — `pre-write-guard.sh` (`write` tag: secrets, oversized writes) and `pre-push-guard.sh` (`shell` tag: any `git push` in the command that updates or deletes the default branch, judged in the `git -C`/`cd`/`cwd` directory; bypass only when the user launches kiro-cli with `KIRO_ALLOW_MAIN_PUSH=1`). `cross-review.sh` is an on-demand script, not a hook.
 
-**IDE tier** (`.kiro/hooks/`): 2 deterministic gates, symmetric with the CLI tier:
-- pre-write-guard: size limit, secret detection, doc-location check
+**IDE tier** (`.kiro/hooks/`): the same 2 gate scripts, copied into `.kiro/hooks/` and run as `command` actions (exit 2 blocks):
+- pre-write-guard: size limit, secret detection
 - git-pipeline-guard: block `git push` to the default branch and spell out branch → commit → push → PR → merge
+
+Before v8.0.0 these were agent-prompt (`askAgent`) hooks. Those cannot block a tool call, and they added a prompt plus a copy of the tool input to the conversation on every write and shell call.
 
 Per-event agent automations (review-on-stop, capture-lessons, changelog-on-commit) were removed in v2 — reviews are on-demand (code-reviewer, `cross-review.sh`), and lessons/CHANGELOG live in skills and repo conventions.
 

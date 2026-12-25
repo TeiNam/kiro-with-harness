@@ -75,9 +75,8 @@ V3-native JSON 에이전트(tag 기반 `tools` + 능력 기반 `permissions`), 2
 - 스킬: 오케스트레이터의 점진적 `skill://` 로드
 
 **워크스페이스** (`.kiro/agents/`):
-- 언어 리뷰어, 빌드 해결자 (워크로드별)
-- e2e-runner, database-reviewer (NoSQL — MongoDB/DynamoDB)
-- Article-writer, content-creator
+- build-error-resolver (모든 언어), e2e-runner, database-reviewer (NoSQL — MongoDB/DynamoDB)
+- `tech-writer` 스킬용 기술 문서 작성 파이프라인 (tech-doc-writer, doc-quality-detector, doc-clarity-reviewer, tech-fidelity-auditor, tech-writer-monolith)
 
 ### IDE 계층 (Kiro IDE)
 
@@ -85,7 +84,7 @@ Markdown 에이전트와 별도 훅 파일, 그리고 스킬 디렉터리를 설
 
 **워크스페이스** (`.kiro/agents/`, `.kiro/hooks/`, `.kiro/steering/`, `.kiro/skills/`):
 - 에이전트: CLI와 동일한 역할, Markdown 형식
-- 훅: pre-write-guard, git-pipeline-guard (2개 결정적 게이트, CLI 계층과 대칭)
+- 훅: pre-write-guard, git-pipeline-guard — CLI 계층과 같은 게이트 스크립트를 실행하는 command 액션 (exit 2 는 차단)
 - 스티어링: 언어 규칙 (fileMatch), 핵심 규칙 (always)
 - 스킬: 참고 파일까지 디렉터리째 — 설명이 맞을 때 불러오고 `/스킬명` 으로 직접 부른다
 - MCP: `.kiro/settings/mcp.json`
@@ -142,7 +141,7 @@ Markdown 에이전트와 별도 훅 파일, 그리고 스킬 디렉터리를 설
 
 - `--review-backend claude` (기본값): 네이티브 리뷰어 제외; `peer-reviewer` 에이전트를 통해 리뷰 라우팅 (터미널 Claude Code `claude -p` 호출로 교차 모델 의견 수렴 — Kiro + Claude 2-way)
 - `--review-backend cross`: `claude`와 동일하게 라우팅하되, `peer-reviewer`가 Claude Code(`claude -p`)와 Codex CLI(`codex`) **양쪽** 의견을 모아 **Kiro + Claude + Codex 3-way**로 종합합니다. 온디맨드 `cross-review.sh`도 설치합니다(`bash .kiro/hooks/cross-review.sh`로 커밋되지 않은 변경을 교차 점검). 각 외부 CLI는 없으면 graceful하게 건너뜁니다. 모든 리뷰가 3-way일 필요는 없으므로, 이 스크립트는 자동 훅이 **아니라** 선택 실행입니다.
-- `--review-backend kiro`: 네이티브 Kiro 리뷰어 에이전트 설치 (code-reviewer, security-reviewer, 언어 리뷰어)
+- `--review-backend kiro`: 네이티브 Kiro 리뷰어 에이전트 설치 (code-reviewer, security-reviewer, database-reviewer)
 
 빌드 에이전트(build-error-resolver, 언어 build-resolver, e2e-runner, kiro-cli)는 이 토글과 관계없이 항상 네이티브입니다.
 
@@ -153,12 +152,12 @@ Markdown 에이전트와 별도 훅 파일, 그리고 스킬 디렉터리를 설
 | 티어 | 모델 | 에이전트 |
 |------|------|----------|
 | 심층 추론 (천장) | `claude-opus-5.5` | kiro-cli(오케스트레이터), architect, security-reviewer, deep-researcher, devops, peer-reviewer, tech-fidelity-auditor, doc-clarity-reviewer |
-| 균형 (기본) | `claude-sonnet-5.5` | code-reviewer, refactor-cleaner, 언어 리뷰어, 빌드 해결자, database-reviewer, e2e-runner, doc-quality-detector, tech-doc-writer, tech-writer-monolith |
-| 비용 최적화 | `claude-haiku-5.5` | translator-docs, article-writer, content-creator |
+| 균형 (기본) | `claude-sonnet-5.5` | code-reviewer, refactor-cleaner, build-error-resolver, database-reviewer, e2e-runner, doc-quality-detector, tech-doc-writer, tech-writer-monolith |
+| 비용 최적화 | `claude-haiku-5.5` | translator-docs |
 
 설계 원칙: **Opus 5.5가 오케스트레이션과 추론을 담당하고, Sonnet 5.5가 코딩 물량을 처리하며, Haiku 5.5는 값싼 대량 작업을 맡는다.** 기술 작성 파이프라인에서는 stage별로 분담합니다: 탐지와 드래프팅은 Sonnet으로 유지되고, fidelity와 clarity 판정(개방형 판단)은 Opus에서 실행됩니다. 동일한 능력 티어가 OpenAI에도 매핑됩니다: `deep-reasoning → gpt-5.6-sol`, `balanced → gpt-5.6-terra`, `cost-optimized → gpt-5.6-luna`. `--provider=anthropic|openai|mixed`로 선택하세요. 설치기는 설치된 산출물만 변경하며 Anthropic 우선 소스 자산은 손대지 않습니다. 또한 모든 설치된 에이전트에 그 에이전트의 모델 패밀리에 맞는 간결한 운영 노트를 주입합니다(글로벌 플래그가 아니라): Claude 패밀리 에이전트는 plan/자가검증과 1M 컨텍스트 가이드를 받고, GPT 패밀리 에이전트는 배치 도구 가이드 및 272K 토큰 가격 경계(1M 윈도우, 272K 이상 2배 요금)를 받으며, Haiku 5.5 에이전트는 100K 토큰 가격 경계도 받습니다(이하 0.06배, 이상 0.3배). 전체 배정·훅→티어 가이드·프로바이더 전환: [모델 라우팅](docs/kr/model-routing.md).
 
-**`mixed` 패턴(Claude 작성, GPT-5.6 리뷰).** `--provider=mixed`는 산출물을 만들거나 변경하는 역할을 모두 Claude 티어에 그대로 두고, 리뷰·감사 역할만 같은 티어의 GPT-5.6 모델로 옮깁니다: `security-reviewer`, `tech-fidelity-auditor`, `doc-clarity-reviewer`는 `gpt-5.6-sol`에서, `code-reviewer`, `database-reviewer`, 언어별 리뷰어는 `gpt-5.6-terra`에서 실행합니다. 작성자와 같은 패밀리의 리뷰어는 작성자와 같은 맹점을 공유하며, 이 리뷰어들은 외부 CLI에는 없는 하네스의 스티어링, 스킬, MCP 서버를 그대로 받습니다. `peer-reviewer`는 외부 의견을 모으는 역할이라 Opus에 남고(GPT 쪽은 Codex가 담당), `cross-review.sh`는 Anthropic 프로필과 같이 Codex를 먼저 실행합니다. 네이티브 `*-reviewer` 에이전트는 `--review-backend kiro`에서만 설치됩니다. Fable·GPT-6.x 는 어떤 패턴에서도 핀하지 않습니다(아래 "모델 가용성").
+**`mixed` 패턴(Claude 작성, GPT-5.6 리뷰).** `--provider=mixed`는 산출물을 만들거나 변경하는 역할을 모두 Claude 티어에 그대로 두고, 리뷰·감사 역할만 같은 티어의 GPT-5.6 모델로 옮깁니다: `security-reviewer`, `tech-fidelity-auditor`, `doc-clarity-reviewer`는 `gpt-5.6-sol`에서, `code-reviewer`, `database-reviewer`는 `gpt-5.6-terra`에서 실행합니다. 작성자와 같은 패밀리의 리뷰어는 작성자와 같은 맹점을 공유하며, 이 리뷰어들은 외부 CLI에는 없는 하네스의 스티어링, 스킬, MCP 서버를 그대로 받습니다. `peer-reviewer`는 외부 의견을 모으는 역할이라 Opus에 남고(GPT 쪽은 Codex가 담당), `cross-review.sh`는 Anthropic 프로필과 같이 Codex를 먼저 실행합니다. 네이티브 `*-reviewer` 에이전트는 `--review-backend kiro`에서만 설치됩니다. Fable·GPT-6.x 는 어떤 패턴에서도 핀하지 않습니다(아래 "모델 가용성").
 
 ### 더 필요할 때 — 안 → 위 → 옆
 
@@ -192,7 +191,7 @@ Markdown 에이전트와 별도 훅 파일, 그리고 스킬 디렉터리를 설
 
 **CLI 계층**은 `agents/cli/` 아래에 JSON 에이전트를 설치합니다:
 - 글로벌(`~/.kiro/agents/`): 오케스트레이션 (kiro-cli, architect, deep-researcher, devops, peer-reviewer), 리뷰 에이전트 (code-reviewer, security-reviewer, translator-docs)
-- 워크스페이스(`.kiro/agents/`): 언어 리뷰어, 빌드 해결자, 데이터베이스 에이전트, e2e-runner, 콘텐츠 에이전트
+- 워크스페이스(`.kiro/agents/`): build-error-resolver, database-reviewer, e2e-runner, 기술 문서 작성 에이전트. v8.0.0 에서 언어별 리뷰어 8개는 `code-reviewer` 로(언어를 감지해 해당 언어의 읽기 전용 점검을 실행), 언어별 빌드 해결자 6개는 `build-error-resolver` 로 통합됐고, article-writer 와 content-creator 는 제거됐습니다
 
 **IDE 계층**은 `.kiro/agents/` 아래에 동일한 역할의 Markdown 에이전트를 설치합니다.
 
@@ -202,9 +201,11 @@ Markdown 에이전트와 별도 훅 파일, 그리고 스킬 디렉터리를 설
 
 **CLI 계층** (`~/.kiro/hooks/`): 독립 V3 훅 파일 2개(`pre-write-guard.json`, `pre-push-guard.json` — v1 스키마, `PreToolUse`)가 결정적 게이트 스크립트 2개를 실행합니다. `pre-write-guard.sh` 는 `write` 태그에서 하드코딩된 시크릿과 과대 쓰기를 막고, `pre-push-guard.sh` 는 `shell` 태그에서 명령 안의 `git push` 중 기본 브랜치를 갱신·삭제하는 것을 막습니다(판정 디렉터리는 `git -C`/`cd`/`cwd`, 우회는 사용자가 `KIRO_ALLOW_MAIN_PUSH=1` 환경으로 kiro-cli 를 띄운 경우만). `cross-review.sh`는 훅이 아니라 온디맨드 스크립트입니다.
 
-**IDE 계층** (`.kiro/hooks/`): 2개 결정적 게이트, CLI 계층과 대칭:
-- pre-write-guard: 크기 제한, 비밀 탐지, 문서 위치 확인
+**IDE 계층** (`.kiro/hooks/`): CLI 계층과 같은 게이트 스크립트 2개를 `.kiro/hooks/` 에 복사하고 `command` 액션으로 실행합니다(exit 2 는 차단):
+- pre-write-guard: 크기 제한, 비밀 탐지
 - git-pipeline-guard: 기본 브랜치로의 `git push`를 차단하고 branch → commit → push → PR → merge를 안내한다
+
+v8.0.0 이전에는 이 둘이 에이전트 프롬프트(`askAgent`) 훅이었습니다. 그 방식은 도구 호출을 차단할 수 없었고, 쓰기와 셸 호출마다 프롬프트와 도구 입력 사본을 대화에 추가했습니다.
 
 이벤트 기반 에이전트 자동화(review-on-stop, capture-lessons, changelog-on-commit)는 v2에서 제거됨 — 리뷰는 온디맨드(code-reviewer 에이전트, `cross-review.sh`), 교훈은 `lessons-learned` 스킬에, CHANGELOG 규약은 저장소 스티어링에 정의됩니다.
 

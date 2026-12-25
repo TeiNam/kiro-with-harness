@@ -26,8 +26,10 @@ test('IDE_HOOKS 는 결정적 게이트 2개만 담는다 (pre-write-guard, git-
   );
   for (const h of IDE_HOOKS) {
     assert.strictEqual(h.event, 'preToolUse', `${h.id}: preToolUse 게이트`);
-    assert.strictEqual(h.action, 'askAgent', `${h.id}: askAgent`);
-    assert.ok(h.prompt && h.prompt.length > 0, `${h.id}: prompt 비어있지 않음`);
+    // agent 액션은 막지 못한다 — CLI 와 같은 게이트 스크립트를 command 로 돌려 exit 2 로 막는다.
+    assert.strictEqual(h.action, 'runCommand', `${h.id}: command 액션`);
+    assert.match(h.command, new RegExp(`^bash \\.kiro/hooks/${h.script.replace('.', '\\.')}$`), `${h.id}: 워크스페이스 게이트 스크립트`);
+    assert.ok(fs.existsSync(path.join(ROOT, 'agents/cli/hooks', h.script)), `${h.id}: 스크립트 소스 존재`);
     assert.ok(h.matcher, `${h.id}: matcher 필수(도구 게이트)`);
   }
 });

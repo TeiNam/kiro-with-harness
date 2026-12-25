@@ -19,7 +19,7 @@ Toggle with the **Agent Focus** button (top-right). Sessions carry over between 
 
 The harness is already built around *directing agents*, not hand-editing:
 
-- A **role-based agent fleet** (reviewers, build-resolvers, `architect`, `deep-researcher`, `devops`, …) — each is a purpose-built agent you select per session from the agent selector.
+- A **role-based agent fleet** (`code-reviewer`, `build-error-resolver`, `architect`, `deep-researcher`, `devops`, …) — each is a purpose-built agent you select per session from the agent selector.
 - **tag-based tools** on every IDE agent (`read` / `write` / `shell` / `web`) so Focus Mode's capability prompts resolve cleanly per agent (least-privilege by role).
 - An **orchestrator** (`kiro-cli`, CLI tier) that delegates independent work as a parallel DAG.
 
@@ -29,9 +29,9 @@ Focus Mode's new-session **workflow picker** (Spec / Plan / Bug Fix / Quick Spec
 
 | Workflow | What it does | Harness pairing |
 |----------|--------------|-----------------|
-| **Spec** | Structured feature development | `architect` (design) → implement → `code-reviewer` / language reviewer |
+| **Spec** | Structured feature development | `architect` (design) → implement → `code-reviewer` |
 | **Plan** | Break an idea into a plan, no changes | `architect` for large structural calls; the built-in Plan Agent |
-| **Bug Fix** | Investigate → diagnose → resolve | language `*-build-resolver` (build breaks) → `*-reviewer` |
+| **Bug Fix** | Investigate → diagnose → resolve | `build-error-resolver` (build breaks) → `code-reviewer` |
 | **Quick Spec** | Auto-generate requirements/design/tasks | start freeform, attach a spec once intent firms up |
 
 ## Parallel sessions: two distinct layers

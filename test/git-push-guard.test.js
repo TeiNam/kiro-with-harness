@@ -303,6 +303,7 @@ test('IDE 티어에도 동등한 파이프라인 게이트 훅이 있다', () =>
   assert.ok(op, 'git-pipeline-guard 훅 파일이 설치된다');
   const hook = JSON.parse(op.content).hooks[0];
   assert.strictEqual(hook.trigger, 'PreToolUse');
-  assert.match(hook.action.prompt, /git push/, '푸시를 판정 대상으로 삼는다');
-  assert.match(hook.action.prompt, /gh pr create/, '파이프라인 남은 단계를 안내한다');
+  assert.strictEqual(hook.action.type, 'command', '결정적 게이트(command 액션, exit 2)');
+  assert.strictEqual(hook.action.command, 'bash .kiro/hooks/pre-push-guard.sh');
+  assert.ok(plan.ops.some((o) => o.destRel === 'hooks/pre-push-guard.sh'), '게이트 스크립트도 워크스페이스에 설치된다');
 });

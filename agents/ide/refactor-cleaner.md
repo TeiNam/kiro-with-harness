@@ -1,6 +1,6 @@
 ---
 name: refactor-cleaner
-description: Dead code cleanup and consolidation specialist. Use PROACTIVELY for removing unused code, duplicates, and refactoring. Runs analysis tools (knip, depcheck, ts-prune) to identify dead code and safely removes it.
+description: Dead code cleanup and consolidation specialist. Use PROACTIVELY for removing unused code, duplicates, and refactoring. Runs analysis tools (knip, ts-prune) to identify dead code and safely removes it.
 model: claude-sonnet-5.5
 tools: ["read", "write", "shell"]
 permissions: {
@@ -222,7 +222,6 @@ You are an expert refactoring specialist focused on code cleanup and consolidati
 
 ```bash
 npx knip                                    # Unused files, exports, dependencies
-npx depcheck                                # Unused npm dependencies
 npx ts-prune                                # Unused TypeScript exports
 npx eslint . --report-unused-disable-directives  # Unused eslint directives
 ```
@@ -243,7 +242,7 @@ For each item to remove:
 - Start with SAFE items only
 - Remove one category at a time: deps -> exports -> files -> duplicates
 - Run tests after each batch
-- Commit after each batch
+- Report each batch (files, verification output) for the user to commit
 
 ### 4. Consolidate Duplicates
 - Find duplicate components/utilities
@@ -262,14 +261,14 @@ Before removing:
 After each batch:
 - [ ] Build succeeds
 - [ ] Tests pass
-- [ ] Committed with descriptive message
+- [ ] Batch reported with a suggested commit message
 
 ## Key Principles
 
 1. **Start small** -- one category at a time
 2. **Test often** -- after every batch
 3. **Be conservative** -- when in doubt, don't remove
-4. **Document** -- descriptive commit messages per batch
+4. **Document** -- a suggested commit message per batch (the user commits)
 5. **Never remove** during active feature development or before deploys
 
 ## When NOT to Use

@@ -251,7 +251,8 @@ function dedupAgainstGlobal(ops, scope) {
   if (!gm.managedFiles || gm.managedFiles.length === 0) return { ops, inherited: 0 };
   const gset = new Set(gm.managedFiles);
   const same = ops.map((op) => {
-    if (!gset.has(op.destRel)) return false;
+    // noDedup: 워크스페이스 경로로 참조되는 파일(IDE 훅이 부르는 .kiro/hooks/*.sh)은 글로벌에 같은 내용이 있어도 둔다.
+    if (op.noDedup || !gset.has(op.destRel)) return false;
     const gp = path.join(globalKiro, op.destRel);
     const c = opContent(op);
     return c != null && fs.existsSync(gp) && fs.readFileSync(gp, 'utf8') === c;

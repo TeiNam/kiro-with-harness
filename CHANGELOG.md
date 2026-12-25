@@ -3,6 +3,28 @@
 이 프로젝트의 주요 변경 사항을 **날짜별(YYYY-MM-DD)** 로 기록합니다.
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르되, 버전 대신 날짜 섹션으로 정리합니다.
 
+## 2026-12-24 — v8.0.0
+
+### Removed
+
+- **BREAKING: 에이전트 16개 제거 (CLI 33 → 17).** 언어별 리뷰어 8개(cpp·flutter·go·java·kotlin·python·rust·typescript)는 `code-reviewer` 로, 언어별 빌드 리졸버 6개(cpp·go·java·kotlin·pytorch·rust)는 `build-error-resolver` 로 합쳤다. 리뷰어들은 권한이 기본 git 명령뿐이라 프롬프트가 시키는 `go vet`·`cargo clippy`·`mvn verify` 를 단독 실행 시 하나도 묻지 않고 돌릴 수 없었고, 나머지는 모델이 아는 일반론이었다. 리졸버는 권한이 범용과 거의 같았다. `article-writer`·`content-creator` 는 v7.0.0 에서 지운 글쓰기 스킬과 같은 이유로 뺐다. 기존 설치본의 파일은 매니페스트 정리로 지워진다.
+  - `code-reviewer` 에 옮긴 것: 언어별 읽기 전용 진단 명령표와 그 허용 규칙(테스트·JVM 빌드는 확인), Rust·Java/Kotlin·C++·Dart 점검 항목, PR 실제 base 로 범위를 정하는 절차(`gh`/`gt pr view`), AI 생성 코드의 불필요한 추상화 점검, CRITICAL 보안 발견 시 `security-reviewer` 권고. HIGH 판정은 언어 리뷰어의 "차단" 대신 `code-reviewer` 의 "경고"를 따른다.
+  - `build-error-resolver` 에 옮긴 것: Java/Kotlin·C++·Dart·PyTorch 환경 진단 행, `go mod` 읽기 명령과 `./mvnw` 허용, 아무것도 지우지 않는 복구 절차(캐시 삭제·`go clean`·`cargo clean`·의존성 설치는 확인). 자기 deny(`rm -rf`)에 걸리던 복구 명령과 끝나지 않는 `spring-boot:run` 을 뺐다.
+- **`rules/common` 의 설치되지 않던 8개 파일**(agents·coding-style·development-workflow·patterns·performance·product·security·testing). 어디에도 설치되지 않았고 `product.md` 는 minimal-core 와 정면으로 모순("터미널 실행 금지"), `agents.md` 는 없는 에이전트를 가리켰다. `rules/README.md` 는 현재 구조로 다시 썼다.
+
+### Changed
+
+- **언어 규칙 11개를 언어당 digest 한 파일(`rules/<lang>/rules.md`)로.** 85~95% 가 일반론이었고 매칭 파일을 열 때마다 1~4k 토큰이 붙었다. 하우스 규약(uv·ruff, 포매터·린터), 안전 규칙, 최신 사실만 남기며 결함을 고쳤다: Python 경로 검증의 `startswith` 접두사 버그 → `is_relative_to`, Go `HasPrefix` 경로 검증 → `os.OpenRoot`, Go 1.22~1.25 관용구(`wg.Go`·`b.Loop`·루프 변수), black/isort → ruff format, Zod 4 `z.email()`, JUnit 6·Testcontainers 2, Kotlin `runCatching` 이 `CancellationException` 을 삼키는 것·`security-crypto` 폐기·Compose strong skipping, Swift 6.2 MainActor 기본·`.xcconfig` 에 시크릿 금지, PHP PER-CS 3.0, `clang-tidy -p build`, FluentAssertions v8 상용 라이선스. fileMatch: TypeScript 규칙이 `.js` 에 로드되지 않던 것, Kotlin `.kts`·C++ `.h` 과매칭을 고쳤다.
+- **IDE 훅 2개를 CLI 와 같은 게이트 스크립트의 command 액션으로.** 이전 agent(`askAgent`) 액션은 도구 호출을 막지 못하면서 쓰기·셸 호출마다 프롬프트와 입력 사본을 대화에 쌓아 크레딧을 썼다. 이제 `.kiro/hooks/pre-write-guard.sh`·`pre-push-guard.sh` 를 워크스페이스에 함께 설치하고 exit 2 로 막는다(kiro.dev IDE hooks 문서·IDE 확장 코드로 확인, IDE 실기 실행은 하지 않았다). 글로벌 CLI 설치본에 같은 스크립트가 있어도 워크스페이스 사본을 건너뛰지 않는다(`noDedup`, 교차 리뷰 지적 — 건너뛰면 훅이 없는 파일을 부른다).
+- **오케스트레이터 권한을 프롬프트와 맞췄다.** "읽기 전용만 사전 승인"이라던 프롬프트와 달리 묻지 않고 실행되던 `npm`/`cargo`/`uv publish`, 전역·`pip` 설치, `main`/`master` 를 지정한 push, `osascript`·`defaults write`, 쓰기 메서드·본문이 있는 `curl`(`-X POST`·`-XPOST`·`--request POST`·`-d`·`--data*`·`--json`·`-F`·업로드)을 확인으로 옮겼다(`--request GET` 같은 읽기는 그대로). 서브에이전트도 부모 정책을 따르므로 함께 좁혀진다. `aws-ecs`(v5.1.0 부터 `--read-only` 프록시) MCP 를 오케스트레이터·devops 읽기 허용에 넣었다. 읽기 전용 에이전트 4종의 `git merge*` 차단이 `git merge-base` 까지 막던 것을 고쳤다.
+- **에이전트 사실 결함.** peer-reviewer 의 `claude -p --permission-mode plan` 은 plan 모드에서도 셸을 돌린다 → `--tools "Read,Grep,Glob"`, 더 안전한 `dontAsk` 를 막던 deny 제거. security-reviewer OWASP Top 10:2025 목록·`eslint --plugin` 은 규칙을 켜지 않음. refactor-cleaner 의 관리 중단된 depcheck 제거·허용되지 않은 커밋 지시 → 보고. e2e-runner `networkidle`·`page.click()` 설명·`agent-browser` 허용·관계없는 knip 류 허용 제거. database-reviewer Motor 지원 종료·DynamoDB 10GB 는 LSI 테이블만. architect 의 쓸 수 없는 ADR 파일 지시·Redis 벡터 지표 오류·프로젝트와 무관한 예시 블록. translator-docs·devops IDE 판의 빠진 문구.
+- **모델:** `claude-sonnet-5.6`(Experimental, US 전용)을 `SESSION_ONLY_MODELS` 에. Kiro 는 Opus 5.6 을 서빙하지 않는다. effort·티어 설명 주석을 실제 값(`high`, 안 → 위 → 옆)과 맞췄다.
+
+### Fixed
+
+- **`pre-write-guard.sh` 가 흔한 시크릿 형태를 놓치던 것.** `DB_PASSWORD="…"`·`OPENAI_API_KEY="…"`·`client_secret: "…"`(키 앞 `PREFIX_`)와 GitHub fine-grained PAT(`github_pat_`)를 잡는다. 회귀 테스트 추가.
+- **push 차단 안내가 GitHub `gh` 만 가리키던 것** → `<forge CLI>`(GitHub `gh`, Gitea `gt`). `git-workflow.md` 의 "일부만 요청해도 파이프라인 끝까지 진행" 문단이 "요청할 때만 커밋"과 충돌하던 것도 고쳤다.
+
 ## 2026-12-24 — v7.0.0
 
 ### Removed

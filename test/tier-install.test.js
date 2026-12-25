@@ -31,14 +31,13 @@ test('review-backend=claude: 네이티브 리뷰어 제외, peer-reviewer 포함
   const n = names(sel.agents);
   assert.ok(n.includes('peer-reviewer'), 'peer-reviewer 포함되어야 함');
   assert.ok(!n.includes('code-reviewer'), 'code-reviewer 제외');
-  assert.ok(!n.includes('python-reviewer'), 'python-reviewer 제외');
   assert.ok(!n.includes('security-reviewer'), 'security-reviewer 제외');
 });
 
 test('review-backend=kiro: 네이티브 리뷰어 포함', () => {
   const sel = selectAssets({ root: ROOT, tier: 'ide', workloads: ['python'], reviewBackend: 'kiro' });
   const n = names(sel.agents);
-  assert.ok(n.includes('code-reviewer') && n.includes('python-reviewer'), '네이티브 리뷰어 포함');
+  assert.ok(n.includes('code-reviewer') && n.includes('security-reviewer'), '네이티브 리뷰어 포함');
 });
 
 test('review-backend=cross: 네이티브 리뷰어 제외, peer-reviewer 포함(claude와 동일 라우팅)', () => {
@@ -46,7 +45,6 @@ test('review-backend=cross: 네이티브 리뷰어 제외, peer-reviewer 포함(
   const n = names(sel.agents);
   assert.ok(n.includes('peer-reviewer'), 'peer-reviewer 포함되어야 함');
   assert.ok(!n.includes('code-reviewer'), 'code-reviewer 제외');
-  assert.ok(!n.includes('python-reviewer'), 'python-reviewer 제외');
   assert.ok(!n.includes('security-reviewer'), 'security-reviewer 제외');
 });
 
@@ -74,15 +72,16 @@ test('프로그래밍/빌드 에이전트는 review-backend 무관하게 항상 
   for (const rb of ['kiro', 'claude']) {
     const sel = selectAssets({ root: ROOT, tier: 'cli', scope: 'workspace', workloads: ['rust'], reviewBackend: rb });
     const n = names(sel.agents);
-    assert.ok(n.includes('rust-build-resolver'), `rust-build-resolver (${rb})`);
+    assert.ok(n.includes('build-error-resolver'), `build-error-resolver (${rb})`);
     assert.ok(n.includes('e2e-runner'), `e2e-runner (${rb})`);
   }
 });
 
-test('워크로드 필터: rust 선택 시 go 자산 미포함', () => {
+test('워크로드 필터: rust 선택 시 mongodb 자산 미포함', () => {
   const sel = selectAssets({ root: ROOT, tier: 'cli', scope: 'workspace', workloads: ['rust'], reviewBackend: 'kiro' });
   const n = names(sel.agents);
-  assert.ok(!n.includes('go-reviewer') && !n.includes('go-build-resolver'), 'go 에이전트 미포함');
+  assert.ok(!n.includes('database-reviewer'), 'database-reviewer 미포함');
+  assert.ok(!names(sel.skills).includes('mongodb-patterns'), 'mongodb 스킬 미포함');
 });
 
 test('CLI 계획: .kiro.hook 없음 + pre-write-guard 스크립트 + mcp.json 미생성(글로벌 MCP 불필요)', () => {
@@ -126,7 +125,7 @@ test('MCP general 워크로드 스코핑: mcpydoc→python, cloudflare-docs→cl
   for (const g of [core, py, cl]) assert.ok(!g.general['token-optimizer'], 'token-optimizer 카탈로그에서 제거됨');
 });
 
-test('e2e: 기본 claude — python-reviewer 미설치, 멱등성, dry-run 무쓰기', () => {
+test('e2e: 기본 claude — 네이티브 리뷰어 미설치, 멱등성, dry-run 무쓰기', () => {
   const tmp = mkTmp();
   try {
     const r1 = runInstall(['ide', '--workload=python', `--target=${tmp}`]);
@@ -135,7 +134,7 @@ test('e2e: 기본 claude — python-reviewer 미설치, 멱등성, dry-run 무�
     const m1 = JSON.parse(fs.readFileSync(path.join(kiro, '.harness-manifest.json'), 'utf8'));
     assert.strictEqual(m1.tier, 'ide');
     assert.strictEqual(m1.reviewBackend, 'claude');
-    assert.ok(!fs.existsSync(path.join(kiro, 'agents', 'python-reviewer.md')), 'claude 모드: python-reviewer 미설치');
+    assert.ok(!fs.existsSync(path.join(kiro, 'agents', 'code-reviewer.md')), 'claude 모드: code-reviewer 미설치');
     assert.ok(fs.existsSync(path.join(kiro, 'agents', 'peer-reviewer.md')), 'claude 모드: peer-reviewer 설치');
 
     // 멱등성: 재설치 후 파일 수 동일
@@ -474,6 +473,28 @@ test('e2e: 워크스페이스 설치는 스킬을 패키지 단위로만 글로�
     for (const f of rel) assert.ok(fs.existsSync(path.join(ws, '.kiro', f)), `${f} 가 워크스페이스에 있다`);
     // 파일 단위 상속이었다면 빠졌을 파일 — 글로벌과 내용이 같다.
     assert.strictEqual(fs.readFileSync(path.join(ws, '.kiro', rel[1]), 'utf8'), fs.readFileSync(path.join(g, rel[1]), 'utf8'));
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+    fs.rmSync(ws, { recursive: true, force: true });
+  }
+});
+
+test('e2e: 글로벌 CLI 설치가 있어도 IDE 워크스페이스에 훅이 부르는 게이트 스크립트가 설치된다', () => {
+  const home = mkTmp();
+  const ws = mkTmp();
+  try {
+    const env = { ...process.env, HOME: home };
+    const g = spawnSync('node', [path.join(ROOT, 'install.js'), 'cli', '--scope=global', '--workload=core', `--target=${path.join(home, '.kiro')}`],
+      { cwd: ROOT, encoding: 'utf8', timeout: 60000, env });
+    assert.strictEqual(g.status, 0, g.stderr);
+    const r = spawnSync('node', [path.join(ROOT, 'install.js'), 'ide', '--workload=core', `--target=${ws}`],
+      { cwd: ROOT, encoding: 'utf8', timeout: 60000, env });
+    assert.strictEqual(r.status, 0, r.stderr);
+    for (const name of ['pre-write-guard', 'git-pipeline-guard']) {
+      const hook = JSON.parse(fs.readFileSync(path.join(ws, '.kiro', 'hooks', `${name}.json`), 'utf8')).hooks[0];
+      const script = hook.action.command.replace(/^bash /, '');
+      assert.ok(fs.existsSync(path.join(ws, script)), `${name}: ${script} 가 워크스페이스에 있다`);
+    }
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
     fs.rmSync(ws, { recursive: true, force: true });

@@ -50,7 +50,23 @@ permissions: {
           "uv *",
           "uv",
           "cd *",
-          "cd"
+          "cd",
+          "go mod verify*",
+          "go mod why*",
+          "go mod graph*",
+          "go mod tidy -diff*",
+          "go list*",
+          "go env*",
+          "go version*",
+          "./mvnw *",
+          "./mvnw",
+          "cargo tree*",
+          "cargo fmt*",
+          "rustc --version",
+          "ctest *",
+          "dart analyze*",
+          "flutter analyze*",
+          "nvidia-smi"
         ],
         "effect": "allow"
       },
@@ -84,7 +100,14 @@ permissions: {
           "uv remove*",
           "cargo remove*",
           "pip *",
-          "pip3 *"
+          "pip3 *",
+          "go mod tidy",
+          "go get *",
+          "go clean *",
+          "cargo clean*",
+          "cargo update*",
+          "npm install*",
+          "npm i *"
         ],
         "effect": "ask"
       },
@@ -126,10 +149,14 @@ Detect the project language and run the appropriate diagnostic:
 
 | Language | Diagnostic Command |
 |----------|-------------------|
-| TypeScript | `npx tsc --noEmit --pretty` |
-| Python | `uv run python -m py_compile <file>` or `mypy .` or `pyright .` |
-| Go | `go build ./...` or `go vet ./...` |
-| Rust | `cargo check` |
+| TypeScript | `npm exec -- tsc --noEmit --pretty` |
+| Python | `uv run python -m py_compile <file>` or `uv run mypy .` or `uv run pyright .` |
+| Go | `go build ./...` or `go vet ./...`; modules: `go mod tidy -diff` (changes nothing), `go mod why <pkg>`, `go list -m all` |
+| Rust | `cargo check`; dependency conflicts: `cargo tree -d` |
+| Java/Kotlin | `./mvnw -q compile` or `./gradlew build` (Kotlin 2.x/K2 prints `Unresolved reference 'X'`) |
+| C++ | `cmake --build build`, then `ctest --test-dir build` |
+| Dart/Flutter | `dart analyze` / `flutter analyze` |
+| PyTorch/CUDA env | `uv run python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available())"` |
 | General | `<package-manager> run build` |
 
 ### 2. Collect All Errors
@@ -209,19 +236,15 @@ For each error:
 ## Quick Recovery
 
 ```bash
-# Clear caches and rebuild (adapt to your toolchain)
-# TypeScript/Node
-rm -rf node_modules/.cache .next && npm run build
-
-# Python
-find . -type d -name __pycache__ -exec rm -rf {} + && uv run python -m py_compile src/main.py
-
-# Go
-go clean -cache && go build ./...
-
-# Rust
-cargo clean && cargo check
+# Rebuild without deleting anything first (cache deletion asks the user)
+npm run build
+uv run python -m py_compile src/main.py
+go build ./...            # go clean -cache only after the user agrees
+cargo check               # cargo clean only after the user agrees
+./gradlew build --no-build-cache
 ```
+
+Never start a long-running server (`spring-boot:run`, `npm run dev`) to "verify" a build — it does not exit.
 
 ## Success Criteria
 

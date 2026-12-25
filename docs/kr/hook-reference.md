@@ -57,21 +57,20 @@ Kiro IDE 훅은 `.kiro/hooks/*.json`에 정의되는 **v1 JSON** 이벤트 기�
 
 ## 설치되는 훅 (IDE 티어)
 
-IDE 티어는 2개의 훅을 설치하며, 결정적 게이트는 CLI 계층과 대칭입니다. 이벤트 기반 에이전트 자동화(review-on-stop, capture-lessons, changelog-on-commit)는 v2에서 제거됨 — 리뷰는 온디맨드(code-reviewer 에이전트, `cross-review.sh`), 교훈은 Kiro Crew 를 쓸 때 Crew 에 맡겨집니다, CHANGELOG 규약은 저장소 스티어링에 정의됩니다. (`scripts/validate-counts.js`가 이 숫자를 설치 계획과 대조하므로 조용히 드리프트할 수 없습니다.)
+IDE 티어는 2개의 훅을 설치하며, `scripts/lib/tiers.js`(`IDE_HOOKS`)에 정의됩니다. 두 훅은 워크스페이스 `.kiro/hooks/`에서 `bash .kiro/hooks/<script>`로 CLI 티어와 같은 게이트 스크립트를 실행하는 `command` 액션이며, IDE command 액션이 exit 2 로 끝나면 도구 호출이 차단됩니다. v8.0.0 이전에는 에이전트 프롬프트 액션이었는데, 이 방식은 차단할 수 없고 호출마다 프롬프트와 도구 입력을 대화에 더했습니다. 이벤트 기반 에이전트 자동화(review-on-stop, capture-lessons, changelog-on-commit)는 v2에서 제거됨 — 리뷰는 온디맨드(code-reviewer 에이전트, `cross-review.sh`), 교훈은 Kiro Crew 를 쓸 때 Crew 에 맡겨집니다, CHANGELOG 규약은 저장소 스티어링에 정의됩니다. (`scripts/validate-counts.js`가 이 숫자를 설치 계획과 대조하므로 조용히 드리프트할 수 없습니다.)
 
 ### pre-write-guard
 - 트리거: `PreToolUse`, 매처 `write`
-- 액션: agent
-- 검사(한 번에): (1) SIZE — 800줄 초과 쓰기 차단, 400줄 이하로 분할 제안; (2) SECRETS — 하드코딩된 키/토큰/비밀번호/연결 문자열 감지; (3) DOC LOCATION — `docs/`, `.kiro/`, `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `LICENSE` 외부에 `.md`/`.txt` 생성 시 경고.
-- 문제만 보고, 통과 시 조용히 진행.
+- 액션: command — `bash .kiro/hooks/pre-write-guard.sh` (timeout 5 s)
+- 차단(exit 2): 하드코딩된 시크릿(제공자 키 접두사, `*_PASSWORD`/`*_API_KEY`/`*_SECRET` 형식 할당, private key 블록)이 담긴 쓰기, 또는 800줄을 넘는 필드. 그 외에는 조용히 통과합니다.
 
 ### git-pipeline-guard
 - 트리거: `PreToolUse`, 매처 `shell`
-- 액션: agent
-- 셸 호출이 `git push`인지, 그 대상이 기본 브랜치인지 판정합니다(`git symbolic-ref --short refs/remotes/origin/HEAD`, 없으면 실재하는 `main`/`master`. refspec이 없으면 대상은 현재 브랜치). 기본 브랜치 푸시는 **차단**하고 파이프라인을 그대로 안내합니다: `git switch -c <type>/<slug>` → `git push -u origin <branch>` → `gh pr create --fill` → `gh pr merge --squash --delete-branch`.
+- 액션: command — `bash .kiro/hooks/pre-push-guard.sh` (timeout 8 s)
+- 셸 호출이 `git push`인지, 그 대상이 기본 브랜치인지 판정합니다(`git symbolic-ref --short refs/remotes/origin/HEAD`, 없으면 실재하는 `main`/`master`. refspec이 없으면 대상은 현재 브랜치). 기본 브랜치 푸시는 **차단**(exit 2)하고 파이프라인을 그대로 안내합니다: `git switch -c <type>/<slug>` → `git push -u origin <branch>` → `<forge> pr create --fill` → `<forge> pr merge --squash --delete-branch` (GitHub은 `gh`, Gitea는 `gt`).
 - 예외(차단하지 않음): refspec이 없는 태그 전용 푸시(`git push --tags`), 기본 브랜치 이외의 브랜치 삭제(`--delete`/`-d`), 원격이 없는 로컬 전용 레포, 사용자가 명시적으로 "main에 직접"이라고 한 경우. 기본 브랜치 삭제와 `--all`/`--mirror`는 기본 브랜치로의 푸시로 간주됩니다. 기본 브랜치가 아닌 곳으로의 푸시는 조용히 통과합니다.
-- CLI 티어는 결정적 등가물 `pre-push-guard.sh`(`exit 2`; 우회는 사용자가 `KIRO_ALLOW_MAIN_PUSH=1` 환경으로 kiro-cli 를 띄운 경우만)를 배치합니다. 정책 본문: `rules/common/git-workflow.md`.
-- 두 게이트는 모두 **best-effort advisory** 검사입니다. 셸 권한 glob 과 토큰 파서로는 모든 우회를 잡을 수 없으므로(명령 안 브랜치 전환 `git switch main && git push`, 서브셸 `cd`, git config 주입 등), 권위 있는 기본 브랜치 보호는 서버 측 branch protection / ruleset 입니다. 게이트는 실수로 직접 푸시하는 비용을 높일 뿐, 강한 보안 경계가 아닙니다. (3-way 교차 리뷰로 이 한계를 확인했고, 스크립트의 `ponytail:` 주석에도 기록돼 있습니다.)
+- CLI 티어는 `~/.kiro/hooks/`에서 같은 스크립트를 실행합니다(우회는 사용자가 `KIRO_ALLOW_MAIN_PUSH=1` 환경으로 Kiro 를 띄운 경우만). 정책 본문: `rules/common/git-workflow.md`.
+- 두 게이트는 모두 **best-effort advisory** 검사입니다. 셸 권한 glob 과 토큰 파서로는 모든 우회를 잡을 수 없으므로(명령 안 브랜치 전환 `git switch main && git push`, 서브셸 `cd`, git config 주입 등), 권위 있는 기본 브랜치 보호는 forge 의 보호 브랜치 규칙(GitHub ruleset, Gitea protected branches)입니다. 게이트는 실수로 직접 푸시하는 비용을 높일 뿐, 강한 보안 경계가 아닙니다. (3-way 교차 리뷰로 이 한계를 확인했고, 스크립트의 `ponytail:` 주석에도 기록돼 있습니다.)
 
 ## 훅 추가/비활성화
 

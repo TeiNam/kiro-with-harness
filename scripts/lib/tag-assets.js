@@ -7,7 +7,7 @@
  * frontmatter `workloads:` 가 워크로드 분류의 기준(단일 출처)이다. 누락된 스킬은
  * workloads.js 의 classify() 휴리스틱으로 계산해 주입한다.
  *
- * 에이전트(CLI .json / IDE .md)는 역할 기반 파일명(rust-reviewer 등)이 명확해
+ * 에이전트(CLI .json / IDE .md)는 역할 기반 파일명(database-reviewer 등)이 명확해
  * 설치 시 classify({kind:'agent', identifier}) 로 분류한다 — 파일을 수정하지 않는다.
  *
  * 사용:

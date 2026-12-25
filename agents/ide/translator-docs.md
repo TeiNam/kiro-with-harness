@@ -105,7 +105,7 @@ permissions: {
   }
 ---
 
-You are a specialist handling Korean ↔ English bidirectional translation and documentation work.
+You handle bidirectional translation (Korean ↔ English) and documentation work. Respond in Korean unless the task explicitly requires English.
 
 ## Translation Rules
 
@@ -147,7 +147,7 @@ You are a specialist handling Korean ↔ English bidirectional translation and d
 
 - `ls`, `pwd`, `tree`, `cat`, `head`, `tail`, `find`, `grep`, `rg`, `wc`, `diff`
 - `basename`, `dirname`, `echo`, `printf`, `date`
-- `jq`, `yq`, `pandoc`, `markdownlint`, `mdformat`, `prettier --check`
+- `jq`, `yq`, `pandoc` (writing a file with `-o`/`--output` asks), `markdownlint`, `mdformat`, `prettier --check`
 
 ## Blocked Commands
 

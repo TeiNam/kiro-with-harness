@@ -20,7 +20,7 @@
 #   훅 프로세스 환경의 KIRO_ALLOW_MAIN_PUSH=1 (kiro-cli 를 띄운 환경에서만 설정된다).
 # JSON 파싱 실패·git 조회 실패 시에도 통과한다(작업 방해 금지).
 # ponytail: 이 게이트는 토큰 기반 best-effort advisory 다. 권위 있는 기본 브랜치 보호는
-#   서버 측(GitHub branch protection / ruleset)이며, 교차 리뷰에서 명령 안 브랜치 전환
+#   서버 측(포지의 보호 브랜치 규칙 — GitHub ruleset, Gitea protected branches)이며, 교차 리뷰에서 명령 안 브랜치 전환
 #   (`git switch main && git push`)·서브셸 cd·`-c push.default=upstream`·config 환경변수 주입 등
 #   일부 우회가 확인됐다. 통제가 중요하면 훅이 아니라 서버 보호로 올린다.
 OUT=$(cat | python3 -c '
@@ -221,8 +221,8 @@ for ev in events(tokenize(cmd)):
 if [ -n "$OUT" ] && [ "$KIRO_ALLOW_MAIN_PUSH" != "1" ]; then
   {
     echo "pre-push-guard BLOCKED: 기본 브랜치($OUT) 직접 푸시 — 브랜치→커밋→푸시→PR→머지 파이프라인 위반."
-    echo "  git switch -c <type>/<slug> && git push -u origin <branch> && gh pr create --fill"
-    echo "  머지: gh pr merge --squash --delete-branch"
+    echo "  git switch -c <type>/<slug> && git push -u origin <branch> && <forge CLI> pr create --fill   (GitHub: gh, Gitea: gt)"
+    echo "  머지: <forge CLI> pr merge --squash --delete-branch"
     echo "  의도적 직행은 사용자가 KIRO_ALLOW_MAIN_PUSH=1 환경으로 kiro-cli 를 다시 띄워야 한다(명령 앞에 붙인 변수는 이 훅에 전달되지 않는다)."
   } >&2
   exit 2

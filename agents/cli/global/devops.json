@@ -326,7 +326,8 @@
           "aws-documentation/*",
           "aws-pricing/*",
           "cloudwatch/*",
-          "terraform/*"
+          "terraform/*",
+          "aws-ecs/*"
         ],
         "effect": "allow"
       },

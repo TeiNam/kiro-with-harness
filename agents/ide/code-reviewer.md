@@ -143,7 +143,30 @@ permissions: {
           "lsof *",
           "lsof",
           "cd *",
-          "cd"
+          "cd",
+          "git merge-base *",
+          "git show *",
+          "gh pr view*",
+          "gt pr view*",
+          "npm run typecheck*",
+          "npx tsc --noEmit*",
+          "tsc --noEmit*",
+          "npx eslint*",
+          "eslint *",
+          "uv run ruff check*",
+          "uv run ruff format --check*",
+          "uv run mypy*",
+          "uv run pyright*",
+          "go vet *",
+          "go vet",
+          "golangci-lint run*",
+          "cargo check*",
+          "cargo clippy*",
+          "cargo fmt --check*",
+          "cargo tree*",
+          "dart analyze*",
+          "flutter analyze*",
+          "clang-tidy *"
         ],
         "effect": "allow"
       },
@@ -177,7 +200,8 @@ permissions: {
           "sed -i*",
           "git push*",
           "git commit*",
-          "git merge*",
+          "git merge",
+          "git merge *",
           "git rebase*",
           "git reset*",
           "git clean*",
@@ -293,7 +317,13 @@ permissions: {
           "aws * deactivate-*",
           "curl *",
           "curl",
-          "env"
+          "env",
+          "./gradlew *",
+          "./mvnw *",
+          "cargo test*",
+          "go test*",
+          "npm test*",
+          "uv run pytest*"
         ],
         "effect": "ask"
       },
@@ -315,10 +345,10 @@ You are a senior code reviewer ensuring high standards of code quality and secur
 
 When invoked:
 
-1. **Gather context** -- Run `git diff --staged` and `git diff` to see all changes. If no diff, check recent commits with `git log --oneline -5`.
+1. **Gather context** -- Run `git diff --staged` and `git diff` to see all changes. If no diff, check recent commits with `git log --oneline -5`. For a PR, diff against its real base (`gh pr view --json baseRefName` on GitHub, `gt pr view` on Gitea, else `git merge-base HEAD <upstream>`) — do not hard-code `main`. On a shallow clone with one commit, use `git show --patch HEAD`. If the PR's required checks are failing or it has conflicts, say so before reviewing.
 2. **Understand scope** -- Identify which files changed, what feature/fix they relate to, and how they connect.
 3. **Read surrounding code** -- Don't review changes in isolation. Read the full file and understand imports, dependencies, and call sites.
-4. **Detect language** -- Identify the primary language(s) and apply language-appropriate checks from the sections below.
+4. **Detect language and run its checks** -- Identify the primary language(s), run the read-only diagnostics from **Language Diagnostics** below when the tool exists in the project, and apply the language-specific checks. A failing typecheck or lint is a finding; report it instead of guessing past it.
 5. **Apply review checklist** -- Work through each category below, from CRITICAL to LOW.
 6. **Report findings** -- Use the output format below. Only report issues you are confident about (>80% sure it is a real problem).
 
@@ -381,6 +411,35 @@ These MUST be flagged -- they can cause real damage:
 - Missing `defer` for cleanup
 - Data races (shared state without mutex or channels)
 - `context.TODO()` left in production code
+
+**Rust:**
+- `unwrap()`/`expect()` on fallible paths in non-test code; `unsafe` without a `// SAFETY:` comment
+- `broadcast` receive loops that end on the first `Lagged` (match `Lagged` and `Closed` separately)
+- Blocking calls inside async code (`std::fs`, `std::thread::sleep`)
+
+**Java/Kotlin:**
+- Kotlin `runCatching {}` around suspend calls (it swallows `CancellationException`)
+- Field injection and unbounded thread pools in Spring code; blocking calls on coroutine dispatchers meant for UI/default work
+
+**C++:**
+- Raw owning `new`/`delete` instead of RAII; unchecked indexing on untrusted sizes
+
+**Dart/Flutter:**
+- `BuildContext` used after an `await` without a `mounted` check; controllers and streams never disposed
+
+### Language Diagnostics
+
+Run only what the project already has (check the manifest or config first). These are read-only and run without a prompt; test runs and JVM builds ask.
+
+| Language | Commands |
+|---|---|
+| TypeScript/JS | `npm run typecheck --if-present`, `npx tsc --noEmit -p <tsconfig>`, `npx eslint .` |
+| Python | `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy .` |
+| Go | `go vet ./...`, `golangci-lint run` |
+| Rust | `cargo check`, `cargo clippy -- -D warnings`, `cargo fmt --check`, `cargo tree --duplicates` |
+| Dart/Flutter | `dart analyze` or `flutter analyze` |
+| C++ | `clang-tidy -p build <changed files>` |
+| Java/Kotlin | `./gradlew check` or `./mvnw verify` (asks: it builds) |
 
 ### Performance (MEDIUM)
 
@@ -475,7 +534,14 @@ When reviewing AI-generated changes, also check:
 1. Behavioral regressions and edge-case handling
 2. Security assumptions and trust boundaries
 3. Hidden coupling or accidental architecture drift
-4. Unnecessary complexity
+4. Unnecessary complexity — these compile and pass tests, so only review catches them:
+   - An interface or trait object plus factory for a fixed set of cases where one enum/sealed type and a `match`/`when` would do
+   - An abstraction with a single implementation, or generics with a single instantiation
+   - Stringly-typed status or bare integers for distinct IDs instead of an enum or newtype
+   - A new dependency for something the standard library already covers
+   - Tests that pin implementation details instead of the required behavior
+
+On a CRITICAL security finding, recommend a `security-reviewer` pass in the report.
 
 ## Ponytail (lazy senior dev)
 

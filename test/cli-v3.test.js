@@ -103,9 +103,9 @@ test('설치는 기존 파일의 모드도 op.mode 로 바로잡는다 (재설�
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test('소스 CLI 에이전트 33종은 V3 네이티브다 — V2 전용 필드·도구 없음, permissions 보유', () => {
+test('소스 CLI 에이전트는 모두 V3 네이티브다 — V2 전용 필드·도구 없음, permissions 보유', () => {
   const agents = cliAgents();
-  assert.ok(agents.length >= 30, `CLI 에이전트 수 ${agents.length}`);
+  assert.ok(agents.length >= 15, `CLI 에이전트 수 ${agents.length}`);
   for (const { file, agent } of agents) {
     for (const k of V2_ONLY_FIELDS) assert.ok(!(k in agent), `${file}: V2 전용 필드 ${k}`);
     for (const t of V2_ONLY_TOOLS) assert.ok(!agent.tools.includes(t), `${file}: V3 에 없는 도구/이름 ${t}`);
@@ -125,7 +125,7 @@ test('오케스트레이터 V3 permissions: 읽기 전용 위임은 묻지 않�
   for (const n of ['architect', 'code-reviewer', 'deep-researcher', 'security-reviewer', 'peer-reviewer', 'translator-docs']) {
     assert.ok(sub[0].match.includes(n), `${n} 자동 시작`);
   }
-  for (const n of ['devops', 'refactor-cleaner', 'build-error-resolver', 'e2e-runner', 'article-writer']) {
+  for (const n of ['devops', 'refactor-cleaner', 'build-error-resolver', 'e2e-runner']) {
     assert.ok(!sub[0].match.includes(n), `${n} 는 시작 시 사용자 확인`);
   }
 
@@ -133,7 +133,8 @@ test('오케스트레이터 V3 permissions: 읽기 전용 위임은 묻지 않�
   assert.ok(allow('web_search').length && allow('web_fetch').length, 'deep-researcher 위임용 web 허용');
   const mcp = allow('mcp').flatMap((r) => r.match);
   assert.ok(mcp.includes('terraform/*') && mcp.includes('aws-documentation/*'), 'devops 읽기 MCP 허용');
-  assert.ok(!mcp.includes('aws-ecs/*'), 'aws-ecs 는 devops 와 같이 확인 대상');
+  // aws-ecs 는 v5.1.0 부터 호스티드 서버를 --read-only 프록시로 붙인다(쓰기 도구가 빠진다) — 다른 읽기 MCP 와 같이 허용.
+  assert.ok(mcp.includes('aws-ecs/*'), 'aws-ecs(--read-only) 읽기 MCP 허용');
 
   const shell = allow('shell').flatMap((r) => r.match);
   for (const p of ['terraform *', 'terraform', 'aws *', 'aws', 'kubectl *', 'docker *', 'helm *']) {
@@ -159,6 +160,21 @@ test('오케스트레이터 V3 permissions: 읽기 전용 위임은 묻지 않�
   }
   // read-only-shell 프리셋이 주던 rustup 조회는 명시 규칙으로 옮겼다(아래 테스트 참고).
   for (const p of ['rustup show*', 'rustup --version']) assert.ok(shell.includes(p), `rustup 조회 허용: ${p}`);
+});
+
+test('오케스트레이터: 배포·전역 설치·main push·HTTP 쓰기는 묻고, 흔한 읽기·개발 명령은 묻지 않는다', () => {
+  const orch = cliAgents().find((a) => a.file === 'global/kiro-cli.json').agent;
+  const shell = orch.permissions.rules.filter((r) => r.capability === 'shell');
+  // V3 근사: * 는 빈 문자열 포함 임의 문자, deny > ask > allow.
+  const glob = (p, s) => new RegExp('^' + p.replace(/[.+^${}()|[\]\\?]/g, '\\$&').replace(/\*/g, '.*') + '$').test(s);
+  const eff = (cmd) => ['deny', 'ask', 'allow'].find((e) => shell.some((r) => r.effect === e && (r.match || []).some((p) => glob(p, cmd)))) || 'none';
+  for (const c of ['npm publish', 'cargo publish', 'uv publish', 'npm i -g x', 'pip install x', 'git push origin main', 'git push upstream master',
+    'curl -X POST https://x', 'curl -XPOST https://x', 'curl --json {} https://x', 'curl -d a=b https://x', 'curl --request PUT https://x', 'osascript -e x', 'defaults write x y 1']) {
+    assert.strictEqual(eff(c), 'ask', c);
+  }
+  for (const c of ['git status', 'git push -u origin feat/x', 'npm test', 'npm install', 'cargo build', 'uv add x', 'curl -s https://x', 'curl --request GET https://x', 'defaults read x']) {
+    assert.strictEqual(eff(c), 'allow', c);
+  }
 });
 
 test('전 CLI 에이전트: permissions.policies 프리셋을 쓰지 않는다 (Kiro Crew 호환)', () => {

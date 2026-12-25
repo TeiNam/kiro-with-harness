@@ -21,8 +21,8 @@ Design principle: **Opus 5.5 orchestrates and reasons, Sonnet 5.5 handles the co
 | Tier | Agents |
 |------|----------|
 | **deep-reasoning** (`claude-opus-5.5`) | kiro-cli (orchestrator), architect, security-reviewer, deep-researcher, devops, peer-reviewer, tech-fidelity-auditor, doc-clarity-reviewer |
-| **balanced** (`claude-sonnet-5.5`) | code-reviewer, refactor-cleaner, all language reviewers (python, rust, go, java, kotlin, cpp, typescript, flutter), database-reviewer, all build resolvers (build-error-resolver, cpp, go, java, kotlin, pytorch, rust), e2e-runner, doc agents (doc-quality-detector, tech-doc-writer, tech-writer-monolith) |
-| **cost-optimized** (`claude-haiku-5.5`) | translator-docs, article-writer, content-creator |
+| **balanced** (`claude-sonnet-5.5`) | code-reviewer, refactor-cleaner, database-reviewer, build-error-resolver, e2e-runner, doc agents (doc-quality-detector, tech-doc-writer, tech-writer-monolith) |
+| **cost-optimized** (`claude-haiku-5.5`) | translator-docs |
 
 Reasons for these splits:
 - **kiro-cli is in the ceiling tier.** The orchestrator uses `claude-opus-5.5`, the same model as the reasoning agents. Long autonomous runs, wide parallel sub-agent delegation, and self-verification are what this tier is for. The orchestrator is the single seat with the most leverage, but that leverage comes from effort that you raise when needed and from per-session escalation. It does not come from running at `max` all the time.
@@ -199,7 +199,7 @@ The manifest records `provider`. Check it with `node install.js --status`. To sw
 | Tier | Review and audit roles | Model under mixed |
 |------|----------------------|-------------------|
 | deep-reasoning | security-reviewer, tech-fidelity-auditor, doc-clarity-reviewer | `gpt-5.6-sol` |
-| balanced | code-reviewer, database-reviewer, all language reviewers (python, rust, go, java, kotlin, cpp, typescript, flutter) | `gpt-5.6-terra` |
+| balanced | code-reviewer, database-reviewer | `gpt-5.6-terra` |
 
 A reviewer from the same family as the author shares the author's blind spots. Running the reviewers on GPT-5.6 inside Kiro breaks that correlation. They also keep the steering rules, skills, MCP servers, and hooks that an external CLI would not have.
 
@@ -247,12 +247,12 @@ The Codex axis (`peer-reviewer` and `cross-review.sh`) does not pin a model. It 
 
 ## Hook → Tier Guidance
 
-IDE hooks (`.kiro/hooks/*.json`, v1 format) trigger agent actions with `askAgent` prompts. The v1 hook schema has **no model field per hook**, so an action that a hook triggers runs on the current session's model. Choose the session model to fit the kind of hook work:
+IDE hooks (`.kiro/hooks/*.json`, v1 format) run the gate scripts as `command` actions, so they use no model and no credits. If you add your own agent-prompt hook, note that the v1 hook schema has **no model field per hook**: the action runs on the current session's model. For such hooks, choose the session model to fit the work:
 
 | Hook | Nature | Suitable tier |
 |----|------|-----------|
-| pre-write-guard | Checks size, secrets, and document location | cost-optimized or balanced |
-| git-pipeline-guard | Gate on pushes to the default branch | cost-optimized or balanced |
+| A custom check on writes (style, docs location) | Short, rule-based judgment | cost-optimized or balanced |
+| A custom review on `Stop` | Open-ended code judgment | balanced or deep-reasoning |
 
 For heavy review that must run on a specific tier regardless of the session model, do not rely on the session model. Delegate from the hook prompt to a named agent instead (for example, `security-reviewer` for a security pass).
 

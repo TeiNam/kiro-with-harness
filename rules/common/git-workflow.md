@@ -9,8 +9,8 @@ There is exactly **one** way to land a code change: `branch → commit → push 
 git switch -c <type>/<slug>          # 1. feat/, fix/, refactor/, docs/, chore/ …
 git commit -m "<type>: <description>" # 2. commit (one or many)
 git push -u origin <branch>          # 3. push
-gh pr create --fill                  # 4. PR (write the body per the rules below)
-gh pr merge --squash --delete-branch # 5. merge + branch cleanup
+gh pr create --fill                  # 4. PR (write the body per the rules below) — on Gitea: gt pr create --fill
+gh pr merge --squash --delete-branch # 5. merge + branch cleanup — on Gitea: gt pr merge N --method squash --delete-branch
 git switch main && git pull          # 6. sync local
 ```
 
@@ -18,8 +18,8 @@ git switch main && git pull          # 6. sync local
 already started on main, move it before committing: `git switch -c <branch>`.
 
 When the user asks for only **part** of the pipeline ("commit this", "push it",
-"open a PR"), carry on through the remaining steps. If there is a reason to stop
-partway (waiting on review, checking CI), say the reason in one line.
+"open a PR"), do exactly those steps and offer the next one in one line. Go on
+through the rest only when the user asked for it ("commit, PR, merge").
 
 ### Exceptions (direct push allowed)
 

@@ -588,7 +588,7 @@ function printWsIdeSummary(wsIde) {
     byClass.balanced
   );
   summarize(
-    'cost-optimized agents (translator-docs/article-writer/content-creator)',
+    'cost-optimized agents (translator-docs)',
     `model=${tierIdentifier('cost-optimized', DEFAULT_PROVIDER)}`,
     byClass['cost-optimized']
   );

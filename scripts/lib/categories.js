@@ -141,7 +141,7 @@ const CATEGORIES = [
         detailQuestion: '어느 단계? (여러 개 선택 가능)',
         detailOptions: [
           { id: 'voice', label: '보이스 · 프로필', workloads: ['writing'] },
-          { id: 'content', label: '콘텐츠 제작 (article-writer / content-creator 에이전트)', workloads: ['writing'] },
+          { id: 'content', label: '글쓰기·문서 (humanize·문서 생성 스킬)', workloads: ['writing'] },
           { id: 'visual', label: '시각 자산 (slides / 인포그래픽)', workloads: ['writing'] },
         ],
       },

@@ -29,9 +29,6 @@ permissions: {
           "vitest",
           "playwright *",
           "playwright",
-          "npx knip*",
-          "npx depcheck*",
-          "npx ts-prune*",
           "eslint *",
           "eslint",
           "pylint *",
@@ -42,7 +39,9 @@ permissions: {
           "cd",
           "npx playwright test*",
           "npx playwright show-report*",
-          "npx playwright --version*"
+          "npx playwright --version*",
+          "agent-browser *",
+          "agent-browser"
         ],
         "effect": "allow"
       },
@@ -147,7 +146,7 @@ npx playwright show-report                 # View HTML report
 
 - **Use semantic locators**: `[data-testid="..."]` > CSS selectors > XPath
 - **Wait for conditions, not time**: `waitForResponse()` > `waitForTimeout()`
-- **Auto-wait built in**: `page.locator().click()` auto-waits; raw `page.click()` doesn't
+- **Use locators**: `page.locator().click()` is the recommended API; `page.click()` also waits for actionability but is discouraged
 - **Isolate tests**: Each test should be independent; no shared state
 - **Fail fast**: Use `expect()` assertions at every key step
 - **Trace on retry**: Configure `trace: 'on-first-retry'` for debugging failures
@@ -164,7 +163,7 @@ test('flaky: market search', async ({ page }) => {
 // npx playwright test --repeat-each=10
 ```
 
-Common causes: race conditions (use auto-wait locators), network timing (wait for response), animation timing (wait for `networkidle`).
+Common causes: race conditions (use auto-wait locators), network timing (wait for response), animation timing (use web-first assertions such as `await expect(locator).toBeVisible()`).
 
 ## Success Metrics
 
@@ -173,8 +172,6 @@ Common causes: race conditions (use auto-wait locators), network timing (wait fo
 - Flaky rate < 5%
 - Test duration < 10 minutes
 - Artifacts uploaded and accessible
-
-## Reference
 
 ---
 

@@ -177,7 +177,8 @@ permissions: {
           "sed -i*",
           "git push*",
           "git commit*",
-          "git merge*",
+          "git merge",
+          "git merge *",
           "git rebase*",
           "git reset*",
           "git clean*",
@@ -409,7 +410,7 @@ For each design decision, document:
 
 ## Architecture Decision Records (ADRs)
 
-For significant architectural decisions, create ADRs:
+For significant architectural decisions, include an ADR in your report (you cannot write files; the caller saves it):
 
 ```markdown
 # ADR-001: Use Redis for Semantic Search Vector Storage
@@ -431,7 +432,6 @@ Use Redis Stack with vector search capability.
 ### Negative
 - In-memory storage (expensive for large datasets)
 - Single point of failure without clustering
-- Limited to cosine similarity
 
 ### Alternatives Considered
 - **PostgreSQL pgvector**: Slower, but persistent storage
@@ -486,31 +486,6 @@ Watch for these architectural anti-patterns:
 - **Magic**: Unclear, undocumented behavior
 - **Tight Coupling**: Components too dependent
 - **God Object**: One class/component does everything
-
-## Project-Specific Architecture (Example)
-
-Example architecture for an AI-powered SaaS platform:
-
-### Current Architecture
-- **Frontend**: Next.js 15 (Vercel/Cloud Run)
-- **Backend**: FastAPI or Express (Cloud Run/Railway)
-- **Database**: PostgreSQL (Supabase)
-- **Cache**: Redis (Upstash/Railway)
-- **AI**: Claude API with structured output
-- **Real-time**: Supabase subscriptions
-
-### Key Design Decisions
-1. **Hybrid Deployment**: Vercel (frontend) + Cloud Run (backend) for optimal performance
-2. **AI Integration**: Structured output with Pydantic/Zod for type safety
-3. **Real-time Updates**: Supabase subscriptions for live data
-4. **Immutable Patterns**: Spread operators for predictable state
-5. **Many Small Files**: High cohesion, low coupling
-
-### Scalability Plan
-- **10K users**: Current architecture sufficient
-- **100K users**: Add Redis clustering, CDN for static assets
-- **1M users**: Microservices architecture, separate read/write databases
-- **10M users**: Event-driven architecture, distributed caching, multi-region
 
 **Remember**: Good architecture enables rapid development, easy maintenance, and confident scaling. The best architecture is simple, clear, and follows established patterns.
 

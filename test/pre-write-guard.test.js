@@ -24,6 +24,16 @@ test('알려진 필드와 새 필드·중첩 필드의 시크릿을 모두 막�
   assert.strictEqual(run({ edits: [{ newText: AWS_KEY }] }), 2, '중첩 배열');
 });
 
+test('접두사가 붙은 키 이름과 GitHub fine-grained PAT 도 막고, 비슷한 이름은 통과', () => {
+  const val = '"' + 'S'.repeat(20) + '"';
+  for (const k of ['DB_PASSWORD', 'OPENAI_API_KEY', 'client_secret', 'MY_DB_PASSWORD']) {
+    assert.strictEqual(run({ text: `${k} = ${val}` }), 2, k);
+  }
+  assert.strictEqual(run({ text: 'github_' + 'pat_' + 'A'.repeat(30) }), 2, 'github_pat_');
+  for (const k of ['notsecret', 'tokenizer']) assert.strictEqual(run({ text: `${k} = ${val}` }), 0, k);
+  assert.strictEqual(run({ text: 'const key = process.env.OPENAI_API_KEY' }), 0, 'env 참조');
+});
+
 test('지워질 내용(oldStr)과 경로는 보지 않는다 — 시크릿 제거 편집은 통과', () => {
   assert.strictEqual(run({ path: 'a.js', oldStr: SECRET, newStr: 'api_key = process.env.API_KEY' }), 0);
   assert.strictEqual(run({ path: AWS_KEY, text: 'ok' }), 0);

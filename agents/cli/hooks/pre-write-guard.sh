@@ -43,12 +43,13 @@ if any(t.count("\n") > 800 for t in texts):
 # 고신뢰 공급자 접두(앞에 단어경계 요구 -> `task-`/`disk-` 의 `sk-` 오탐 차단) + 키=값 형태.
 patterns = {
     "AWS access key id":    r"(?:^|[^A-Za-z0-9])A(?:KIA|SIA)[0-9A-Z]{16}",
-    "GitHub token":         r"(?:^|[^A-Za-z0-9])gh[pousr]_[A-Za-z0-9]{20,}",
+    "GitHub token":         r"(?:^|[^A-Za-z0-9])(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})",
     "OpenAI/Anthropic key": r"(?:^|[^A-Za-z0-9])sk-(?:ant-|proj-)?[A-Za-z0-9_-]{20,}",
     "Slack token":          r"(?:^|[^A-Za-z0-9])xox[baprs]-[A-Za-z0-9-]{10,}",
     "private key block":    r"-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----",
-    # 키워드 앞 단어경계 -> `lexer_token`/`notsecret` 오탐 차단. 키 뒤 선택적 따옴표 -> JSON `\"k\":\"v\"` 포착.
-    "hardcoded secret":     r"(?i)(?:^|[^A-Za-z0-9_])(?:api[_-]?key|secret|passwd|password|token|access[_-]?key|aws_secret_access_key)[\x27\x22]?\s*[:=]\s*[\x27\x22][^\x27\x22\s]{16,}[\x27\x22]",
+    # 키워드 앞 단어경계 + 선택적 `PREFIX_` -> `DB_PASSWORD`·`OPENAI_API_KEY`·`client_secret` 은 잡고 `notsecret`·`tokenizer` 는 통과.
+    #   (`lexer_token = "<16자+>"` 같은 오탐은 감수한다.) 키 뒤 선택적 따옴표 -> JSON `\"k\":\"v\"` 포착.
+    "hardcoded secret":     r"(?i)(?:^|[^A-Za-z0-9])(?:[A-Za-z0-9]*_)?(?:api[_-]?key|secret|passwd|password|token|access[_-]?key|aws_secret_access_key)[\x27\x22]?\s*[:=]\s*[\x27\x22][^\x27\x22\s]{16,}[\x27\x22]",
 }
 for name, p in patterns.items():
     if any(re.search(p, t) for t in texts):

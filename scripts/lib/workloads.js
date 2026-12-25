@@ -21,15 +21,15 @@ const GROUPS = [
   'core',
 
   // ── 언어별 (per-language; 언어는 거의 함께 안 씀) ──
-  'python',      // python 일반/백엔드: fastapi, python-reviewer
-  'rust',        // rust-reviewer, rust-build-resolver
-  'go',          // rules/golang, go-reviewer, go-build-resolver
-  'java',        // rules/java, java-reviewer/build-resolver
+  'python',      // python 일반/백엔드: fastapi, rules/python
+  'rust',        // rules/rust
+  'go',          // rules/golang
+  'java',        // rules/java
   'javascript',  // 바닐라 JS
-  'typescript',  // TS 타입/규칙, typescript-reviewer
+  'typescript',  // rules/typescript
   'node',        // Node.js 런타임/백엔드: prisma
-  'kotlin',      // rules/kotlin, kotlin-reviewer/build-resolver
-  'cpp',         // rules/cpp, cpp-reviewer/build-resolver
+  'kotlin',      // rules/kotlin
+  'cpp',         // rules/cpp
   'csharp',      // rules/csharp (C# 규칙)
   'php',         // rules/php
   'perl',        // rules/perl
@@ -40,8 +40,8 @@ const GROUPS = [
   'ai',          // LLM/ML 사용: claude-api, bedrock, cost-aware-llm, on-device, pytorch
   'cloud',       // DevOps/IaC/Terraform/AWS/Docker/K8s: devops, docker, deployment, terraform-deployment
   'finops',      // 비용: aws-finops 스킬 + FinOps MCP(aws-pricing, aws-billing-cost-management)
-  'frontend',    // UI 프레임워크: react/vite, liquid-glass, slides, flutter-reviewer
-  'mobile',      // flutter-reviewer, kotlin-reviewer (모바일 겸용 에이전트)
+  'frontend',    // UI 프레임워크: vite, liquid-glass, slides
+  'mobile',      // 모바일: liquid-glass, foundation-models
   'python-data', // 데이터 분석/ML 파이프라인: duckdb, pandas, mle, clickhouse, pytorch
 
   // ── 데이터 설계: NoSQL 엔진 ──
@@ -53,7 +53,7 @@ const GROUPS = [
 
   // ── 기타 ──
   'architecture',// drawio-diagram
-  'writing',     // article/content/slides/humanize — 일반 글쓰기·콘텐츠
+  'writing',     // slides/humanize/문서 생성 — 일반 글쓰기
   'research',    // 웹 검색·자료조사: exa/brave MCP
   'report',      // 기술 리포트 작성·검증: tech-writer 스킬 + tech-doc/doc-quality 에이전트 번들
   'obsidian',    // obsidian 플러그인 개발

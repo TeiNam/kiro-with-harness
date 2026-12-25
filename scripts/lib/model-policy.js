@@ -170,13 +170,15 @@ const TIERS = {
     description:
       'Ceiling tier. Multi-step reasoning: orchestration, architecture, security judgment, ' +
       'root-cause analysis, research synthesis, complex data modeling, long-horizon autonomous ' +
-      'runs. There is no tier above this one — escalate within the tier via effort ' +
-      '(high -> xhigh -> max), then sideways to a different model family (Codex). ' +
+      'runs. No pinned tier sits above this one — escalate within the tier via effort ' +
+      '(high -> xhigh -> max), then up to a Fable session where an administrator approved it ' +
+      '(SESSION_ONLY_MODELS), then sideways to a different model family (Codex). ' +
       'See EFFORT_LADDER and CROSS_FAMILY.',
     providers: {
       // Opus 5.5: GA·Active, 1M, 2.0x. 모든 유료 플랜에서 쓸 수 있는 가장 강한 Claude.
-      // Claude API·Bedrock 에는 Opus/Sonnet 5.6 이 있지만(2026-12-21) Kiro 는 아직 5.5 만 서빙한다
-      // (kiro-cli 3.14 --list-models, 2026-12-24). 목록에 뜨면 이 열과 balanced 열을 올린다.
+      // Claude API·Bedrock 에는 Opus/Sonnet 5.6 이 있다(2026-12-21). Kiro 는 Opus 5.6 을 서빙하지 않고
+      // Sonnet 5.6 만 Experimental·US 전용으로 연다(kiro-cli 3.14 --list-models, 2026-12-24) — SESSION_ONLY_MODELS.
+      // 둘 다 GA·전 프로필이 되면 이 열과 balanced 열을 올린다.
       anthropic: 'claude-opus-5.5',
       openai: 'gpt-5.6-sol',
       // mixed 는 Claude 티어가 기본이고, 리뷰·판정 역할만 ROLE_MODEL_OVERRIDES 로 openai 열을 받는다.
@@ -253,6 +255,7 @@ const SESSION_ONLY_MODELS = deepFreeze({
   'gpt-6.2-astra': 'Enterprise 제한 공개(7.2x, 272K 초과 14.4x). 하네스 맥락을 유지한 cross-family 세션',
   'gpt-6-luna': 'Enterprise 제한 공개(0.2x). 배정하지 않는다 — 번역·리뷰·수리 실측에서 품질은 Haiku 5.5 와 같고 크레딧은 2~3배, 시간은 1.3~2.3배였다',
   'amazon-ergo': 'Experimental(1.2x, effort 설정 없음). 배정하지 않는다 — 실측에서 품질은 같았지만 크레딧이 Sonnet 5.5 보다 많았다(리뷰 1.98 vs high 0.67, 수리 1.28 vs medium 0.61)',
+  'claude-sonnet-5.6': 'Experimental(1.3x, US 프로필 전용 — EU 프로필에는 없다). GA 전까지 배정하지 않는다 — 세션에서 `--model claude-sonnet-5.6` 으로 시험',
   'grok-4.7': 'Active(2.7x, 200K 초과 5.4x, 컨텍스트 500K, EU 프로필은 governance 승인 필요). 배정하지 않는다 — 하네스 실측이 없고 천장 티어 Opus 5.5(2.0x)보다 비싸다',
 });
 
@@ -300,7 +303,7 @@ const DEFAULT_TIER = 'balanced';
 const ROLE_TIERS = {
   // ── deep-reasoning (claude-opus-5.5) — 천장 티어 ──
   // 오케스트레이터도 이 티어에 있다. Opus 위의 티어를 찾는 대신 effort 를 올린다
-  // (TIER_EFFORT['deep-reasoning'] = 'max'), 그다음은 위가 아니라 옆(CROSS_FAMILY)이다.
+  // (TIER_EFFORT['deep-reasoning'] = 'high', 세션에서 xhigh·max), 그다음 위(승인된 Fable 세션)·옆(CROSS_FAMILY)이다.
   'kiro-cli': 'deep-reasoning', // 오케스트레이터: 병렬 DAG 위임 조율
   architect: 'deep-reasoning', // 시스템 설계·트레이드오프
   'security-reviewer': 'deep-reasoning', // OWASP·auth·취약점 판단
@@ -315,8 +318,6 @@ const ROLE_TIERS = {
 
   // ── cost-optimized (claude-haiku-5.5) ──
   'translator-docs': 'cost-optimized', // 번역·문서
-  'article-writer': 'cost-optimized', // 장문 글쓰기
-  'content-creator': 'cost-optimized', // 소셜/플랫폼 콘텐츠
 
   // ── balanced (claude-sonnet-5.5) — 아래는 명시 기록용(생략해도 DEFAULT_TIER 로 동일) ──
   'code-reviewer': 'balanced',
@@ -340,14 +341,6 @@ const REVIEW_ROLES = [
   'code-reviewer',
   'security-reviewer',
   'database-reviewer',
-  'cpp-reviewer',
-  'flutter-reviewer',
-  'go-reviewer',
-  'java-reviewer',
-  'kotlin-reviewer',
-  'python-reviewer',
-  'rust-reviewer',
-  'typescript-reviewer',
   'tech-fidelity-auditor',
   'doc-clarity-reviewer',
 ];

@@ -21,8 +21,8 @@
 | 티어 | 에이전트 |
 |------|----------|
 | **deep-reasoning** (`claude-opus-5.5`) | kiro-cli(오케스트레이터), architect, security-reviewer, deep-researcher, devops, peer-reviewer, tech-fidelity-auditor, doc-clarity-reviewer |
-| **balanced** (`claude-sonnet-5.5`) | code-reviewer, refactor-cleaner, 전체 언어 리뷰어(python, rust, go, java, kotlin, cpp, typescript, flutter), database-reviewer, 전체 빌드 리졸버(build-error-resolver, cpp, go, java, kotlin, pytorch, rust), e2e-runner, 문서 에이전트(doc-quality-detector, tech-doc-writer, tech-writer-monolith) |
-| **cost-optimized** (`claude-haiku-5.5`) | translator-docs, article-writer, content-creator |
+| **balanced** (`claude-sonnet-5.5`) | code-reviewer, refactor-cleaner, database-reviewer, build-error-resolver, e2e-runner, 문서 에이전트(doc-quality-detector, tech-doc-writer, tech-writer-monolith) |
+| **cost-optimized** (`claude-haiku-5.5`) | translator-docs |
 
 분류 근거:
 - **kiro-cli는 천장 티어에 있다** — 오케스트레이터가 추론 에이전트와 같은 `claude-opus-5.5` 를 쓴다. 장기 자율 작업, 광폭 병렬 서브에이전트 위임, 자가 검증이 이 티어의 용도다. 오케스트레이터는 지렛대가 가장 큰 단일 좌석이지만, 그 지렛대는 상시 `max` 가 아니라 필요할 때 올리는 effort 와 세션 단위 에스컬레이션이다.
@@ -199,7 +199,7 @@ node install.js cli --scope global --provider=mixed --review-backend=kiro
 | 티어 | 리뷰/감사 역할 | mixed에서의 모델 |
 |------|----------------|------------------|
 | deep-reasoning | security-reviewer, tech-fidelity-auditor, doc-clarity-reviewer | `gpt-5.6-sol` |
-| balanced | code-reviewer, database-reviewer, 전체 언어 리뷰어(python, rust, go, java, kotlin, cpp, typescript, flutter) | `gpt-5.6-terra` |
+| balanced | code-reviewer, database-reviewer | `gpt-5.6-terra` |
 
 작성자와 같은 패밀리의 리뷰어는 작성자와 같은 맹점을 공유한다. Kiro 안에서 리뷰어를 GPT-5.6으로 돌리면 그 상관관계가 끊기고, 외부 CLI에는 없는 steering 규칙, 스킬, MCP 서버, 훅도 그대로 쓴다.
 
@@ -247,12 +247,12 @@ Codex 축(`peer-reviewer`·`cross-review.sh`)은 모델을 핀하지 않고 로�
 
 ## 훅(Hook) → 티어 가이드
 
-IDE 훅(`.kiro/hooks/*.json`, v1 포맷)은 `askAgent` 프롬프트로 에이전트 액션을 트리거한다. v1 훅 스키마에는 **훅별 모델 필드가 없으므로**, 훅이 트리거한 액션은 현재 세션 모델로 실행된다. 훅 작업 성격에 맞춰 세션 모델을 고른다:
+IDE 훅(`.kiro/hooks/*.json`, v1 포맷)은 게이트 스크립트를 `command` 액션으로 실행하므로 모델도 크레딧도 쓰지 않는다. 직접 agent 프롬프트 훅을 추가한다면, v1 훅 스키마에는 **훅별 모델 필드가 없으므로** 그 액션은 현재 세션 모델로 실행된다는 점을 기억한다. 그런 훅은 작업 성격에 맞춰 세션 모델을 고른다:
 
 | 훅 | 성격 | 적합 티어 |
 |----|------|-----------|
-| pre-write-guard | 크기/시크릿/문서 위치 점검 | cost-optimized 또는 balanced |
-| git-pipeline-guard | 기본 브랜치 푸시 게이트 | cost-optimized 또는 balanced |
+| 쓰기에 대한 커스텀 점검(스타일, 문서 위치) | 짧고 규칙 기반의 판단 | cost-optimized 또는 balanced |
+| `Stop` 에 대한 커스텀 리뷰 | 열린 형태의 코드 판단 | balanced 또는 deep-reasoning |
 
 세션 모델과 무관하게 특정 티어에서 돌려야 하는 무거운 리뷰는, 훅 프롬프트에서 세션 모델에 기대지 말고 명명된 에이전트(예: 보안 점검은 `security-reviewer`)에 위임한다.
 

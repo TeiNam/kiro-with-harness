@@ -57,21 +57,20 @@ For `PreToolUse`/`PostToolUse`, built-in tool categories usable as a matcher inc
 
 ## Installed Hooks (IDE tier)
 
-The IDE tier installs 2 hooks — deterministic gates symmetric with the CLI tier, defined in `scripts/lib/tiers.js` (`IDE_HOOKS`). Per-event agent automations (review-on-stop, capture-lessons, changelog-on-commit) were removed in v2: reviews run on demand (code-reviewer agent, `cross-review.sh`), lessons are left to Kiro Crew when it is used, and the CHANGELOG convention lives in repo steering. (`scripts/validate-counts.js` checks this number against the install plan, so it can't drift silently.)
+The IDE tier installs 2 hooks, defined in `scripts/lib/tiers.js` (`IDE_HOOKS`). They are `command` actions that run the same gate scripts as the CLI tier from the workspace `.kiro/hooks/` (`bash .kiro/hooks/<script>`); an IDE command action that exits 2 blocks the tool call. Until v8.0.0 they were agent-prompt actions, which cannot block and add a prompt plus the tool input to the conversation on every call. Per-event agent automations (review-on-stop, capture-lessons, changelog-on-commit) were removed in v2: reviews run on demand (code-reviewer agent, `cross-review.sh`), lessons are left to Kiro Crew when it is used, and the CHANGELOG convention lives in repo steering. (`scripts/validate-counts.js` checks this number against the install plan, so it can't drift silently.)
 
 ### pre-write-guard
 - Trigger: `PreToolUse`, matcher `write`
-- Action: agent
-- Checks (one pass): (1) SIZE — block writes over 800 lines, suggest splitting under 400; (2) SECRETS — flag hardcoded keys/tokens/passwords/connection strings; (3) DOC LOCATION — warn when a `.md`/`.txt` is created outside `docs/`, `.kiro/`, `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `LICENSE`.
-- Reports issues only; passes silently otherwise.
+- Action: command — `bash .kiro/hooks/pre-write-guard.sh` (timeout 5 s)
+- Blocks (exit 2) a write that carries a hardcoded secret (provider key prefixes, `*_PASSWORD`/`*_API_KEY`/`*_SECRET`-style assignments, private key blocks) or a field over 800 lines; passes silently otherwise.
 
 ### git-pipeline-guard
 - Trigger: `PreToolUse`, matcher `shell`
-- Action: agent
-- Detects whether the shell call is `git push` and whether its target is the default branch (`git symbolic-ref --short refs/remotes/origin/HEAD`, falling back to an existing `main`/`master`; with no refspec the target is the current branch). A push to the default branch is **blocked** with the pipeline spelled out: `git switch -c <type>/<slug>` -> `git push -u origin <branch>` -> `gh pr create --fill` -> `gh pr merge --squash --delete-branch`.
+- Action: command — `bash .kiro/hooks/pre-push-guard.sh` (timeout 8 s)
+- Detects whether the shell call is `git push` and whether its target is the default branch (`git symbolic-ref --short refs/remotes/origin/HEAD`, falling back to an existing `main`/`master`; with no refspec the target is the current branch). A push to the default branch is **blocked** (exit 2) with the pipeline spelled out: `git switch -c <type>/<slug>` -> `git push -u origin <branch>` -> `<forge> pr create --fill` -> `<forge> pr merge --squash --delete-branch` (`gh` on GitHub, `gt` on Gitea).
 - Exceptions (not blocked): tag-only pushes with no refspec (`git push --tags`), deleting a branch other than the default (`--delete`/`-d`), local-only repos with no remote, and the user explicitly saying "directly to main". Deleting the default branch and `--all`/`--mirror` count as pushes to it. Non-default-branch pushes pass silently.
-- The CLI tier ships the deterministic equivalent, `pre-push-guard.sh` (`exit 2`; bypass only when the user launches kiro-cli with `KIRO_ALLOW_MAIN_PUSH=1`). Policy text: `rules/common/git-workflow.md`.
-- Both gates are **best-effort advisory** checks. A shell-permission glob and a token parser cannot catch every bypass (an in-command branch switch like `git switch main && git push`, a subshell `cd`, or git config injection), so the authoritative default-branch protection is a server-side branch protection rule / ruleset. The gates raise the cost of an accidental direct push; they are not a hard security boundary. (A 3-way cross-review confirmed this ceiling, which the script's `ponytail:` comment also records.)
+- The CLI tier runs the same script from `~/.kiro/hooks/` (bypass only when the user launches Kiro with `KIRO_ALLOW_MAIN_PUSH=1`). Policy text: `rules/common/git-workflow.md`.
+- Both gates are **best-effort advisory** checks. A shell-permission glob and a token parser cannot catch every bypass (an in-command branch switch like `git switch main && git push`, a subshell `cd`, or git config injection), so the authoritative default-branch protection is the forge's protected-branch rule (GitHub ruleset, Gitea protected branches). The gates raise the cost of an accidental direct push; they are not a hard security boundary. (A 3-way cross-review confirmed this ceiling, which the script's `ponytail:` comment also records.)
 
 ## Adding or Disabling Hooks
 

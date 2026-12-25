@@ -51,19 +51,20 @@ function walkFiles(dir) {
   return out;
 }
 
-const RULE_FILES = new Set(['coding-style.md', 'testing.md', 'patterns.md', 'security.md']);
+// 언어당 digest 한 파일(v8.0.0 — 일반론을 빼고 하우스 규약·안전 규칙·최신 사실만 남겼다).
+const RULE_FILES = new Set(['rules.md']);
 
 /** 언어 워크로드 → rules/ 폴더 + fileMatch 패턴 + 출력 파일명. */
 const LANG_RULES = {
   python:     { dir: 'rules/python',     fileMatch: '**/*.py,**/*.pyi',                     out: 'python-rules.md' },
-  typescript: { dir: 'rules/typescript', fileMatch: '**/*.ts,**/*.tsx',                     out: 'typescript-rules.md' },
+  typescript: { dir: 'rules/typescript', fileMatch: '**/*.ts,**/*.tsx,**/*.mts,**/*.cts,**/*.js,**/*.jsx,**/*.mjs,**/*.cjs', out: 'typescript-rules.md' },
   go:         { dir: 'rules/golang',     fileMatch: '**/*.go',                              out: 'golang-rules.md' },
   rust:       { dir: 'rules/rust',       fileMatch: '**/*.rs',                              out: 'rust-rules.md' },
   java:       { dir: 'rules/java',       fileMatch: '**/*.java',                            out: 'java-rules.md' },
-  kotlin:     { dir: 'rules/kotlin',     fileMatch: '**/*.kt,**/*.kts',                     out: 'kotlin-rules.md' },
+  kotlin:     { dir: 'rules/kotlin',     fileMatch: '**/*.kt',                              out: 'kotlin-rules.md' },
   swift:      { dir: 'rules/swift',      fileMatch: '**/*.swift',                           out: 'swift-rules.md' },
   php:        { dir: 'rules/php',        fileMatch: '**/*.php',                             out: 'php-rules.md' },
-  cpp:        { dir: 'rules/cpp',        fileMatch: '**/*.cpp,**/*.hpp,**/*.cc,**/*.h,**/*.cxx', out: 'cpp-rules.md' },
+  cpp:        { dir: 'rules/cpp',        fileMatch: '**/*.cpp,**/*.hpp,**/*.cc,**/*.hh,**/*.cxx', out: 'cpp-rules.md' },
   csharp:     { dir: 'rules/csharp',     fileMatch: '**/*.cs',                              out: 'csharp-rules.md' },
   perl:       { dir: 'rules/perl',       fileMatch: '**/*.pl,**/*.pm,**/*.t',               out: 'perl-rules.md' },
 };
@@ -75,21 +76,15 @@ const LANG_RULES = {
 const CORE_RULES = ['minimal-core.md', 'ponytail.md'];
 
 /**
- * IDE 최소 훅 세트 (IDE 1.0 v1 JSON) — CLI 티어의 결정적 게이트 2개와 대칭.
- * v2 최소화: 이벤트마다 에이전트 프롬프트를 태우는 자동화(review-on-stop,
- * capture-lessons, changelog-on-commit)는 제거했다 — 리뷰는 온디맨드
- * (code-reviewer 에이전트, cross-review.sh), 교훈/CHANGELOG 는 스킬·규약으로 남는다.
- * event 는 레거시 표기로 두고 hookJson() 이 v1 trigger 로 매핑한다.
+ * IDE 최소 훅 세트 (IDE 1.0 v1 JSON) — CLI 티어와 같은 게이트 스크립트를 command 액션으로 돌린다.
+ * IDE 의 command 액션은 프로젝트 루트에서 실행되고 stdin 으로 이벤트 JSON(tool_name·tool_input)을 받으며,
+ * PreToolUse 에서 exit 2 면 도구 호출을 막는다(kiro.dev/docs/ide/whats-new-v1/hooks). 이전의 agent(askAgent)
+ * 액션은 막지 못하면서 쓰기·셸 호출마다 프롬프트와 입력 사본을 대화에 쌓아 크레딧을 썼다(v8.0.0 에서 교체).
+ * 스크립트는 `bash` 로 부르므로 실행 비트를 주지 않는다. event 는 레거시 표기, hookJson() 이 v1 trigger 로 바꾼다.
  */
 const IDE_HOOKS = [
-  {
-    id: 'pre-write-guard', name: 'Pre-Write Guard', event: 'preToolUse', matcher: 'write', action: 'askAgent',
-    prompt: 'Before this write, check ALL in one pass: 1) SIZE — if content exceeds 800 lines, BLOCK and split into modules under 400 lines. 2) SECRETS — no hardcoded API keys/tokens/passwords/connection strings; use env vars. 3) DOC LOCATION — a .md/.txt outside docs/, .kiro/, README/CONTRIBUTING/CHANGELOG/LICENSE should warn to put docs in docs/. Only report issues; if all pass, proceed silently.',
-  },
-  {
-    id: 'git-pipeline-guard', name: 'Git Pipeline Guard (default-branch push gate)', event: 'preToolUse', matcher: 'shell', action: 'askAgent',
-    prompt: '이 도구 실행이 `git push`인지 먼저 판별하라. 아니면 아무 작업도 하지 말고 즉시 진행하라(보고 생략).\\n\\n`git push`라면 대상 브랜치가 기본 브랜치인지 판정한다: `git symbolic-ref --short refs/remotes/origin/HEAD`(없으면 실재하는 main/master). 명령에 refspec이 없으면 대상은 현재 브랜치(`git rev-parse --abbrev-ref HEAD`)다.\\n\\n대상이 기본 브랜치면 **차단하고** 파이프라인을 안내하라: `git switch -c <type>/<slug>` → `git push -u origin <branch>` → `gh pr create --fill` → `gh pr merge --squash --delete-branch`. 이미 기본 브랜치에서 커밋했다면 커밋을 새 브랜치로 옮기라고 안내한다.\\n\\n예외(차단하지 않음): refspec 없는 태그 전용 푸시(`git push --tags`), 기본 브랜치가 아닌 브랜치 삭제(`--delete`/`-d`), 원격이 없는 로컬 전용 레포, 사용자가 "main에 직접"이라고 명시한 경우. 기본 브랜치 삭제와 `--all`/`--mirror` 는 기본 브랜치 푸시로 본다. 대상이 기본 브랜치가 아니면 조용히 진행하라.',
-  },
+  { id: 'pre-write-guard', name: 'Pre-Write Guard', event: 'preToolUse', matcher: 'write', action: 'runCommand', script: 'pre-write-guard.sh', command: 'bash .kiro/hooks/pre-write-guard.sh', timeout: 5 },
+  { id: 'git-pipeline-guard', name: 'Git Pipeline Guard (default-branch push gate)', event: 'preToolUse', matcher: 'shell', action: 'runCommand', script: 'pre-push-guard.sh', command: 'bash .kiro/hooks/pre-push-guard.sh', timeout: 8 },
 ];
 
 /** 레거시 이벤트명 → IDE 1.0 v1 trigger 매핑. */
@@ -115,6 +110,7 @@ function hookJson(h) {
   hook.action = h.action === 'runCommand'
     ? { type: 'command', command: h.command }
     : { type: 'agent', prompt: h.prompt };
+  if (h.timeout != null) hook.timeout = h.timeout;
   hook.enabled = true;
   return JSON.stringify({ version: 'v1', hooks: [hook] }, null, 2) + '\n';
 }
@@ -272,6 +268,8 @@ function planIde(selection, { root = ROOT } = {}) {
   // 5) 최적화 훅 세트 (IDE 1.0 v1 JSON: .kiro/hooks/*.json)
   for (const h of IDE_HOOKS) {
     ops.push({ type: 'content', destRel: `hooks/${h.id}.json`, content: hookJson(h), label: `hook ${h.id}` });
+    const src = path.join(root, 'agents/cli/hooks', h.script);
+    if (fs.existsSync(src)) ops.push({ type: 'copy', src, destRel: `hooks/${h.script}`, mode: 0o644, noDedup: true, label: `hook ${h.script.replace(/\.sh$/, '')}` });
   }
 
   // 6) mcp.json — general + docker(워크로드 매칭). IDE 에이전트는 MCP 미보유.

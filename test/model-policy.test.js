@@ -70,13 +70,13 @@ test('classifyRole: deep-reasoning 역할', () => {
 });
 
 test('classifyRole: cost-optimized 역할', () => {
-  for (const role of ['translator-docs', 'article-writer', 'content-creator']) {
+  for (const role of ['translator-docs']) {
     assert.strictEqual(classifyRole(role), 'cost-optimized', role);
   }
 });
 
 test('classifyRole: balanced 역할 및 미등록 역할 기본값', () => {
-  for (const role of ['code-reviewer', 'refactor-cleaner', 'python-reviewer', 'rust-build-resolver', 'e2e-runner', 'database-reviewer']) {
+  for (const role of ['code-reviewer', 'refactor-cleaner', 'build-error-resolver', 'e2e-runner', 'database-reviewer']) {
     assert.strictEqual(classifyRole(role), 'balanced', role);
   }
   // 미등록 역할은 DEFAULT_TIER(balanced) 로 떨어진다.
@@ -120,13 +120,13 @@ test('identifierForRole: 역할 → 식별자(프로바이더별)', () => {
 
 test('mixed: 리뷰·판정 역할만 GPT-5.6(티어의 openai 열), 나머지는 anthropic 과 같은 Claude 티어', () => {
   const { ROLE_MODEL_OVERRIDES, REVIEW_ROLES } = require('../scripts/lib/model-policy');
-  for (const role of ['kiro-cli', 'architect', 'devops', 'peer-reviewer', 'refactor-cleaner', 'rust-build-resolver', 'doc-quality-detector', 'tech-doc-writer', 'translator-docs', 'unknown-future-agent']) {
+  for (const role of ['kiro-cli', 'architect', 'devops', 'peer-reviewer', 'refactor-cleaner', 'build-error-resolver', 'doc-quality-detector', 'tech-doc-writer', 'translator-docs', 'unknown-future-agent']) {
     assert.strictEqual(identifierForRole(role, 'mixed'), identifierForRole(role, 'anthropic'), role);
   }
   for (const role of ['security-reviewer', 'tech-fidelity-auditor', 'doc-clarity-reviewer']) {
     assert.strictEqual(identifierForRole(role, 'mixed'), 'gpt-5.6-sol', role);
   }
-  for (const role of ['code-reviewer', 'database-reviewer', 'typescript-reviewer']) {
+  for (const role of ['code-reviewer', 'database-reviewer']) {
     assert.strictEqual(identifierForRole(role, 'mixed'), 'gpt-5.6-terra', role);
   }
   // 오버라이드는 mixed 의 리뷰 역할뿐이다 — 넓어지면 의도된 정책 변경이어야 한다.
