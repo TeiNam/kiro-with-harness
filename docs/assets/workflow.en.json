@@ -1,0 +1,198 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "From install to pull request",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "animation": "none",
+    "legend": {
+      "mode": "hidden"
+    },
+    "output": "workflow.en.html"
+  },
+  "lanes": [
+    {
+      "id": "you",
+      "label": "You"
+    },
+    {
+      "id": "kiro",
+      "label": "Kiro + harness"
+    },
+    {
+      "id": "chk",
+      "label": "Gate hooks"
+    }
+  ],
+  "mainPath": [
+    "install",
+    "load",
+    "ask",
+    "work",
+    "wg",
+    "rev",
+    "push",
+    "pg",
+    "pr"
+  ],
+  "nodes": [
+    {
+      "id": "install",
+      "lane": "you",
+      "col": 0,
+      "type": "external",
+      "label": "Run the installer",
+      "sublabel": "pick your work",
+      "icon": "person"
+    },
+    {
+      "id": "ask",
+      "lane": "you",
+      "col": 1,
+      "type": "external",
+      "label": "Ask for a change",
+      "sublabel": "in plain words",
+      "icon": "person"
+    },
+    {
+      "id": "pr",
+      "lane": "you",
+      "col": 4,
+      "type": "external",
+      "label": "Merge the PR",
+      "sublabel": "you decide",
+      "icon": "flag"
+    },
+    {
+      "id": "load",
+      "lane": "kiro",
+      "col": 0,
+      "type": "backend",
+      "label": "Load the kit",
+      "sublabel": "agents, rules, skills",
+      "icon": "none"
+    },
+    {
+      "id": "work",
+      "lane": "kiro",
+      "col": 1,
+      "type": "backend",
+      "label": "Do or delegate",
+      "sublabel": "orchestrator, agents",
+      "icon": "none"
+    },
+    {
+      "id": "rev",
+      "lane": "kiro",
+      "col": 2,
+      "type": "backend",
+      "label": "Second opinion",
+      "sublabel": "Claude Code, Codex",
+      "icon": "none"
+    },
+    {
+      "id": "push",
+      "lane": "kiro",
+      "col": 3,
+      "type": "backend",
+      "label": "Push the branch",
+      "sublabel": "when you ask",
+      "icon": "none"
+    },
+    {
+      "id": "wg",
+      "lane": "chk",
+      "col": 1,
+      "type": "security",
+      "label": "Check the write",
+      "sublabel": "secrets, size",
+      "icon": "decision"
+    },
+    {
+      "id": "pg",
+      "lane": "chk",
+      "col": 3,
+      "type": "security",
+      "label": "Check the push",
+      "sublabel": "default branch?",
+      "icon": "decision"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "install",
+      "to": "load",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "e2",
+      "from": "load",
+      "to": "ask",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e3",
+      "from": "ask",
+      "to": "work"
+    },
+    {
+      "id": "e4",
+      "from": "work",
+      "to": "wg",
+      "label": "write"
+    },
+    {
+      "id": "e5",
+      "from": "wg",
+      "to": "rev",
+      "label": "pass"
+    },
+    {
+      "id": "e6",
+      "from": "rev",
+      "to": "push",
+      "label": "OK"
+    },
+    {
+      "id": "e7",
+      "from": "push",
+      "to": "pg"
+    },
+    {
+      "id": "e8",
+      "from": "pg",
+      "to": "pr",
+      "label": "branch"
+    },
+    {
+      "id": "r1",
+      "from": "wg",
+      "to": "work",
+      "label": "stop",
+      "role": "return",
+      "variant": "dashed"
+    },
+    {
+      "id": "r2",
+      "from": "rev",
+      "to": "work",
+      "label": "fix",
+      "role": "return",
+      "variant": "dashed"
+    },
+    {
+      "id": "r3",
+      "from": "pg",
+      "to": "push",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "label": "stop",
+      "role": "return",
+      "variant": "dashed"
+    }
+  ]
+}

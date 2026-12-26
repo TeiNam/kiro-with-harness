@@ -1,0 +1,198 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "インストールから PR まで",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "animation": "none",
+    "legend": {
+      "mode": "hidden"
+    },
+    "output": "workflow.ja.html"
+  },
+  "lanes": [
+    {
+      "id": "you",
+      "label": "あなた"
+    },
+    {
+      "id": "kiro",
+      "label": "Kiro + ハーネス"
+    },
+    {
+      "id": "chk",
+      "label": "ゲートフック"
+    }
+  ],
+  "mainPath": [
+    "install",
+    "load",
+    "ask",
+    "work",
+    "wg",
+    "rev",
+    "push",
+    "pg",
+    "pr"
+  ],
+  "nodes": [
+    {
+      "id": "install",
+      "lane": "you",
+      "col": 0,
+      "type": "external",
+      "label": "インストーラー実行",
+      "sublabel": "作業内容を選ぶ",
+      "icon": "person"
+    },
+    {
+      "id": "ask",
+      "lane": "you",
+      "col": 1,
+      "type": "external",
+      "label": "変更を依頼",
+      "sublabel": "ふだんの言葉で",
+      "icon": "person"
+    },
+    {
+      "id": "pr",
+      "lane": "you",
+      "col": 4,
+      "type": "external",
+      "label": "PR をマージ",
+      "sublabel": "あなたが判断",
+      "icon": "flag"
+    },
+    {
+      "id": "load",
+      "lane": "kiro",
+      "col": 0,
+      "type": "backend",
+      "label": "アセットを読み込む",
+      "sublabel": "エージェント・スキル",
+      "icon": "none"
+    },
+    {
+      "id": "work",
+      "lane": "kiro",
+      "col": 1,
+      "type": "backend",
+      "label": "実行または委任",
+      "sublabel": "オーケストレーター",
+      "icon": "none"
+    },
+    {
+      "id": "rev",
+      "lane": "kiro",
+      "col": 2,
+      "type": "backend",
+      "label": "別モデルの意見",
+      "sublabel": "Claude Code・Codex",
+      "icon": "none"
+    },
+    {
+      "id": "push",
+      "lane": "kiro",
+      "col": 3,
+      "type": "backend",
+      "label": "ブランチを push",
+      "sublabel": "依頼したとき",
+      "icon": "none"
+    },
+    {
+      "id": "wg",
+      "lane": "chk",
+      "col": 1,
+      "type": "security",
+      "label": "書き込みを検査",
+      "sublabel": "秘密情報・サイズ",
+      "icon": "decision"
+    },
+    {
+      "id": "pg",
+      "lane": "chk",
+      "col": 3,
+      "type": "security",
+      "label": "push を検査",
+      "sublabel": "既定ブランチか",
+      "icon": "decision"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "install",
+      "to": "load",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "e2",
+      "from": "load",
+      "to": "ask",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e3",
+      "from": "ask",
+      "to": "work"
+    },
+    {
+      "id": "e4",
+      "from": "work",
+      "to": "wg",
+      "label": "書込"
+    },
+    {
+      "id": "e5",
+      "from": "wg",
+      "to": "rev",
+      "label": "通過"
+    },
+    {
+      "id": "e6",
+      "from": "rev",
+      "to": "push",
+      "label": "OK"
+    },
+    {
+      "id": "e7",
+      "from": "push",
+      "to": "pg"
+    },
+    {
+      "id": "e8",
+      "from": "pg",
+      "to": "pr",
+      "label": "ブランチ"
+    },
+    {
+      "id": "r1",
+      "from": "wg",
+      "to": "work",
+      "label": "拒否",
+      "role": "return",
+      "variant": "dashed"
+    },
+    {
+      "id": "r2",
+      "from": "rev",
+      "to": "work",
+      "label": "修正",
+      "role": "return",
+      "variant": "dashed"
+    },
+    {
+      "id": "r3",
+      "from": "pg",
+      "to": "push",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "label": "拒否",
+      "role": "return",
+      "variant": "dashed"
+    }
+  ]
+}

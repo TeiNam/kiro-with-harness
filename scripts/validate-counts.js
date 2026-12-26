@@ -78,13 +78,8 @@ const ASSERTIONS = [
     actual: countSkills,
     claims: [
       { file: 'README.md', re: /(\d+)\s+skill packages under/g },
-      { file: 'README.md', re: /the active workloads' share of (\d+)\)/g },
-      { file: 'README.md', re: /# (\d+) skill packages \(workload-tagged\)/g },
-      { file: 'README.md', re: /The (\d+) skills by domain/g },
-      { file: 'README-KR.md', re: /아래 (\d+)개 스킬 패키지는/g },
-      { file: 'README-KR.md', re: /\((\d+)개 중 활성 워크로드와 맞는 것\)/g },
-      { file: 'README-KR.md', re: /# (\d+)개 스킬 패키지 \(워크로드 태그됨\)/g },
-      { file: 'README-KR.md', re: /(\d+)개 스킬 도메인별 정리/g },
+      { file: 'README.ko.md', re: /스킬 패키지 (\d+)개/g },
+      { file: 'README.ja.md', re: /(\d+) 個のスキルパッケージ/g },
       { file: 'docs/en/skill-catalog.md', re: /^(\d+) skills organized by domain/gm },
       { file: 'docs/kr/skill-catalog.md', re: /도메인별로 정리된 (\d+)개의 스킬/g },
     ],
@@ -117,7 +112,6 @@ const ASSERTIONS = [
     label: 'model tiers (TIER_IDS 길이)',
     actual: countTiers,
     claims: [
-      { file: 'README.md', re: /organized into (\w+) \*\*provider-agnostic capability tiers\*\*/g, words: true },
       { file: 'docs/en/model-routing.md', re: /(\d+)-tier/g },
       { file: 'docs/kr/model-routing.md', re: /(\d+)-티어/g },
       { file: 'agents/AGENTS.md', re: /\((\d+)-티어/g },

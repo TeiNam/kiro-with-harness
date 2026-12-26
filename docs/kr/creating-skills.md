@@ -45,7 +45,7 @@ SKILL.md 는 500줄 이하로 유지하고, 그보다 크면 참고 파일로 �
 스킬은 `workloads:` frontmatter로 선택됩니다 — **편집할 매니페스트가 없습니다**.
 
 - 설치기는 스킬의 `workloads:`가 활성 워크로드(`--workload ...`)와 교집합일 때 선택합니다. `core`는 항상 설치됩니다.
-- 유효한 워크로드 키: README 워크로드 표 참고 (python, rust, …, cloud, frontend, mongodb, dynamodb, writing, ai-agent, …).
+- 유효한 워크로드 키: [설치 가이드](profile-guide.md#카테고리)의 카테고리 표 참고 (python, rust, …, cloud, frontend, mongodb, dynamodb, writing, ai-agent, …).
 - frontmatter가 없으면 `scripts/lib/tag-assets.js` 휴리스틱이 추정 분류로 폴백하지만, 명시적 태그가 권장됩니다. 일괄 재태깅은 `node scripts/lib/tag-assets.js`.
 - **CLI 티어**는 스킬 디렉터리를 `~/.kiro/skills/<name>/` 에, **IDE 티어**는 워크스페이스 `.kiro/skills/<name>/` 에 참고 파일까지 그대로 배치합니다. 둘 다 `/스킬명` 슬래시로 직접 부를 수 있습니다.
 

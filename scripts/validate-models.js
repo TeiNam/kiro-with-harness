@@ -319,7 +319,7 @@ function checkGlobalAgents() {
 
 /**
  * 2) 잔존 구식별자(claude-opus-4.7) 전 자산 스캔(R8.2).
- * 대상: 에이전트(json/md), 스킬(md/json), 문서(en/kr md), README 2종.
+ * 대상: 에이전트(json/md), 스킬(md/json), 문서(en/kr md), README 3종.
  * @returns {object[]} ResidualLegacy[] (경로는 상대 경로).
  */
 function checkResidualLegacy() {
@@ -331,8 +331,8 @@ function checkResidualLegacy() {
   walkFiles(path.join(ROOT, 'skills'), ['.md', '.json'], targets);
   // Capability Doc: docs/en, docs/kr.
   walkFiles(path.join(ROOT, 'docs'), ['.md'], targets);
-  // README 2종.
-  for (const readme of ['README.md', 'README-KR.md']) {
+  // README 3종.
+  for (const readme of ['README.md', 'README.ko.md', 'README.ja.md']) {
     const p = path.join(ROOT, readme);
     if (fs.existsSync(p)) targets.push(p);
   }

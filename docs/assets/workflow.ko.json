@@ -1,0 +1,198 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "설치부터 PR 까지",
+    "locale": "ko",
+    "quality_profile": "showcase",
+    "animation": "none",
+    "legend": {
+      "mode": "hidden"
+    },
+    "output": "workflow.ko.html"
+  },
+  "lanes": [
+    {
+      "id": "you",
+      "label": "사용자"
+    },
+    {
+      "id": "kiro",
+      "label": "Kiro + 하네스"
+    },
+    {
+      "id": "chk",
+      "label": "게이트 훅"
+    }
+  ],
+  "mainPath": [
+    "install",
+    "load",
+    "ask",
+    "work",
+    "wg",
+    "rev",
+    "push",
+    "pg",
+    "pr"
+  ],
+  "nodes": [
+    {
+      "id": "install",
+      "lane": "you",
+      "col": 0,
+      "type": "external",
+      "label": "설치기 실행",
+      "sublabel": "하는 일을 고른다",
+      "icon": "person"
+    },
+    {
+      "id": "ask",
+      "lane": "you",
+      "col": 1,
+      "type": "external",
+      "label": "변경을 요청",
+      "sublabel": "평소 말로",
+      "icon": "person"
+    },
+    {
+      "id": "pr",
+      "lane": "you",
+      "col": 4,
+      "type": "external",
+      "label": "PR 머지",
+      "sublabel": "사용자가 결정",
+      "icon": "flag"
+    },
+    {
+      "id": "load",
+      "lane": "kiro",
+      "col": 0,
+      "type": "backend",
+      "label": "자산을 읽는다",
+      "sublabel": "에이전트·규칙·스킬",
+      "icon": "none"
+    },
+    {
+      "id": "work",
+      "lane": "kiro",
+      "col": 1,
+      "type": "backend",
+      "label": "직접 하거나 위임",
+      "sublabel": "오케스트레이터",
+      "icon": "none"
+    },
+    {
+      "id": "rev",
+      "lane": "kiro",
+      "col": 2,
+      "type": "backend",
+      "label": "다른 모델의 의견",
+      "sublabel": "Claude Code·Codex",
+      "icon": "none"
+    },
+    {
+      "id": "push",
+      "lane": "kiro",
+      "col": 3,
+      "type": "backend",
+      "label": "브랜치 푸시",
+      "sublabel": "요청했을 때",
+      "icon": "none"
+    },
+    {
+      "id": "wg",
+      "lane": "chk",
+      "col": 1,
+      "type": "security",
+      "label": "쓰기 검사",
+      "sublabel": "시크릿·크기",
+      "icon": "decision"
+    },
+    {
+      "id": "pg",
+      "lane": "chk",
+      "col": 3,
+      "type": "security",
+      "label": "푸시 검사",
+      "sublabel": "기본 브랜치인가",
+      "icon": "decision"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "install",
+      "to": "load",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "e2",
+      "from": "load",
+      "to": "ask",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e3",
+      "from": "ask",
+      "to": "work"
+    },
+    {
+      "id": "e4",
+      "from": "work",
+      "to": "wg",
+      "label": "쓰기"
+    },
+    {
+      "id": "e5",
+      "from": "wg",
+      "to": "rev",
+      "label": "통과"
+    },
+    {
+      "id": "e6",
+      "from": "rev",
+      "to": "push",
+      "label": "OK"
+    },
+    {
+      "id": "e7",
+      "from": "push",
+      "to": "pg"
+    },
+    {
+      "id": "e8",
+      "from": "pg",
+      "to": "pr",
+      "label": "브랜치"
+    },
+    {
+      "id": "r1",
+      "from": "wg",
+      "to": "work",
+      "label": "차단",
+      "role": "return",
+      "variant": "dashed"
+    },
+    {
+      "id": "r2",
+      "from": "rev",
+      "to": "work",
+      "label": "수정",
+      "role": "return",
+      "variant": "dashed"
+    },
+    {
+      "id": "r3",
+      "from": "pg",
+      "to": "push",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "label": "차단",
+      "role": "return",
+      "variant": "dashed"
+    }
+  ]
+}

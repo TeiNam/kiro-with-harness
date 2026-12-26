@@ -54,7 +54,7 @@ test('문서 숫자를 틀리게 만들면 FAIL 한다 (검출력)', () => {
       fs.mkdirSync(path.dirname(dest), { recursive: true });
       fs.cpSync(path.join(ROOT, rel), dest, { recursive: true });
     };
-    for (const rel of ['scripts', 'skills', 'agents', 'README.md', 'README-KR.md', 'docs']) copy(rel);
+    for (const rel of ['scripts', 'skills', 'agents', 'README.md', 'README.ko.md', 'README.ja.md', 'docs']) copy(rel);
 
     // 정합 상태 확인(복사본 자체는 PASS 해야 한다 — 그러지 않으면 아래 대조가 무의미)
     const before = runValidator(tmp);
@@ -78,7 +78,7 @@ test('문서 숫자를 틀리게 만들면 FAIL 한다 (검출력)', () => {
 test('등록 패턴이 매치되지 않으면 경고한다 (pattern-rot — 조용한 통과 방지)', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kh-rot-'));
   try {
-    for (const rel of ['scripts', 'skills', 'agents', 'README.md', 'README-KR.md', 'docs']) {
+    for (const rel of ['scripts', 'skills', 'agents', 'README.md', 'README.ko.md', 'README.ja.md', 'docs']) {
       const dest = path.join(tmp, rel);
       fs.mkdirSync(path.dirname(dest), { recursive: true });
       fs.cpSync(path.join(ROOT, rel), dest, { recursive: true });

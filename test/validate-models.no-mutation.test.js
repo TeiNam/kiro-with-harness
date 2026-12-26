@@ -26,7 +26,7 @@ const VALIDATOR = path.join('scripts', 'validate-models.js');
 //   * agents/**          (.json, .md)  — 글로벌/워크스페이스 JSON + IDE 마크다운
 //   * skills/**          (.md, .json)  — 스킬 패키지 문서
 //   * docs/**            (.md)         — Capability Doc(en/kr)
-//   * README.md / README-KR.md         — 루트 README 2종
+//   * README.md / .ko.md / .ja.md      — 루트 README 3종
 // 검증기는 이 자산들을 read-only로만 접근해야 한다.
 // ---------------------------------------------------------------------------
 
@@ -35,7 +35,7 @@ const ASSET_DIRS = [
   { dir: path.join(ROOT, 'skills'), exts: ['.md', '.json'] },
   { dir: path.join(ROOT, 'docs'), exts: ['.md'] },
 ];
-const ASSET_FILES = [path.join(ROOT, 'README.md'), path.join(ROOT, 'README-KR.md')];
+const ASSET_FILES = ['README.md', 'README.ko.md', 'README.ja.md'].map((f) => path.join(ROOT, f));
 
 /**
  * 디렉터리를 재귀 순회하여 주어진 확장자의 파일 경로를 수집한다.

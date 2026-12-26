@@ -45,7 +45,7 @@ Keep SKILL.md under 500 lines. If it is longer, split the content into reference
 Skills are selected by their `workloads:` frontmatter. **There is no manifest to edit.**
 
 - The installer selects a skill when its `workloads:` overlaps the active workloads (`--workload ...`). `core` is always installed.
-- Valid workload keys: see the Workloads table in the README (python, rust, …, cloud, frontend, mongodb, dynamodb, writing, ai-agent, …).
+- Valid workload keys: see the category table in the [Installation guide](profile-guide.md#categories) (python, rust, …, cloud, frontend, mongodb, dynamodb, writing, ai-agent, …).
 - Without frontmatter, the `scripts/lib/tag-assets.js` heuristics fall back to a best-guess classification. Explicit tags are preferred. To re-tag in bulk, run `node scripts/lib/tag-assets.js`.
 - **The CLI tier** places the skill directory as-is, with reference files, at `~/.kiro/skills/<name>/`. **The IDE tier** places it at `.kiro/skills/<name>/` in the workspace. In both tiers you can call the skill directly with `/skill-name`.
 

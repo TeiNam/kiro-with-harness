@@ -3,6 +3,18 @@
 이 프로젝트의 주요 변경 사항을 **날짜별(YYYY-MM-DD)** 로 기록합니다.
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르되, 버전 대신 날짜 섹션으로 정리합니다.
 
+## 2026-12-26
+
+### Added
+
+- **`LICENSE`(MIT)와 `THIRD_PARTY_NOTICES.md`.** MIT 는 이 저장소가 직접 만든 부분에만 적용된다. ECC·im-not-ai·ponytail·frontend-slides 에서 온 파일은 원저작자의 MIT 고지를 따로 적었다.
+- `docs/{en,kr}/kiro-compatibility.md`·`development.md`, README 데모 GIF 와 흐름도, 일본어 README(`README.ja.md`).
+
+### Changed
+
+- **README 를 첫 방문자용으로 다시 썼다.** 한국어판은 `README-KR.md` → `README.ko.md`. 설치 항목·MCP·CLI 레퍼런스는 `docs/{en,kr}/profile-guide.md` 로 옮기고, 기존 파일을 백업 없이 덮어쓴다는 것과 업데이트·제거 방법을 새로 적었다. `validate-counts.js` 의 README 패턴도 맞췄다.
+- 문서 사실 정정: CLI 티어는 `mcp.json` 을 만들지 않는다, 글로벌에 `refactor-cleaner` 가 설치된다, `devops` 는 `cloud` 워크로드에서만, 리뷰어는 `--review-backend kiro` 에서만 설치된다.
+
 ## 2026-12-24 — v8.0.0
 
 ### Removed
