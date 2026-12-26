@@ -22,6 +22,7 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const { isDeepStrictEqual } = require('util');
 
 const HARNESS_ROOT = __dirname;
 const { GROUPS, validateGroups } = require(path.join(HARNESS_ROOT, 'scripts/lib/workloads'));
@@ -32,6 +33,7 @@ const { splitFrontmatter, hasWorkloads } = require(path.join(HARNESS_ROOT, 'scri
 const { runInteractiveInstall } = require(path.join(HARNESS_ROOT, 'scripts/lib/interactive'));
 const { ensureMcpProxy } = require(path.join(HARNESS_ROOT, 'scripts/lib/mcp-proxy'));
 const { buildProxyConfig } = require(path.join(HARNESS_ROOT, 'scripts/lib/proxy-config'));
+const { mergeMcpConfig } = require(path.join(HARNESS_ROOT, 'scripts/lib/mcp-merge'));
 const {
   DEFAULT_PROVIDER,
   PROVIDERS,
@@ -219,6 +221,39 @@ function executePlan(plan, kiroRoot, tracked) {
   }
 }
 
+// ── settings/mcp.json 병합 ──────────────────────────────────
+// 사용자도 고치는 파일이라 managedFiles 로 관리하지 않는다. 하네스가 넣은 서버만 매니페스트 mcpServers 에 적는다.
+const MCP_REL = 'settings/mcp.json';
+
+/**
+ * @param {Object|null} op 이번 설치의 mcp.json 계획(없으면 이전에 넣은 하네스 서버만 걷어 낸다)
+ * @param {Object} manifest 이전 설치의 매니페스트
+ * @returns {Object} 매니페스트에 적을 하네스 서버
+ */
+function installMcpConfig(kiroRoot, op, manifest) {
+  const dest = path.join(kiroRoot, MCP_REL);
+  const existing = fs.existsSync(dest) ? fs.readFileSync(dest, 'utf8') : null;
+  if (!op && existing === null) return {};
+  const servers = op ? JSON.parse(op.content).mcpServers : {};
+  // 서버를 기록하지 않던 옛 설치본은 지금 정의와 같은 서버만 하네스 것으로 본다.
+  const previous = manifest.mcpServers || ((manifest.managedFiles || []).includes(MCP_REL) ? servers : {});
+  const merged = mergeMcpConfig(existing, servers, previous);
+  if (merged.error) {
+    console.warn(`  WARN: ${MCP_REL} left unchanged, MCP servers not installed (${merged.error}). Fix the file and re-run install.`);
+    return previous;
+  }
+  if (merged.kept.length) console.log(`  MCP: kept your server(s): ${merged.kept.join(', ')}`);
+  if (merged.conflicts.length) console.log(`  MCP: same name as a harness server, yours wins: ${merged.conflicts.join(', ')}`);
+  const isEmpty = Object.keys(merged.config).length === 1 && Object.keys(merged.config.mcpServers).length === 0;
+  const shouldRemove = !op && isEmpty;
+  if (DRY_RUN) { console.log(`  DRY-RUN: would ${shouldRemove ? 'remove' : 'merge'} ${MCP_REL}`); return merged.owned; }
+  if (shouldRemove) { fs.unlinkSync(dest); return {}; }
+  ensureDir(path.dirname(dest));
+  fs.writeFileSync(dest, JSON.stringify(merged.config, null, 2) + '\n', 'utf8');
+  console.log(`  OK: ${MCP_REL}`);
+  return merged.owned;
+}
+
 function runPostInstall(cmds) {
   for (const cmd of cmds || []) {
     console.log(`  RUN: ${cmd}`);
@@ -252,6 +287,7 @@ function dedupAgainstGlobal(ops, scope) {
   const gset = new Set(gm.managedFiles);
   const same = ops.map((op) => {
     // noDedup: 워크스페이스 경로로 참조되는 파일(IDE 훅이 부르는 .kiro/hooks/*.sh)은 글로벌에 같은 내용이 있어도 둔다.
+    if (op.destRel === MCP_REL) return isDeepStrictEqual(gm.mcpServers, JSON.parse(op.content).mcpServers);
     if (op.noDedup || !gset.has(op.destRel)) return false;
     const gp = path.join(globalKiro, op.destRel);
     const c = opContent(op);
@@ -419,13 +455,16 @@ function runInstall(opts) {
   const retired = retireSkills(kiroRoot);
   if (retired.length) console.log(`Retired ${retired.length} skill(s) the harness no longer ships (moved under .harness-retired-*/): ${retired.join(', ')}`);
   // 은퇴 이름으로 남은 스킬은 하네스 것이 아니다(외부 설치본·심볼릭 링크) — 매니페스트에 옛 경로가 있어도 지우지 않는다.
-  const removed = cleanManaged(kiroRoot, RETIRED_SKILLS.map((n) => `skills/${n}/`));
+  const previousManifest = readManifest(kiroRoot);
+  const removed = cleanManaged(kiroRoot, [...RETIRED_SKILLS.map((n) => `skills/${n}/`), MCP_REL]);
   if (removed > 0) console.log(`Cleaned ${removed} previously managed file(s).`);
 
   const tracked = new Set();
   console.log('');
-  executePlan(plan, kiroRoot, tracked);
-  writeManifest(kiroRoot, tracked, { tier, scope, provider, ...(tier === 'cli' ? { cliVersion } : {}), workloads, reviewBackend, mcpProxy: useProxy, ...(hasOrchestrator ? { orchestratorModel: orchModel } : {}) });
+  const mcpOp = plan.ops.find((op) => op.destRel === MCP_REL) || null;
+  executePlan({ ...plan, ops: plan.ops.filter((op) => op !== mcpOp) }, kiroRoot, tracked);
+  const mcpServers = installMcpConfig(kiroRoot, mcpOp, previousManifest);
+  writeManifest(kiroRoot, tracked, { mcpServers, tier, scope, provider, ...(tier === 'cli' ? { cliVersion } : {}), workloads, reviewBackend, mcpProxy: useProxy, ...(hasOrchestrator ? { orchestratorModel: orchModel } : {}) });
   // 기본 모델: 핀이 없는 에이전트(kiro_default·Crew·내장 서브에이전트)는 chat.defaultModel 을 쓴다.
   // 설정이 없으면 서비스 기본값(이전 세대)이 잡히므로 오케스트레이터 모델로 맞춘다.
   if (tier === 'cli' && scope === 'global' && hasOrchestrator) plan.postInstall.push(`kiro-cli settings chat.defaultModel ${orchModel}`);

@@ -3,7 +3,7 @@
 이 프로젝트의 주요 변경 사항을 **날짜별(YYYY-MM-DD)** 로 기록합니다.
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르되, 버전 대신 날짜 섹션으로 정리합니다.
 
-## 2026-12-26
+## 2026-12-26 — v8.1.0
 
 ### Added
 
@@ -14,6 +14,10 @@
 
 - **README 를 첫 방문자용으로 다시 썼다.** 한국어판은 `README-KR.md` → `README.ko.md`. 설치 항목·MCP·CLI 레퍼런스는 `docs/{en,kr}/profile-guide.md` 로 옮기고, 기존 파일을 백업 없이 덮어쓴다는 것과 업데이트·제거 방법을 새로 적었다. `validate-counts.js` 의 README 패턴도 맞췄다.
 - 문서 사실 정정: CLI 티어는 `mcp.json` 을 만들지 않는다, 글로벌에 `refactor-cleaner` 가 설치된다, `devops` 는 `cloud` 워크로드에서만, 리뷰어는 `--review-backend kiro` 에서만 설치된다.
+
+### Fixed
+
+- **IDE 설치가 사용자의 `settings/mcp.json` 을 지우던 것.** 처음 설치할 때도, 다시 설치할 때도 파일을 통째로 새로 써서 직접 추가한 MCP 서버가 사라졌다. 이제 합친다(`scripts/lib/mcp-merge.js`). 하네스가 넣은 서버는 매니페스트 `mcpServers` 에 적고, 손대지 않은 것만 갱신하거나 뺀다. 이름이 겹치면 사용자 서버가 우선하고, 올바른 JSON 이 아니면 건드리지 않고 경고한다. `mcp.json` 은 더는 `managedFiles` 에 들지 않는다.
 
 ## 2026-12-24 — v8.0.0
 

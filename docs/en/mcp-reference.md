@@ -3,7 +3,7 @@
 Curated Model Context Protocol (MCP) server catalog. Source of truth: `mcp-configs/mcp-servers.json`.
 
 - **CLI tier** installs nothing to `mcp.json` by default — CLI agents carry their own `mcpServers` (the devops agent embeds the on-demand stdio definitions below). The global `~/.kiro/settings/mcp.json` is IDE-only.
-- **IDE tier** writes `.kiro/settings/mcp.json` with the general + DevOps servers that match active workloads.
+- **IDE tier** merges the general + DevOps servers that match active workloads into `.kiro/settings/mcp.json`. Servers you added stay.
 - Keep **fewer than ~10 active servers** to preserve the context window.
 - Secrets use `${VAR}` env references or `YOUR_*_HERE` placeholders — never commit real tokens.
 

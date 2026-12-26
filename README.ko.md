@@ -16,7 +16,7 @@
 
 [English](README.md) · **한국어** · [日本語](README.ja.md)
 
-<img src="docs/assets/demo.gif" alt="빈 프로젝트에서 프론트엔드 옵션으로 설치기를 실행하면 파일 43개를 쓴다. 이어서 설치된 에이전트, 훅, 스킬 목록이 나오고, 상태 명령이 설치본이 최신이라고 알려 준다." width="800">
+<img src="docs/assets/demo.gif" alt="빈 프로젝트에서 프론트엔드 옵션으로 설치기를 실행하면 파일 42개를 쓴다. 이어서 설치된 에이전트, 훅, 스킬 목록이 나오고, 상태 명령이 설치본이 최신이라고 알려 준다." width="800">
 
 </div>
 
@@ -37,7 +37,7 @@ Kiro 는 AWS 의 AI IDE 이자 명령줄 에이전트다. 하지만 처음에는
 [Node.js](https://nodejs.org/) 22.12 이상, `bash`, `python3`, [Kiro](https://kiro.dev/)(V3 엔진을 쓰는 CLI 또는 IDE 1.0)가 필요하다.
 
 > [!WARNING]
-> 설치기는 이름이 같은 파일을 백업 없이 덮어쓴다. IDE 에서는 `.kiro/settings/mcp.json` 도 해당한다. 먼저 `.kiro` 디렉터리를 복사해 두고 `--dry-run` 목록을 확인한다.
+> 설치기는 이름이 같은 파일을 백업 없이 덮어쓴다. `.kiro/settings/mcp.json` 만은 합치므로 직접 추가한 MCP 서버가 남는다. 먼저 `.kiro` 디렉터리를 복사해 두고 `--dry-run` 목록을 확인한다.
 
 Kiro CLI 는 `~/.kiro` 에 설치한다.
 

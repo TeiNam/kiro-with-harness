@@ -150,7 +150,9 @@ Skills are tagged by workload, and the installer copies only the ones that match
 
 The installer records every file it writes in `.harness-manifest.json` in the target `.kiro` directory.
 
-**Existing files are overwritten without a backup.** A file with the same name as a harness file is replaced. For the IDE tier this includes `.kiro/settings/mcp.json`: the installer writes a new file and does not merge the servers you added. Files with other names stay as they are. Commit or copy your `.kiro` directory first, and use `--dry-run` to see each file that would be written.
+**Existing files are overwritten without a backup.** A file with the same name as a harness file is replaced. Files with other names stay as they are. Commit or copy your `.kiro` directory first, and use `--dry-run` to see each file that would be written.
+
+**`settings/mcp.json` is merged (IDE tier).** Servers you added or edited and your other settings stay. The installer only updates or removes servers that it wrote and you did not change. If a name is used by both, yours wins. If the file is not valid JSON (comments included), the installer leaves it alone and prints a warning.
 
 **Running the installer again replaces the previous install.** It first deletes every file in the manifest, including files you edited, and then writes the new selection. Always pass the full set of categories you want to keep. To update, run `git pull` in the clone and repeat your install command. `node install.js --status` (add `--scope global` for `~/.kiro`) shows whether the install is older than the source.
 
@@ -163,12 +165,20 @@ node -e '
 const fs = require("fs"), path = require("path");
 const root = path.resolve(process.argv[1]);
 const manifest = path.join(root, ".harness-manifest.json");
-for (const f of JSON.parse(fs.readFileSync(manifest, "utf8")).managedFiles) fs.rmSync(path.join(root, f), { force: true });
+const { managedFiles, mcpServers = {} } = JSON.parse(fs.readFileSync(manifest, "utf8"));
+for (const f of managedFiles) fs.rmSync(path.join(root, f), { force: true });
+const mcp = path.join(root, "settings/mcp.json");
+if (fs.existsSync(mcp)) {
+  const config = JSON.parse(fs.readFileSync(mcp, "utf8"));
+  for (const [name, def] of Object.entries(mcpServers))
+    if (JSON.stringify(config.mcpServers?.[name]) === JSON.stringify(def)) delete config.mcpServers[name];
+  fs.writeFileSync(mcp, JSON.stringify(config, null, 2) + "\n");
+}
 fs.rmSync(manifest);
 ' .kiro
 ```
 
-This also deletes `settings/mcp.json` if the IDE tier wrote it, and it leaves empty directories behind. After removing a global install, choose another default agent with `kiro-cli agent set-default <name>` and clear the model with `kiro-cli settings --delete chat.defaultModel`.
+In `settings/mcp.json` it removes only the servers that the harness added, and it leaves empty directories behind. After removing a global install, choose another default agent with `kiro-cli agent set-default <name>` and clear the model with `kiro-cli settings --delete chat.defaultModel`.
 
 ## MCP
 

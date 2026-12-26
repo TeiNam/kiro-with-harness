@@ -16,7 +16,7 @@
 
 **English** · [한국어](README.ko.md) · [日本語](README.ja.md)
 
-<img src="docs/assets/demo.gif" alt="A terminal runs the installer with the frontend option in an empty project. It writes 43 files, then a listing shows the installed agents, hooks, and skills, and the status command reports that the install is up to date." width="800">
+<img src="docs/assets/demo.gif" alt="A terminal runs the installer with the frontend option in an empty project. It writes 42 files, then a listing shows the installed agents, hooks, and skills, and the status command reports that the install is up to date." width="800">
 
 </div>
 
@@ -37,7 +37,7 @@ not have to write and maintain them yourself.
 You need [Node.js](https://nodejs.org/) 22.12+, `bash`, `python3`, and [Kiro](https://kiro.dev/) (CLI with the V3 engine, or IDE 1.0).
 
 > [!WARNING]
-> The installer overwrites files that have the same name, without a backup. In the IDE this includes `.kiro/settings/mcp.json`. Copy your `.kiro` directory first, and look at the `--dry-run` list.
+> The installer overwrites files that have the same name, without a backup. Only `.kiro/settings/mcp.json` is merged, so MCP servers you added stay. Copy your `.kiro` directory first, and look at the `--dry-run` list.
 
 For Kiro CLI, install into `~/.kiro`:
 

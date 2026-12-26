@@ -150,7 +150,9 @@ V3 네이티브 JSON 에이전트(태그 기반 `tools` + 능력 기반 `permiss
 
 설치기는 자신이 쓴 모든 파일을 대상 `.kiro` 디렉터리의 `.harness-manifest.json` 에 기록합니다.
 
-**기존 파일은 백업 없이 덮어씁니다.** 하네스 파일과 이름이 같은 파일은 교체됩니다. IDE 계층에서는 `.kiro/settings/mcp.json` 도 해당합니다. 새 파일을 쓸 뿐, 직접 추가한 서버를 합치지 않습니다. 이름이 다른 파일은 그대로 둡니다. 먼저 `.kiro` 디렉터리를 커밋하거나 복사해 두고, `--dry-run` 으로 어떤 파일이 쓰이는지 확인하세요.
+**기존 파일은 백업 없이 덮어씁니다.** 하네스 파일과 이름이 같은 파일은 교체됩니다. 이름이 다른 파일은 그대로 둡니다. 먼저 `.kiro` 디렉터리를 커밋하거나 복사해 두고, `--dry-run` 으로 어떤 파일이 쓰이는지 확인하세요.
+
+**`settings/mcp.json` 은 합칩니다(IDE 계층).** 직접 추가하거나 고친 서버와 다른 설정은 그대로 두고, 하네스가 넣은 뒤 손대지 않은 서버만 갱신하거나 뺍니다. 이름이 겹치면 직접 쓴 서버가 우선합니다. 파일이 올바른 JSON 이 아니면(주석 포함) 건드리지 않고 경고합니다.
 
 **설치기를 다시 실행하면 이전 설치를 교체합니다.** 매니페스트에 있는 파일을 직접 고친 것까지 모두 지운 뒤 새 선택을 씁니다. 유지할 카테고리를 매번 전부 적으세요. 업데이트하려면 클론에서 `git pull` 하고 설치 명령을 다시 실행합니다. `node install.js --status`(`~/.kiro` 는 `--scope global` 추가)는 설치본이 소스보다 오래됐는지 보여 줍니다.
 
@@ -163,12 +165,20 @@ node -e '
 const fs = require("fs"), path = require("path");
 const root = path.resolve(process.argv[1]);
 const manifest = path.join(root, ".harness-manifest.json");
-for (const f of JSON.parse(fs.readFileSync(manifest, "utf8")).managedFiles) fs.rmSync(path.join(root, f), { force: true });
+const { managedFiles, mcpServers = {} } = JSON.parse(fs.readFileSync(manifest, "utf8"));
+for (const f of managedFiles) fs.rmSync(path.join(root, f), { force: true });
+const mcp = path.join(root, "settings/mcp.json");
+if (fs.existsSync(mcp)) {
+  const config = JSON.parse(fs.readFileSync(mcp, "utf8"));
+  for (const [name, def] of Object.entries(mcpServers))
+    if (JSON.stringify(config.mcpServers?.[name]) === JSON.stringify(def)) delete config.mcpServers[name];
+  fs.writeFileSync(mcp, JSON.stringify(config, null, 2) + "\n");
+}
 fs.rmSync(manifest);
 ' .kiro
 ```
 
-IDE 계층이 쓴 `settings/mcp.json` 도 함께 지워지고, 빈 디렉터리는 남습니다. 글로벌 설치를 걷어 낸 뒤에는 `kiro-cli agent set-default <이름>` 으로 다른 기본 에이전트를 고르고, `kiro-cli settings --delete chat.defaultModel` 로 모델 설정을 지우세요.
+`settings/mcp.json` 에서는 하네스가 넣은 서버만 빼고, 빈 디렉터리는 남습니다. 글로벌 설치를 걷어 낸 뒤에는 `kiro-cli agent set-default <이름>` 으로 다른 기본 에이전트를 고르고, `kiro-cli settings --delete chat.defaultModel` 로 모델 설정을 지우세요.
 
 ## MCP
 

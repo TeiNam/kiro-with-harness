@@ -3,7 +3,7 @@
 큐레이션된 MCP(Model Context Protocol) 서버 카탈로그. 기준 출처: `mcp-configs/mcp-servers.json`.
 
 - **CLI 티어**는 기본적으로 `mcp.json`을 생성하지 않습니다 — CLI 에이전트가 자체 `mcpServers`를 가집니다(devops 에이전트는 아래의 온디맨드 stdio 정의를 내장). 글로벌 `~/.kiro/settings/mcp.json`은 IDE 전용입니다.
-- **IDE 티어**는 활성 워크로드와 매칭되는 general + DevOps 서버를 `.kiro/settings/mcp.json`에 기록합니다.
+- **IDE 티어**는 활성 워크로드와 매칭되는 general + DevOps 서버를 `.kiro/settings/mcp.json`에 합칩니다. 직접 추가한 서버는 그대로 둡니다.
 - 컨텍스트 윈도 보호를 위해 **활성 서버는 ~10개 미만**으로 유지하세요.
 - 시크릿은 `${VAR}` 환경변수 참조나 `YOUR_*_HERE` 플레이스홀더로 — 실제 토큰은 절대 커밋하지 않습니다.
 
